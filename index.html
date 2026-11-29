@@ -1029,9 +1029,10 @@ function exampleProfile(){
 /* ================= state + storage ================= */
 const S = {pics:{}, crop:null, profiles:{}, order:[], activeId:null, tab:'squads', heroF:'all', gearF:'all', sheet:null, draft:null, draftNew:false, confirm:null, pickQ:'', newP:null, restore:'', store:'local', sync:'', loading:true, memo:{}};
 // Storage keys never change between versions, so updates can't orphan anyone's saves.
-const APP_VERSION = 15;
+const APP_VERSION = 16;
 // Update notes: add an entry for EVERY release — what changed, and what (if anything) players need to do.
 const CHANGES = [
+  {v:16, date:'30 Nov', items:['The app’s own address is now blueberryj4m.github.io/battle-builder. Move my save and the Guide point there.'], you:'Use blueberryj4m.github.io/battle-builder from now on.'},
   {v:15, date:'29 Nov', items:['Blue’s Battle Builder now has its own address: blueberryj4m.github.io/battle-builder. It saves by itself on any phone, with no backup codes and no sign-in.', 'On iPhone and iPad, the Claude link now has a Move my save button that takes your save to the new address in one tap.', 'On the new address, iPhone and iPad can add the app to the Home Screen so your save is kept for good.'], you:'On iPhone or iPad? Tap Move my save, then add the app to your Home Screen. Use that from now on.'},
   {v:14, date:'29 Nov', items:['Upgrades: a main-faction hero is now only lined up to take another hero’s spot if your squad would clearly hit harder with them once they’re built up to that hero’s level. Before, any main-faction hero in the same role got lined up.', 'Heroes from other factions keep their spot in your main squad while they’re stronger, but get no upgrades until your main-faction heroes are maxed.'], you:'Your upgrade plan may have changed. Check “Who gets upgrades” on the Upgrades tab.'},
   {v:13, date:'29 Nov', items:['iPhone and iPad: an orange bar now sits above the tabs whenever you have changes that aren’t backed up. It stays until you copy your backup code.', 'Skill caps: 4★ heroes now cap at skill level 6, like in the game (the app said 5).', 'SR heroes (Durant, William, Robin, Kafa) now have 3 skills. Their 4th slot is XX Tenacity, so the app no longer asks for a passive level.'], you:'On iPhone or iPad? When the orange bar shows, tap Copy code and paste it into Notes.'},
