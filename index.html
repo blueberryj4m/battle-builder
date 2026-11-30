@@ -49,6 +49,8 @@ p{margin:0}
 a{color:var(--amber-2)}
 .wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .ic{width:1.15em;height:1.15em;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.art{width:1.5em;height:1.5em;flex:none;vertical-align:-.4em}
+.art.ghost{opacity:.3;filter:grayscale(1)}
 .num{font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)} .faint{color:var(--faint)} .small{font-size:13px}
 .eyebrow{font:600 12px/1 var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -66,7 +68,7 @@ a{color:var(--amber-2)}
 .prof b .ic{width:16px;height:16px;color:var(--muted)}
 .prof span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .fchip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px 7px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--fc,var(--line-2));font:700 14px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercase}
-.fchip .ic{color:var(--fc,var(--muted))}
+.fchip .ic{color:var(--fc,var(--muted))} .fchip .art{width:21px;height:21px;margin:-4px 0}
 
 /* view + nav */
 .view{display:flex;flex-direction:column;gap:16px;padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
@@ -133,10 +135,10 @@ body.kb .view{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .btnrow{display:flex;gap:10px;flex-wrap:wrap}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .sg{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:10px;background:var(--ink-2);border:1px solid var(--line-2);font:700 14.5px/1 var(--f-display);letter-spacing:.03em;color:var(--muted)}
-.sg .ic{color:var(--fc,currentColor)}
+.sg .ic{color:var(--fc,currentColor)} .sg .art{width:21px;height:21px;margin:-4px 0}
 .sg.on{color:var(--bone);border-color:var(--fc,var(--amber));background:var(--panel-3);box-shadow:inset 0 0 0 1px var(--fc,var(--amber))}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font:700 12.5px/1.2 var(--f-display);letter-spacing:.03em;background:var(--ink-2);border:1px solid var(--line-2);color:var(--bone);white-space:nowrap}
-.pill .ic{color:var(--fc,var(--amber))}
+.pill .ic{color:var(--fc,var(--amber))} .pill .art{width:18px;height:18px;margin:-3px 0}
 .pill.good{border-color:rgba(97,214,153,.5);color:var(--good)} .pill.bad{border-color:rgba(243,99,95,.5);color:var(--bad)}
 .pill.amber{border-color:#7a5512;color:var(--amber-2);background:#241906}
 .stack{display:flex;flex-direction:column;gap:10px}
@@ -149,8 +151,9 @@ body.kb .view{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .modes{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-bottom:2px}
 .modes::-webkit-scrollbar{display:none}
 .mchip{flex:none;display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font:700 15px/1 var(--f-display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.mchip .art{width:24px;height:24px;margin:-5px 0}
 .mchip.on{background:linear-gradient(180deg,#2b1f0b,#1c1407);border-color:#8a5f16;color:var(--amber-2)}
-.ctx h3{display:flex;align-items:center;gap:8px}
+.ctx h3{display:flex;align-items:center;gap:8px} .ctx h3 .art{width:32px;height:32px}
 .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .fact{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:9px 10px;font-size:13.5px}
 .fact b{display:block;font:700 18px/1.1 var(--f-display);color:var(--bone)}
@@ -158,6 +161,7 @@ body.kb .view{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .inrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
 .field-in{display:flex;flex-direction:column;gap:5px;min-width:0}
 .field-in span{font:600 12.5px/1 var(--f-display);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.field-in.res span{display:flex;align-items:center;gap:7px;line-height:1.15} .field-in.res .art{width:26px;height:26px}
 .erow{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,.8fr)) 36px;gap:6px;align-items:end;padding:8px;border-radius:12px;background:var(--ink-2);border:1px solid var(--line)}
 .erow .fac{grid-column:1/-2}
 .erow label{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -185,7 +189,7 @@ body.kb .view{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 
 /* troops bar */
 .troopbar{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-align:left}
-.troopbar .ic{width:22px;height:22px;color:var(--amber)}
+.troopbar .ic{width:22px;height:22px;color:var(--amber)} .troopbar .art{width:36px;height:36px}
 .troopbar span{flex:1;min-width:0;font-size:14px;color:var(--muted)}
 .troopbar span b{color:var(--bone);font:700 16px/1.2 var(--f-display);letter-spacing:.03em;margin-right:6px}
 
@@ -231,7 +235,7 @@ details.gl[open] summary .ic{transform:rotate(180deg)}
 .gln b{font:700 15px/1.1 var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gls{display:flex;gap:5px;flex:none}
 .trow{margin:0 14px 12px;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.trow b{color:var(--bone)}
+.trow b{color:var(--bone)} .trow .art{width:22px;height:22px}
 .board.empty .emp{padding:4px 14px 16px;color:var(--muted)}
 
 /* avatars */
@@ -239,6 +243,9 @@ details.gl[open] summary .ic{transform:rotate(180deg)}
 .av b{font:700 calc(var(--s) * .37)/1 var(--f-display);letter-spacing:.02em;color:#fff3dc;text-shadow:0 1px 2px rgba(0,0,0,.55)}
 .av .rb{position:absolute;right:-5px;bottom:-5px;width:calc(var(--s) * .44);height:calc(var(--s) * .44);border-radius:50%;background:var(--ink);border:1.5px solid var(--fc);display:grid;place-items:center;color:var(--fc)}
 .av .rb .ic{width:62%;height:62%}
+.av .avart{position:absolute;left:17%;top:17%;width:66%;height:66%;opacity:.42}
+.av b{position:relative}
+.av.sm .avart{display:none}
 .av.has-pic{background-color:#111821;background-size:cover;background-position:center}
 .av.has-pic b{display:none}
 .av.sm{--s:28px;box-shadow:0 0 0 1.5px var(--fc)} .av.sm .rb{display:none}
@@ -261,7 +268,7 @@ details.gl[open] summary .ic{transform:rotate(180deg)}
 .hc-id{min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .hc-id b{font:700 18px/1.05 var(--f-display);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hc-fr{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
-.hc-fr .ic{color:var(--fc)}
+.hc-fr .ic{color:var(--fc)} .hc-fr .art{width:18px;height:18px}
 .hc-lv{display:flex;align-items:center;justify-content:space-between;gap:6px;font:700 15px/1 var(--f-display)}
 .hc-sk{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .hc-sk i{font-style:normal;text-align:center;padding:4px 0;border-radius:7px;background:var(--ink-2);border:1px solid var(--line);font:700 13px/1 var(--f-display);color:var(--bone)}
@@ -273,7 +280,7 @@ details.gl[open] summary .ic{transform:rotate(180deg)}
 .sqb.off{background:var(--ink-2);color:var(--faint);border-color:var(--line-2)}
 .warnchip{font-size:12px;color:var(--warn)}
 .honc{display:inline-flex;align-items:center;gap:5px;font:700 12.5px/1 var(--f-display);letter-spacing:.04em;color:var(--amber-2)}
-.honc .ic{width:15px;height:15px;color:var(--amber)}
+.honc .ic{width:15px;height:15px;color:var(--amber)} .honc .art{width:18px;height:18px}
 .fact.fac{border-color:var(--fc)} .fact.fac b{color:var(--fc)}
 .hof-adv{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)} .hof-adv b{color:var(--bone)}
 
@@ -285,6 +292,7 @@ details.gl[open] summary .ic{transform:rotate(180deg)}
 .gt.r-UR{background:linear-gradient(160deg,#f7b64e,#c96c16)} .gt.r-SSR{background:linear-gradient(160deg,#c08df8,#6b37b9)}
 .gt.r-SR{background:linear-gradient(160deg,#6aaef4,#2b5eb2)} .gt.r-R{background:linear-gradient(160deg,#72ca93,#2c7848)}
 .gt .gti{width:50%;height:50%;stroke:#fffaf0;stroke-width:1.6;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.gt .art.gti{width:58%;height:58%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
 .glv{position:absolute;top:5px;left:0;right:0;text-align:center;font:700 13px/1 var(--f-display);text-shadow:0 1px 2px rgba(0,0,0,.55)}
 .gst{position:absolute;bottom:6px;left:0;right:0;display:flex;justify-content:center;gap:3px}
 .gst i{width:6px;height:6px;transform:rotate(45deg);background:rgba(0,0,0,.35);border-radius:1px}
@@ -294,19 +302,25 @@ details.gl[open] summary .ic{transform:rotate(180deg)}
 .gfav .ic{width:12px;height:12px;fill:var(--amber);stroke:none}
 .gmini{position:relative;width:38px;height:38px;border-radius:9px;display:grid;place-items:center;flex:none;border:1px solid rgba(255,255,255,.14)}
 .gmini .ic{width:20px;height:20px;stroke:#fffaf0;stroke-width:1.7}
+.gmini .art{width:29px;height:29px}
 .gmini em{position:absolute;bottom:1px;right:3px;font:700 10.5px/1 var(--f-display);font-style:normal;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .gmini i{position:absolute;top:1px;left:3px;font:700 9.5px/1 var(--f-display);font-style:normal;color:#ffe59a;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .gmini.r-UR{background:linear-gradient(160deg,#f7b64e,#c96c16)} .gmini.r-SSR{background:linear-gradient(160deg,#c08df8,#6b37b9)}
 .gmini.r-SR{background:linear-gradient(160deg,#6aaef4,#2b5eb2)} .gmini.r-R{background:linear-gradient(160deg,#72ca93,#2c7848)}
 .gmini.none{background:var(--ink-2);border:1px dashed var(--line-2)} .gmini.none .ic{stroke:var(--faint)}
-.slotsum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.slotsum div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 10px;display:flex;align-items:center;gap:8px}
+.slotsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.slotsum div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.slotsum .art{width:34px;height:34px}
 .slotsum b{font:700 20px/1 var(--f-display)} .slotsum span{font-size:12px;color:var(--muted)}
 
 /* upgrades */
 .day{background:linear-gradient(160deg,#20180a,var(--panel) 55%);border-color:#5f4512}
 .dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.di{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:10px}
+.di{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center}
+.di>b,.di>span{grid-column:2}
+.dia{grid-row:1/3;grid-column:1;position:relative;width:34px;height:34px;margin-right:4px}
+.dia .art{display:block;width:100%;height:100%}
+.dia .art+.art{position:absolute;right:-9px;bottom:-6px;width:64%;height:64%}
 .di b{display:block;font:700 15px/1.2 var(--f-display)}
 .di span{font-size:12.5px}
 .di.yes{border-color:rgba(97,214,153,.55)} .di.yes span{color:var(--good)}
@@ -314,7 +328,7 @@ details.gl[open] summary .ic{transform:rotate(180deg)}
 .resg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .gsec{display:flex;flex-direction:column;gap:10px}
 .gsec>h2{display:flex;align-items:center;gap:9px}
-.gsec>h2 .ic{color:var(--amber);width:22px;height:22px}
+.gsec>h2 .ic{color:var(--amber);width:22px;height:22px} .gsec>h2 .art{width:34px;height:34px}
 .plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .plist li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
 .plist li>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -386,7 +400,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .kv .up{color:var(--good)} .kv .dn{color:var(--bad)}
 .slotpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .slotpick button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:13px;background:var(--ink-2);border:1px solid var(--line-2);font:700 13px/1 var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
-.slotpick button .ic{width:28px;height:28px}
+.slotpick button .ic{width:28px;height:28px} .slotpick button .art{width:36px;height:36px}
 .slotpick button.on{border-color:var(--amber);color:var(--amber-2);background:#241906}
 .rarpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .rarpick button{padding:10px 4px;border-radius:12px;font:700 14px/1 var(--f-display);letter-spacing:.04em;color:#fff;border:2px solid transparent;text-shadow:0 1px 2px rgba(0,0,0,.5)}
@@ -450,6 +464,7 @@ body.kb .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 <main class="wrap view" id="view"></main>
 <nav class="nav" id="nav" aria-label="Sections"></nav>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="rgTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b35a"/><stop offset=".55" stop-color="#e0822e"/><stop offset="1" stop-color="#b85a1c"/></linearGradient><radialGradient id="rgGlow" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient><linearGradient id="rgInk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b3f8f"/><stop offset=".55" stop-color="#2a2257"/><stop offset="1" stop-color="#15112e"/></linearGradient><linearGradient id="rgInk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5bc4"/><stop offset="1" stop-color="#2b2360"/></linearGradient><linearGradient id="rgBone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3e6d6"/><stop offset=".6" stop-color="#cdb7a4"/><stop offset="1" stop-color="#8e7768"/></linearGradient><linearGradient id="rgGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".5" stop-color="#e2a93c"/><stop offset="1" stop-color="#9a6316"/></linearGradient><radialGradient id="rgOrb" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#9d8cff"/><stop offset=".45" stop-color="#4c3aa6"/><stop offset="1" stop-color="#1a1240"/></radialGradient><radialGradient id="rgSky" cx=".55" cy=".35" r=".85"><stop offset="0" stop-color="#3a4f7a"/><stop offset=".6" stop-color="#1c2740"/><stop offset="1" stop-color="#0e1424"/></radialGradient><linearGradient id="rgPlume" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b4670"/><stop offset=".5" stop-color="#1d2340"/><stop offset="1" stop-color="#0c0f1f"/></linearGradient><radialGradient id="rgIris" cx=".4" cy=".4" r=".6"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#d08a1a"/></radialGradient></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="agSteel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset=".45" stop-color="#b9c4d3"/><stop offset="1" stop-color="#6c7a8f"/></linearGradient><linearGradient id="agSteelD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9b6c8"/><stop offset="1" stop-color="#4a566a"/></linearGradient><linearGradient id="agLeather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a6a45"/><stop offset="1" stop-color="#4e2f1b"/></linearGradient><linearGradient id="agWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8703f"/><stop offset="1" stop-color="#5a3417"/></linearGradient><linearGradient id="agGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6ff8a"/><stop offset=".5" stop-color="#4fd16a"/><stop offset="1" stop-color="#1d7a3c"/></linearGradient><linearGradient id="agAmber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".5" stop-color="#f2b53c"/><stop offset="1" stop-color="#a8650f"/></linearGradient><linearGradient id="agGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".4" stop-color="#ffffff" stop-opacity=".08"/><stop offset="1" stop-color="#ffffff" stop-opacity=".25"/></linearGradient><linearGradient id="agCrysO" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".4" stop-color="#ffab3d"/><stop offset="1" stop-color="#c2520f"/></linearGradient><linearGradient id="agCrysP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0dcff"/><stop offset=".4" stop-color="#b56cff"/><stop offset="1" stop-color="#5a1fa8"/></linearGradient><linearGradient id="agPaper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fb2ff"/><stop offset="1" stop-color="#1f5fb8"/></linearGradient><linearGradient id="agRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a74"/><stop offset="1" stop-color="#b5281c"/></linearGradient><linearGradient id="agBerry" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b48cff"/><stop offset=".5" stop-color="#5a2fa8"/><stop offset="1" stop-color="#26114f"/></linearGradient><linearGradient id="agParch" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1cf"/><stop offset="1" stop-color="#d9b37a"/></linearGradient><radialGradient id="agShine" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#ffffff" stop-opacity=".7"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient><linearGradient id="agWar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a7e"/><stop offset=".5" stop-color="#e8573f"/><stop offset="1" stop-color="#8f2414"/></linearGradient><linearGradient id="agRan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6d8ff"/><stop offset=".5" stop-color="#3fa2f2"/><stop offset="1" stop-color="#17508f"/></linearGradient><linearGradient id="agLock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b2f2c8"/><stop offset=".5" stop-color="#52c77f"/><stop offset="1" stop-color="#1b6a3c"/></linearGradient></defs></svg>
 <div id="sheet"></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <style id="picstyle"></style>
@@ -1119,9 +1134,10 @@ function exampleProfile(){
 /* ================= state + storage ================= */
 const S = {pics:{}, crop:null, profiles:{}, order:[], activeId:null, tab:'squads', heroF:'all', gearF:'all', sheet:null, draft:null, draftNew:false, confirm:null, pickQ:'', newP:null, restore:'', store:'local', sync:'', loading:true, memo:{}};
 // Storage keys never change between versions, so updates can't orphan anyone's saves.
-const APP_VERSION = 18;
+const APP_VERSION = 19;
 // Update notes: add an entry for EVERY release — what changed, and what (if anything) players need to do.
 const CHANGES = [
+  {v:19, date:'30 Nov', items:['More pictures: gear, shards, badges, antitoxin, blueprints, Raven Fruit and Essence, gear chests, troops, the Hall of Honor, battle types and factions now have their own artwork, in the same style as the Raven.', 'Heroes without a photo now show a picture of their role behind their initials.'], you:'Nothing to do.'},
   {v:18, date:'30 Nov', items:['Pictures: the Raven and its 8 gear pieces now have their own artwork, on the Heroes tab, in the Raven editor and on Upgrades.', 'The update log now shows on iPhone too, and stays until you close it. Your save remembers that you’ve read it, so it only comes back for the next update. The full log is in Guide → Update log.'], you:'Nothing to do.'},
   {v:17, date:'30 Nov', items:['New: your Raven. Add its level, might, gear and epigraphs at the top of the Heroes tab.', 'The game counts the Raven’s might in squad power, so win checks now add it to Squad 1. Enemy checks have a box for their Raven too.', 'Upgrades shows what to do with your Raven and on which Duel day: Raven Fruit and Essence on Monday, gear chests on Wednesday.', 'Squads flag epigraphs that don’t match the squad’s heroes.'], you:'Add your Raven on the Heroes tab: tap “Add your Raven”.'},
   {v:16, date:'30 Nov', items:['The app’s own address is now blueberryj4m.github.io/battle-builder. Move my save and the Guide point there.'], you:'Use blueberryj4m.github.io/battle-builder from now on.'},
@@ -1287,6 +1303,12 @@ const IC = {
   m_exp:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'
 };
 const svg = (k, cls) => '<svg class="' + (cls || 'ic') + '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || '') + '</svg>';
+// Original pictures for game things (gear, resources, battle types, troops, Hall of Honor, roles, factions), drawn for this
+// app in the same style as the Raven art. Gradients live in the hidden <svg> defs in the page markup. Buttons, tabs and
+// stars stay as line icons. Anything without a picture (an unknown faction) falls back to its line icon.
+const AR = {"weapon":"<g ><path d=\"M56 8 54.6 15.4 28.6 41.4 22.6 35.4 48.6 9.4z\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M53.5 10.5 26 38\" stroke=\"#ffffff\" stroke-opacity=\".75\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M15.5 33.5 30.5 48.5\" stroke=\"#1b1410\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M15.5 33.5 30.5 48.5\" stroke=\"url(#rgGold)\" stroke-width=\"4.6\" stroke-linecap=\"round\"/><path d=\"M22 44 13 53\" stroke=\"#1b1410\" stroke-width=\"6.4\" stroke-linecap=\"round\"/><path d=\"M22 44 13 53\" stroke=\"url(#agLeather)\" stroke-width=\"4.2\" stroke-linecap=\"round\"/><circle cx=\"11\" cy=\"55\" r=\"4.2\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.4\"/></g>","gloves":"<path d=\"M19 50V33c0-3 2-5 5-5V16.5c0-3.4 4.6-3.4 4.6 0V27h1.6V12.5c0-3.4 4.6-3.4 4.6 0V27h1.6V14.5c0-3.4 4.6-3.4 4.6 0V29h1.4v-7.5c0-3.3 4.6-3.3 4.6 0V39c0 6-3.5 9.5-6.6 11z\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M19.5 36c-4.5-3-9.5-1.5-8.6 2.6.5 2.4 3.6 4.6 8.6 9.4\" fill=\"url(#agSteelD)\" stroke=\"#1b1410\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M28.6 24v6M35.4 24v6M42 26v6M24 33h22\" stroke=\"#1b1410\" stroke-opacity=\".45\" stroke-width=\"1.2\" stroke-linecap=\"round\"/><rect x=\"16\" y=\"48\" width=\"29\" height=\"9\" rx=\"2.5\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.5\"/><path d=\"M20 52.5h21\" stroke=\"#fff5cf\" stroke-opacity=\".7\" stroke-width=\"1.2\"/>","armour":"<path d=\"M19 14l7-2.5c2 4 10 4 12 0L45 14l9 7-4.5 10-3.5-2v22c-6.5 5-23.5 5-30 0V29l-3.5 2L8 21z\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M26 11.5c2 4 10 4 12 0\" fill=\"none\" stroke=\"url(#rgGold)\" stroke-width=\"3\"/><path d=\"M32 17v34M21 31c7 3 15 3 22 0M21 39c7 3 15 3 22 0M21 47c7 2.5 15 2.5 22 0\" fill=\"none\" stroke=\"#1b1410\" stroke-opacity=\".4\" stroke-width=\"1.3\"/><path d=\"M12 21l6-4.5M52 21l-6-4.5\" stroke=\"#ffffff\" stroke-opacity=\".7\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><circle cx=\"32\" cy=\"24\" r=\"3.6\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.2\"/>","boots":"<path d=\"M22 7h18v31l11.5 5.5c4 2 4.5 10.5-.5 10.5H21z\" fill=\"url(#agLeather)\" stroke=\"#1b1410\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M22 7h18v19H22z\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.5\"/><path d=\"M31 9v15\" stroke=\"#ffffff\" stroke-opacity=\".7\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M20 26h22\" stroke=\"url(#rgGold)\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M21 54h34\" stroke=\"#1b1410\" stroke-width=\"2\"/><path d=\"M28 40l4 4M32 38l4 4\" stroke=\"#e9c9a3\" stroke-opacity=\".6\" stroke-width=\"1.2\" stroke-linecap=\"round\"/>","badge":"<path d=\"M22 6h8l4 22h-8zM42 6h-8l-4 22h8z\" fill=\"url(#agRed)\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><circle cx=\"32\" cy=\"39\" r=\"17\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.8\"/><circle cx=\"32\" cy=\"39\" r=\"12.5\" fill=\"none\" stroke=\"#fff3c4\" stroke-opacity=\".6\" stroke-width=\"1.2\"/><path d=\"M32 29.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z\" fill=\"#fff6d8\" stroke=\"#8a5a12\" stroke-width=\"1.1\" stroke-linejoin=\"round\"/>","shard_ur":"<path d=\"M34 5 44 22 38 56 27 52 22 22z\" fill=\"url(#agCrysO)\" stroke=\"#5c250a\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M34 5 31 30 38 56M22 22l9 8 13-8\" fill=\"none\" stroke=\"#fff3d6\" stroke-opacity=\".7\" stroke-width=\"1.1\"/><path d=\"M18 36l7-6 3 22-8 2z\" fill=\"url(#agCrysO)\" stroke=\"#5c250a\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><path d=\"M47 33l6 6-5 15-7-1z\" fill=\"url(#agCrysO)\" stroke=\"#5c250a\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/>","shard_ssr":"<path d=\"M34 5 44 22 38 56 27 52 22 22z\" fill=\"url(#agCrysP)\" stroke=\"#2c0c55\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M34 5 31 30 38 56M22 22l9 8 13-8\" fill=\"none\" stroke=\"#f6eaff\" stroke-opacity=\".7\" stroke-width=\"1.1\"/><path d=\"M18 36l7-6 3 22-8 2z\" fill=\"url(#agCrysP)\" stroke=\"#2c0c55\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><path d=\"M47 33l6 6-5 15-7-1z\" fill=\"url(#agCrysP)\" stroke=\"#2c0c55\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/>","anti":"<path d=\"M27 6h10v5h-10z\" fill=\"url(#agWood)\" stroke=\"#1b1410\" stroke-width=\"1.4\"/><path d=\"M28 11h8v9c8 3 13 10 13 18 0 10-8 18-17 18s-17-8-17-18c0-8 5-15 13-18z\" fill=\"url(#agGreen)\" stroke=\"#1b1410\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/><path d=\"M28 11h8v9c8 3 13 10 13 18 0 10-8 18-17 18s-17-8-17-18c0-8 5-15 13-18z\" fill=\"url(#agGlass)\"/><rect x=\"25\" y=\"34\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#f4fff0\" stroke=\"#1b1410\" stroke-width=\"1.2\"/><path d=\"M32 37v8M28 41h8\" stroke=\"#1d7a3c\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>","bp":"<path d=\"M12 14h34c3 0 5 2 5 5v31H17c-3 0-5-2-5-5z\" fill=\"url(#agPaper)\" stroke=\"#0e2c5c\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M46 14c3 0 5 2 5 5v4h-6c-2 0-3-1.5-3-4.5S43.5 14 46 14z\" fill=\"#9fd0ff\" stroke=\"#0e2c5c\" stroke-width=\"1.4\"/><circle cx=\"30\" cy=\"33\" r=\"8\" fill=\"none\" stroke=\"#eaf5ff\" stroke-width=\"1.6\"/><circle cx=\"30\" cy=\"33\" r=\"3\" fill=\"none\" stroke=\"#eaf5ff\" stroke-width=\"1.4\"/><path d=\"M30 22v3M30 41v3M19 33h3M38 33h3M22.5 25.5l2 2M35.5 38.5l2 2M37.5 25.5l-2 2M24.5 38.5l-2 2\" stroke=\"#eaf5ff\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><path d=\"M16 46h26M16 20h12\" stroke=\"#eaf5ff\" stroke-opacity=\".6\" stroke-width=\"1.2\" stroke-dasharray=\"3 2\"/>","fruit":"<path d=\"M33 6c1 5 0 9-2 12\" fill=\"none\" stroke=\"#4e2f1b\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><path d=\"M33 10c6-6 14-5 18-1-5 4-12 5-18 1z\" fill=\"#4fbf5c\" stroke=\"#1d5a2a\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><circle cx=\"24\" cy=\"24\" r=\"7\" fill=\"url(#agBerry)\" stroke=\"#170a33\" stroke-width=\"1.3\"/><circle cx=\"21.7\" cy=\"21.7\" r=\"2\" fill=\"#ffffff\" fill-opacity=\".55\"/><circle cx=\"34\" cy=\"22\" r=\"7\" fill=\"url(#agBerry)\" stroke=\"#170a33\" stroke-width=\"1.3\"/><circle cx=\"31.7\" cy=\"19.7\" r=\"2\" fill=\"#ffffff\" fill-opacity=\".55\"/><circle cx=\"19\" cy=\"34\" r=\"7\" fill=\"url(#agBerry)\" stroke=\"#170a33\" stroke-width=\"1.3\"/><circle cx=\"16.7\" cy=\"31.7\" r=\"2\" fill=\"#ffffff\" fill-opacity=\".55\"/><circle cx=\"29\" cy=\"33\" r=\"7\" fill=\"url(#agBerry)\" stroke=\"#170a33\" stroke-width=\"1.3\"/><circle cx=\"26.7\" cy=\"30.7\" r=\"2\" fill=\"#ffffff\" fill-opacity=\".55\"/><circle cx=\"39\" cy=\"32\" r=\"7\" fill=\"url(#agBerry)\" stroke=\"#170a33\" stroke-width=\"1.3\"/><circle cx=\"36.7\" cy=\"29.7\" r=\"2\" fill=\"#ffffff\" fill-opacity=\".55\"/><circle cx=\"24\" cy=\"44\" r=\"7\" fill=\"url(#agBerry)\" stroke=\"#170a33\" stroke-width=\"1.3\"/><circle cx=\"21.7\" cy=\"41.7\" r=\"2\" fill=\"#ffffff\" fill-opacity=\".55\"/><circle cx=\"34\" cy=\"43\" r=\"7\" fill=\"url(#agBerry)\" stroke=\"#170a33\" stroke-width=\"1.3\"/><circle cx=\"31.7\" cy=\"40.7\" r=\"2\" fill=\"#ffffff\" fill-opacity=\".55\"/><circle cx=\"29\" cy=\"53\" r=\"7\" fill=\"url(#agBerry)\" stroke=\"#170a33\" stroke-width=\"1.3\"/><circle cx=\"26.7\" cy=\"50.7\" r=\"2\" fill=\"#ffffff\" fill-opacity=\".55\"/>","essence":"<path d=\"M28 5h8v6h-8z\" fill=\"url(#agWood)\" stroke=\"#1b1410\" stroke-width=\"1.4\"/><path d=\"M29 11h6v6c6 6 12 14 12 23 0 9-7 16-15 16s-15-7-15-16c0-9 6-17 12-23z\" fill=\"url(#agAmber)\" stroke=\"#1b1410\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/><path d=\"M29 11h6v6c6 6 12 14 12 23 0 9-7 16-15 16s-15-7-15-16c0-9 6-17 12-23z\" fill=\"url(#agGlass)\"/><path d=\"M23 38c0-5 3-9 6-12\" fill=\"none\" stroke=\"#fff7dc\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-opacity=\".9\"/><circle cx=\"36\" cy=\"42\" r=\"2.2\" fill=\"#fff7dc\" fill-opacity=\".8\"/><circle cx=\"31\" cy=\"48\" r=\"1.4\" fill=\"#fff7dc\" fill-opacity=\".7\"/>","chest":"<path d=\"M9 28h46v24c0 2-1.5 3.5-3.5 3.5h-39C10.5 55.5 9 54 9 52z\" fill=\"url(#agWood)\" stroke=\"#1b1410\" stroke-width=\"1.6\"/><path d=\"M9 28c0-10 6-16 23-16s23 6 23 16z\" fill=\"url(#agWood)\" stroke=\"#1b1410\" stroke-width=\"1.6\"/><path d=\"M9 28h46M18 13v42M46 13v42\" stroke=\"url(#rgGold)\" stroke-width=\"3.4\"/><path d=\"M9 28h46\" stroke=\"#1b1410\" stroke-width=\"1\" stroke-opacity=\".6\"/><rect x=\"26\" y=\"25\" width=\"12\" height=\"13\" rx=\"2.5\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.4\"/><path d=\"M35.5 27c-3 1-5.5 3.5-6.5 8l1.2.3c1.3-3.6 3.2-5.6 5.3-6.6z\" fill=\"#3b2a7a\"/>","troops":"<path d=\"M14 36c0-12 8-21 18-21s18 9 18 21v5c0 3-2 5-5 5H19c-3 0-5-2-5-5z\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.6\"/><path d=\"M14 36h36\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-opacity=\".5\"/><rect x=\"20\" y=\"33\" width=\"24\" height=\"5\" rx=\"2\" fill=\"#20242c\"/><path d=\"M32 15V6\" stroke=\"#1b1410\" stroke-width=\"2\"/><path d=\"M32 7c6-2 12 0 15 5-5-1-10 0-15 3z\" fill=\"url(#agRed)\" stroke=\"#1b1410\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><path d=\"M20 24c3-4 7-6 11-6.5\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".75\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M24 46l-2 8h20l-2-8\" fill=\"url(#agSteelD)\" stroke=\"#1b1410\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/>","hall":"<path d=\"M8 24 32 9l24 15z\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><rect x=\"10\" y=\"24\" width=\"44\" height=\"4\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.3\"/><rect x=\"14\" y=\"28\" width=\"6\" height=\"20\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.2\"/><rect x=\"24\" y=\"28\" width=\"6\" height=\"20\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.2\"/><rect x=\"34\" y=\"28\" width=\"6\" height=\"20\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.2\"/><rect x=\"44\" y=\"28\" width=\"6\" height=\"20\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.2\"/><rect x=\"8\" y=\"48\" width=\"48\" height=\"5\" rx=\"1\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.3\"/><rect x=\"5\" y=\"53\" width=\"54\" height=\"4\" rx=\"1\" fill=\"url(#agSteelD)\" stroke=\"#1b1410\" stroke-width=\"1.2\"/><circle cx=\"32\" cy=\"18\" r=\"2.6\" fill=\"#fff6d8\"/>","m_pvp":"<g ><path d=\"M56 8 54.6 15.4 28.6 41.4 22.6 35.4 48.6 9.4z\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M53.5 10.5 26 38\" stroke=\"#ffffff\" stroke-opacity=\".75\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M15.5 33.5 30.5 48.5\" stroke=\"#1b1410\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M15.5 33.5 30.5 48.5\" stroke=\"url(#rgGold)\" stroke-width=\"4.6\" stroke-linecap=\"round\"/><path d=\"M22 44 13 53\" stroke=\"#1b1410\" stroke-width=\"6.4\" stroke-linecap=\"round\"/><path d=\"M22 44 13 53\" stroke=\"url(#agLeather)\" stroke-width=\"4.2\" stroke-linecap=\"round\"/><circle cx=\"11\" cy=\"55\" r=\"4.2\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.4\"/></g><g transform=\"translate(64 0) scale(-1 1)\"><path d=\"M56 8 54.6 15.4 28.6 41.4 22.6 35.4 48.6 9.4z\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M53.5 10.5 26 38\" stroke=\"#ffffff\" stroke-opacity=\".75\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M15.5 33.5 30.5 48.5\" stroke=\"#1b1410\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M15.5 33.5 30.5 48.5\" stroke=\"url(#rgGold)\" stroke-width=\"4.6\" stroke-linecap=\"round\"/><path d=\"M22 44 13 53\" stroke=\"#1b1410\" stroke-width=\"6.4\" stroke-linecap=\"round\"/><path d=\"M22 44 13 53\" stroke=\"url(#agLeather)\" stroke-width=\"4.2\" stroke-linecap=\"round\"/><circle cx=\"11\" cy=\"55\" r=\"4.2\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.4\"/></g>","m_enemy":"<circle cx=\"32\" cy=\"32\" r=\"21\" fill=\"none\" stroke=\"#1b1410\" stroke-width=\"7\"/><circle cx=\"32\" cy=\"32\" r=\"21\" fill=\"none\" stroke=\"url(#agRed)\" stroke-width=\"4.4\"/><circle cx=\"32\" cy=\"32\" r=\"11\" fill=\"none\" stroke=\"#1b1410\" stroke-width=\"6\"/><circle cx=\"32\" cy=\"32\" r=\"11\" fill=\"none\" stroke=\"url(#agRed)\" stroke-width=\"3.6\"/><path d=\"M32 4v14M32 46v14M4 32h14M46 32h14\" stroke=\"#1b1410\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M32 4v14M32 46v14M4 32h14M46 32h14\" stroke=\"#f4f7fb\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><circle cx=\"32\" cy=\"32\" r=\"3.2\" fill=\"#fff0e6\" stroke=\"#1b1410\" stroke-width=\"1.2\"/>","m_dk":"<path d=\"M10 46 6 16l13 12 6-18 7 14 7-14 6 18 13-12-4 30z\" fill=\"url(#agRed)\" stroke=\"#1b1410\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/><rect x=\"9\" y=\"44\" width=\"46\" height=\"9\" rx=\"2.5\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"48.5\" r=\"3\" fill=\"#3b0f6b\" stroke=\"#1b1410\" stroke-width=\"1\"/><circle cx=\"20\" cy=\"48.5\" r=\"2\" fill=\"#7a1010\"/><circle cx=\"44\" cy=\"48.5\" r=\"2\" fill=\"#7a1010\"/><path d=\"M14 24l2 12M50 24l-2 12\" stroke=\"#ffd2c6\" stroke-opacity=\".7\" stroke-width=\"1.4\" stroke-linecap=\"round\"/>","m_boss":"<path d=\"M14 18C8 14 6 6 9 3c2 6 7 9 12 10M50 18c6-4 8-12 5-15-2 6-7 9-12 10\" fill=\"url(#rgBone)\" stroke=\"#1b1410\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M32 11c-12 0-20 8-20 19 0 6 3 10 6 12v7c0 2 2 4 4 4h20c2 0 4-2 4-4v-7c3-2 6-6 6-12 0-11-8-19-20-19z\" fill=\"url(#rgBone)\" stroke=\"#1b1410\" stroke-width=\"1.7\"/><path d=\"M18 30c2-4 7-5 10-2-1 4-6 6-10 2zM46 30c-2-4-7-5-10-2 1 4 6 6 10 2z\" fill=\"#7a0d0d\" stroke=\"#1b1410\" stroke-width=\"1.2\"/><path d=\"M30 37l2-4 2 4z\" fill=\"#1b1410\"/><path d=\"M24 46v7M29 46v7M35 46v7M40 46v7\" stroke=\"#1b1410\" stroke-width=\"1.4\"/>","m_mon":"<path d=\"M14 54C22 40 26 26 26 10M30 56c6-14 9-28 8-44M46 54c4-12 6-24 4-38\" fill=\"none\" stroke=\"#1b1410\" stroke-width=\"7.5\" stroke-linecap=\"round\"/><path d=\"M14 54C22 40 26 26 26 10M30 56c6-14 9-28 8-44M46 54c4-12 6-24 4-38\" fill=\"none\" stroke=\"url(#agRed)\" stroke-width=\"4.6\" stroke-linecap=\"round\"/><path d=\"M25 14c.5 4 0 8-1 12M37 16c.3 4 0 8-1 12M49 20c.2 3-.2 7-1 10\" fill=\"none\" stroke=\"#ffd2c6\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-opacity=\".8\"/>","m_exp":"<path d=\"M8 14l14-5 20 6 14-5v40l-14 5-20-6-14 5z\" fill=\"url(#agParch)\" stroke=\"#5a3e1c\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M22 9v40M42 15v40\" stroke=\"#5a3e1c\" stroke-opacity=\".35\" stroke-width=\"1.3\"/><path d=\"M13 42c6-2 8-8 14-10s9 3 14 0 6-8 9-10\" fill=\"none\" stroke=\"#a5341e\" stroke-width=\"2\" stroke-dasharray=\"3.5 3\" stroke-linecap=\"round\"/><path d=\"M45 16l6 6M51 16l-6 6\" stroke=\"#b5281c\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"13\" cy=\"42\" r=\"2.6\" fill=\"#2f6bd0\" stroke=\"#0e2c5c\" stroke-width=\"1\"/>","role_Tank":"<path d=\"M32 6 52 13v15c0 13-8.5 23-20 29C20.5 51 12 41 12 28V13z\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M32 12v40M17 28h30\" stroke=\"url(#rgGold)\" stroke-width=\"3.2\"/><path d=\"M18 15l10-3.5\" stroke=\"#ffffff\" stroke-opacity=\".8\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>","role_DPS":"<g ><path d=\"M56 8 54.6 15.4 28.6 41.4 22.6 35.4 48.6 9.4z\" fill=\"url(#agSteel)\" stroke=\"#1b1410\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M53.5 10.5 26 38\" stroke=\"#ffffff\" stroke-opacity=\".75\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M15.5 33.5 30.5 48.5\" stroke=\"#1b1410\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M15.5 33.5 30.5 48.5\" stroke=\"url(#rgGold)\" stroke-width=\"4.6\" stroke-linecap=\"round\"/><path d=\"M22 44 13 53\" stroke=\"#1b1410\" stroke-width=\"6.4\" stroke-linecap=\"round\"/><path d=\"M22 44 13 53\" stroke=\"url(#agLeather)\" stroke-width=\"4.2\" stroke-linecap=\"round\"/><circle cx=\"11\" cy=\"55\" r=\"4.2\" fill=\"url(#rgGold)\" stroke=\"#1b1410\" stroke-width=\"1.4\"/></g>","role_Support":"<path d=\"M27 6h10v5h-10z\" fill=\"url(#agWood)\" stroke=\"#1b1410\" stroke-width=\"1.4\"/><path d=\"M28 11h8v8c8 3 13 10 13 18 0 10-8 18-17 18s-17-8-17-18c0-8 5-15 13-18z\" fill=\"url(#agRed)\" stroke=\"#1b1410\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/><path d=\"M28 11h8v8c8 3 13 10 13 18 0 10-8 18-17 18s-17-8-17-18c0-8 5-15 13-18z\" fill=\"url(#agGlass)\"/><path d=\"M32 47 25 40c-3-3-1.5-8 2.5-8 2 0 3.5 1.2 4.5 2.6 1-1.4 2.5-2.6 4.5-2.6 4 0 5.5 5 2.5 8z\" fill=\"#fff2ef\" stroke=\"#1b1410\" stroke-width=\"1.1\"/>","Warrior":"<circle cx=\"32\" cy=\"32\" r=\"27\" fill=\"url(#agWar)\" stroke=\"#1b1410\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"32\" r=\"22.5\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".35\" stroke-width=\"1.4\"/><path d=\"M19 46V32c0-8.5 5.8-15 13-15s13 6.5 13 15v14h-8.5v-7.5h-9V46z\" fill=\"#fff6e6\" stroke=\"#1b1410\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/><path d=\"M23.5 31h17\" stroke=\"#1b1410\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M32 31v7.5\" stroke=\"#1b1410\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><path d=\"M32 17v6\" stroke=\"#e8573f\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><path d=\"M13.5 25c3-7.5 9.5-12 17-13\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".5\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>","Ranger":"<circle cx=\"32\" cy=\"32\" r=\"27\" fill=\"url(#agRan)\" stroke=\"#1b1410\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"32\" r=\"22.5\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".35\" stroke-width=\"1.4\"/><path d=\"M18 46 40 24\" stroke=\"#1b1410\" stroke-width=\"5.6\" stroke-linecap=\"round\"/><path d=\"M18 46 40 24\" stroke=\"#fff6e6\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M48 16 44.2 28.2 35.8 19.8z\" fill=\"#fff6e6\" stroke=\"#1b1410\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/><path d=\"M23 41 22.2 48.8 20.1 51 16.6 47.4zM23 41 15.2 41.8 13 43.9 16.6 47.4z\" fill=\"#d6ecff\" stroke=\"#1b1410\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M13.5 25c3-7.5 9.5-12 17-13\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".5\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>","Warlock":"<circle cx=\"32\" cy=\"32\" r=\"27\" fill=\"url(#agLock)\" stroke=\"#1b1410\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"32\" r=\"22.5\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".35\" stroke-width=\"1.4\"/><path d=\"M32 12c1.5 7 13 11 13 23a13 13 0 0 1-26 0c0-6.5 3.6-9.5 6.5-13 1.4 4.2 3.6 6 6.3 6 0-6.4-2.6-10.5.2-16z\" fill=\"#fff6e6\" stroke=\"#1b1410\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/><path d=\"M32 31c2.8 2.8 6 5.4 6 9.2a6 6 0 0 1-12 0c0-3 2.2-5 3.4-7 .8 1.6 1.6 2.2 2.6 2.2 0-1.8-.6-3 0-4.4z\" fill=\"url(#agLock)\" stroke=\"#1b1410\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M13.5 25c3-7.5 9.5-12 17-13\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".5\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>"};
+const art = (k, cls) => AR[k] ? '<svg class="art' + (cls ? ' ' + cls : '') + '" viewBox="0 0 64 64" aria-hidden="true">' + AR[k] + '</svg>' : svg(k, cls ? 'ic ' + cls : 'ic');
+const roleArt = (r, cls) => art(AR['role_' + r] ? 'role_' + r : r, cls);
 
 /* ================= small renderers ================= */
 function initials(n){ const w = String(n).replace(/[()]/g, '').split(/\s+/).filter(Boolean); if (!w.length) return '?'; return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase(); }
@@ -1294,7 +1316,7 @@ function picKey(h){ return h ? (h.key || h.legacyKey || h.id || '') : ''; }
 function okPic(v){ return typeof v === 'string' && v.length < 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v); }
 function avatar(h, m, size){
   const k = picKey(h); const has = k && S.pics[k] && /^[A-Za-z0-9_-]+$/.test(k);
-  return '<span class="av ' + (size || '') + ' r-' + m.rarity + (has ? ' has-pic" data-pic="' + k : '') + '" style="--fc:' + FC[m.faction] + '"><b>' + esc(initials(m.name)) + '</b><i class="rb">' + svg(m.role) + '</i></span>';
+  return '<span class="av ' + (size || '') + ' r-' + m.rarity + (has ? ' has-pic" data-pic="' + k : '') + '" style="--fc:' + FC[m.faction] + '">' + (has || !AR['role_' + m.role] ? '' : art('role_' + m.role, 'avart')) + '<b>' + esc(initials(m.name)) + '</b><i class="rb">' + svg(m.role) + '</i></span>';
 }
 function starRow(s){
   const f = fullStars(s); let out = '';
@@ -1303,8 +1325,8 @@ function starRow(s){
 }
 function gearStars(n){ let o = ''; for (let i = 1; i <= 5; i++) o += '<i class="' + (i <= n ? (i === 5 ? 'on mr' : 'on') : '') + '"></i>'; return '<span class="gst">' + o + '</span>'; }
 function gearLabel(g){ return GR_N[g.rarity] + ' ' + SLOT_N[g.slot].toLowerCase() + (g.rarity === 'R' ? '' : ' Lv.' + (g.level || 0)) + (g.stars ? ' ' + g.stars + '★' : ''); }
-function gearMini(g){ return '<span class="gmini r-' + g.rarity + '" title="' + esc(gearLabel(g)) + '">' + svg(g.slot) + (g.rarity === 'R' ? '' : '<em>' + (g.level || 0) + '</em>') + (g.stars ? '<i>' + g.stars + '★</i>' : '') + '</span>'; }
-function gearTile(g, extra){ return '<span class="gt r-' + g.rarity + '">' + svg(g.slot, 'ic gti') + (g.rarity === 'R' ? '' : '<b class="glv">Lv.' + (g.level || 0) + '</b>') + (g.rarity === 'UR' ? gearStars(g.stars || 0) : '') + (extra || '') + '</span>'; }
+function gearMini(g){ return '<span class="gmini r-' + g.rarity + '" title="' + esc(gearLabel(g)) + '">' + art(g.slot) + (g.rarity === 'R' ? '' : '<em>' + (g.level || 0) + '</em>') + (g.stars ? '<i>' + g.stars + '★</i>' : '') + '</span>'; }
+function gearTile(g, extra){ return '<span class="gt r-' + g.rarity + '">' + art(g.slot, 'gti') + (g.rarity === 'R' ? '' : '<b class="glv">Lv.' + (g.level || 0) + '</b>') + (g.rarity === 'UR' ? gearStars(g.stars || 0) : '') + (extra || '') + '</span>'; }
 function skName(m, t){ return m.sk ? m.sk[t] : SK_N[t]; }
 function countsTxt(cn){ const a = F.filter(f => cn[f]).sort((x, y) => cn[y] - cn[x]).map(f => cn[f] + ' ' + f); if (cn['?']) a.push(cn['?'] + ' unknown'); return a.join(' · ') || 'Empty'; }
 function domFaction(cn){ let b = null, bv = 0; for (const f of F) if ((cn[f] || 0) > bv){ bv = cn[f]; b = f; } return b; }
@@ -1318,7 +1340,7 @@ function topHTML(p){
   const cloud = p && S.store === 'cloud';
   const sub = !p ? esc('Squads, gear and upgrades') : !cloud ? esc('Blue’s Battle Builder')
     : '<i class="where ' + (S.sync === 'error' ? 'bad' : 'ok') + '">' + svg('cloud') + (S.sync === 'error' ? 'Not saved to account' : S.sync === 'saving' ? 'Saving to account…' : 'Saved to account') + '</i>';
-  const focus = p ? (p.focus ? '<button class="fchip" data-act="prof-open" style="--fc:' + FC[p.focus] + '">' + svg(p.focus) + esc(p.focus) + '</button>' : '<button class="fchip" data-act="prof-open">Set focus</button>') : '';
+  const focus = p ? (p.focus ? '<button class="fchip" data-act="prof-open" style="--fc:' + FC[p.focus] + '">' + art(p.focus) + esc(p.focus) + '</button>' : '<button class="fchip" data-act="prof-open">Set focus</button>') : '';
   return '<div class="wrap tb"><span class="mark">' + svg('logo') + '</span><button class="prof" data-act="' + (p ? 'prof-open' : 'noop') + '" aria-label="Switch save"><span class="brand">' + sub + '</span><b>' + esc(name) + (p ? svg('down') : '') + '</b></button>' + focus + '</div>';
 }
 function paintTop(){ if (!HAS_DOM) return; const el = $('#topbar'); if (el) el.innerHTML = topHTML(cur()); }
@@ -1330,10 +1352,10 @@ function keepBarHTML(){
 function navHTML(){ return (needsKeep() ? keepBarHTML() : '') + '<div class="wrap navrow">' + TABS.map(([k, l]) => '<button class="nb ' + (S.tab === k ? 'on' : '') + '" data-act="tab" data-v="' + k + '"' + (S.tab === k ? ' aria-current="page"' : '') + '>' + svg('t_' + k) + '<span>' + l + '</span></button>').join('') + '</div>'; }
 
 /* ================= Squads view ================= */
-function modeBar(p){ return '<div class="modes" role="tablist" aria-label="Battle type">' + MODES.map(m => '<button class="mchip ' + (p.mode === m ? 'on' : '') + '" role="tab" aria-selected="' + (p.mode === m) + '" data-act="mode" data-v="' + m + '">' + svg('m_' + m) + MODE_N[m] + '</button>').join('') + '</div>'; }
+function modeBar(p){ return '<div class="modes" role="tablist" aria-label="Battle type">' + MODES.map(m => '<button class="mchip ' + (p.mode === m ? 'on' : '') + '" role="tab" aria-selected="' + (p.mode === m) + '" data-act="mode" data-v="' + m + '">' + art('m_' + m) + MODE_N[m] + '</button>').join('') + '</div>'; }
 function facSeg(act, val, withNone, noneLabel){
   const opts = (withNone ? [''] : []).concat(F);
-  return '<div class="seg">' + opts.map(f => '<button class="sg ' + (val === f ? 'on' : '') + '" data-act="' + act + '" data-v="' + f + '"' + (f ? ' style="--fc:' + FC[f] + '"' : '') + '>' + (f ? svg(f) + f : (noneLabel || 'Mixed')) + '</button>').join('') + '</div>';
+  return '<div class="seg">' + opts.map(f => '<button class="sg ' + (val === f ? 'on' : '') + '" data-act="' + act + '" data-v="' + f + '"' + (f ? ' style="--fc:' + FC[f] + '"' : '') + '>' + (f ? art(f) + f : (noneLabel || 'Mixed')) + '</button>').join('') + '</div>';
 }
 function heroOptions(sel){
   let o = '<option value="">Unknown hero</option>';
@@ -1344,7 +1366,7 @@ function modeCard(p, pl){
   const b = p.battle; const d = sDay();
   if (p.mode === 'pvp'){
     const f = b.pvpF;
-    return '<section class="card ctx"><h3>' + svg('m_pvp') + 'Everyday squads</h3><p class="muted">Your strongest marches. Squad 1 gets first pick of heroes and gear.</p><div class="lbl">Who do you fight most?</div>' + facSeg('pvpf', f, true) + (f ? '<p class="hint">' + beater(f) + 's take 20% less damage from ' + f + 's, so the builder leans on ' + beater(f) + 's and avoids ' + BEATS[f] + 's.</p>' : '') + '</section>';
+    return '<section class="card ctx"><h3>' + art('m_pvp') + 'Everyday squads</h3><p class="muted">Your strongest marches. Squad 1 gets first pick of heroes and gear.</p><div class="lbl">Who do you fight most?</div>' + facSeg('pvpf', f, true) + (f ? '<p class="hint">' + beater(f) + 's take 20% less damage from ' + f + 's, so the builder leans on ' + beater(f) + 's and avoids ' + BEATS[f] + 's.</p>' : '') + '</section>';
   }
   if (p.mode === 'enemy'){
     const e = enemyInfo(b);
@@ -1353,8 +1375,8 @@ function modeCard(p, pl){
       '<label><span>Stars</span><input type="number" inputmode="numeric" min="0" max="10" value="' + (x.stars || '') + '" data-chg="en-st" data-i="' + i + '"></label>' +
       '<label><span>Power</span><input type="number" inputmode="numeric" min="0" value="' + (x.power || '') + '" placeholder="opt." data-chg="en-pw" data-i="' + i + '"></label>' +
       '<button class="icob" data-act="en-del" data-i="' + i + '" aria-label="Remove enemy hero ' + (i + 1) + '">' + svg('x') + '</button>' +
-      (!x.key ? '<div class="fac"><div class="seg">' + F.map(f => '<button class="sg ' + (x.fac === f ? 'on' : '') + '" style="--fc:' + FC[f] + '" data-act="en-fac" data-i="' + i + '" data-v="' + f + '">' + svg(f) + f + '</button>').join('') + '</div></div>' : '') + '</div>').join('');
-    return '<section class="card ctx"><h3>' + svg('m_enemy') + 'Who are you hitting?</h3><p class="muted">Add the enemy squad from their profile or a scout report. Power is optional; leave it blank and the builder estimates from level and stars.</p>' + rows +
+      (!x.key ? '<div class="fac"><div class="seg">' + F.map(f => '<button class="sg ' + (x.fac === f ? 'on' : '') + '" style="--fc:' + FC[f] + '" data-act="en-fac" data-i="' + i + '" data-v="' + f + '">' + art(f) + f + '</button>').join('') + '</div></div>' : '') + '</div>').join('');
+    return '<section class="card ctx"><h3>' + art('m_enemy') + 'Who are you hitting?</h3><p class="muted">Add the enemy squad from their profile or a scout report. Power is optional; leave it blank and the builder estimates from level and stars.</p>' + rows +
       (b.enemy.length < 5 ? '<button class="btn sm" data-act="en-add">' + svg('plus') + 'Add enemy hero</button>' : '') +
       '<label class="field-in"><span>Enemy troop might (optional)</span><input type="number" inputmode="numeric" min="0" value="' + (b.enemyTroops || '') + '" data-chg="en-troops" placeholder="From scout report"></label>' +
       '<label class="field-in"><span>Enemy Raven might (optional)</span><input type="number" inputmode="numeric" min="0" value="' + (b.enemyRaven || '') + '" data-chg="en-raven" placeholder="Their Raven counts in their power too"></label>' +
@@ -1363,7 +1385,7 @@ function modeCard(p, pl){
   if (p.mode === 'dk'){
     const k = b.dk; const good = beater(k), bad = BEATS[k];
     const favs = p.gear.filter(g => g.fav.dk);
-    return '<section class="card ctx"><h3>' + svg('m_dk') + 'Demon King</h3><div class="lbl">Which Blight is up?</div><div class="seg">' + F.map(f => '<button class="sg ' + (k === f ? 'on' : '') + '" style="--fc:' + FC[f] + '" data-act="dk" data-v="' + f + '">' + svg(f) + f + ' Blight</button>').join('') + '</div>' +
+    return '<section class="card ctx"><h3>' + art('m_dk') + 'Demon King</h3><div class="lbl">Which Blight is up?</div><div class="seg">' + F.map(f => '<button class="sg ' + (k === f ? 'on' : '') + '" style="--fc:' + FC[f] + '" data-act="dk" data-v="' + f + '">' + art(f) + f + ' Blight</button>').join('') + '</div>' +
       '<p class="hint"><b style="color:' + FC[good] + '">' + good + 's</b> deal extra damage to the ' + k + ' Blight. <b style="color:' + FC[bad] + '">' + bad + 's</b> are the weak pick. This mode ranks squads on damage, so damage dealers count for more than tanks.</p>' +
       '<div class="facts"><div class="fact"><b>' + ((d === 3 || d === 6) ? '<span class="today">On today</span>' : 'Wed · Sat') + '</b>Runs Wednesday and Saturday (server time)</div><div class="fact"><b>10 a day</b>Attacks per day, solo only (no rallies)</div><div class="fact"><b>3 attacks</b>Unlock every daily reward</div><div class="fact"><b>Total damage</b>Sets your server ranking</div></div>' +
       '<div class="lbl">Your Demon King favourites</div>' + (favs.length ? '<div class="row">' + favs.map(gearMini).join('') + '<span class="muted small">Always go on your best Squad 1 damage dealer here.</span></div>' : '<p class="hint">Found gear that hits harder on the Demon King? Open it in Gear and tap “Demon King” under favourites.</p>') + '</section>';
@@ -1371,16 +1393,16 @@ function modeCard(p, pl){
   if (p.mode === 'boss'){
     const t = b.bossType;
     const types = [['abyss','Abyss boss'],['weekend','Weekend boss'],['alliance','Alliance boss']];
-    return '<section class="card ctx"><h3>' + svg('m_boss') + 'Bosses</h3><div class="seg">' + types.map(([v, l]) => '<button class="sg ' + (t === v ? 'on' : '') + '" data-act="bosst" data-v="' + v + '">' + l + '</button>').join('') + '</div>' +
+    return '<section class="card ctx"><h3>' + art('m_boss') + 'Bosses</h3><div class="seg">' + types.map(([v, l]) => '<button class="sg ' + (t === v ? 'on' : '') + '" data-act="bosst" data-v="' + v + '">' + l + '</button>').join('') + '</div>' +
       (t !== 'alliance' ? '<div class="lbl">Boosted faction (+50% hero damage)</div>' + facSeg('bossf', b.bossF, false) : '') +
       '<div class="facts">' + (t === 'abyss' ? '<div class="fact"><b>+50%</b>Hero damage for the boosted faction</div><div class="fact"><b>10 tries</b>Attempts per Abyss boss</div>' : t === 'weekend' ? '<div class="fact"><b>+50%</b>Hero damage for the boosted faction</div><div class="fact"><b>3 tries</b>Attempts per weekend boss</div>' : '<div class="fact"><b>No faction</b>Faction doesn’t matter here</div><div class="fact"><b>Every 2M</b>More reward slots per 2M damage, up to 10M</div>') + '</div></section>';
   }
   if (p.mode === 'mon'){
-    return '<section class="card ctx"><h3>' + svg('m_mon') + 'Monsters & hunting</h3><p class="muted">World monsters have no faction. Purple gear milestones add damage against monsters, and Celia’s passive boosts the whole squad.</p><label class="field-in"><span>Monster’s recommended might (optional, for a win check)</span><input type="number" inputmode="numeric" min="0" value="' + (b.monPower || '') + '" data-chg="monp"></label><div class="facts"><div class="fact"><b>10 / 20</b>Energy per solo hunt / per rally</div><div class="fact"><b>240 a day</b>Energy refills 1 every 6 minutes (bar holds 120)</div></div></section>';
+    return '<section class="card ctx"><h3>' + art('m_mon') + 'Monsters & hunting</h3><p class="muted">World monsters have no faction. Purple gear milestones add damage against monsters, and Celia’s passive boosts the whole squad.</p><label class="field-in"><span>Monster’s recommended might (optional, for a win check)</span><input type="number" inputmode="numeric" min="0" value="' + (b.monPower || '') + '" data-chg="monp"></label><div class="facts"><div class="fact"><b>10 / 20</b>Energy per solo hunt / per rally</div><div class="fact"><b>240 a day</b>Energy refills 1 every 6 minutes (bar holds 120)</div></div></section>';
   }
   // expedition
   let strip = ''; for (let i = 1; i <= 20; i++) strip += '<i class="' + (i === 20 ? 'x4' : i % 5 === 0 ? 'x2' : '') + (i === b.expSt ? ' cur' : '') + '">' + i + '</i>';
-  return '<section class="card ctx"><h3>' + svg('m_exp') + 'Expedition</h3><div class="inrow"><label class="field-in"><span>Level</span><input type="number" inputmode="numeric" min="1" value="' + (b.expLv || '') + '" data-chg="exp-lv"></label><label class="field-in"><span>Stage (1–20)</span><input type="number" inputmode="numeric" min="1" max="20" value="' + (b.expSt || '') + '" data-chg="exp-st"></label><label class="field-in"><span>Enemy power</span><input type="number" inputmode="numeric" min="0" value="' + (b.expPower || '') + '" data-chg="exp-pw" placeholder="Shown on the stage"></label></div>' +
+  return '<section class="card ctx"><h3>' + art('m_exp') + 'Expedition</h3><div class="inrow"><label class="field-in"><span>Level</span><input type="number" inputmode="numeric" min="1" value="' + (b.expLv || '') + '" data-chg="exp-lv"></label><label class="field-in"><span>Stage (1–20)</span><input type="number" inputmode="numeric" min="1" max="20" value="' + (b.expSt || '') + '" data-chg="exp-st"></label><label class="field-in"><span>Enemy power</span><input type="number" inputmode="numeric" min="0" value="' + (b.expPower || '') + '" data-chg="exp-pw" placeholder="Shown on the stage"></label></div>' +
     '<div class="lbl">Enemy faction</div>' + facSeg('expf', b.expF, true, 'Unknown') +
     '<div class="strip" aria-label="Stage rewards">' + strip + '</div><p class="muted small">Stages 5, 10 and 15 pay double. Stage 20 pays 4×. Once you pick a level you’re locked in until you clear or reset it, so check stage 20 here first and pick the highest level you can fully clear.</p></section>';
 }
@@ -1405,7 +1427,7 @@ function verdictCard(pl){
 }
 function troopBar(p){
   let n = 0, mt = 0; for (const t of p.troops){ n += t.count; mt += t.count * TM[t.tier]; }
-  return '<button class="troopbar" data-act="barracks">' + svg('troops') + '<span><b>Barracks</b>' + (n ? comma(n) + ' soldiers · ' + fmt(mt) + ' might' + (p.battle.troopsOn === false ? ' · not counted' : '') : 'Add your troops to include them in win checks') + '</span>' + svg('chev') + '</button>';
+  return '<button class="troopbar" data-act="barracks">' + art('troops') + '<span><b>Barracks</b>' + (n ? comma(n) + ' soldiers · ' + fmt(mt) + ' might' + (p.battle.troopsOn === false ? ' · not counted' : '') : 'Add your troops to include them in win checks') + '</span>' + svg('chev') + '</button>';
 }
 function token(mb, s, pl){
   const m = mb.m, h = mb.h; const tm = tenMult(mb, s.idx);
@@ -1422,8 +1444,8 @@ function boardHTML(s, pl, p){
   const front = mem.filter(x => x.pos === 'front'); const back = mem.filter(x => x.pos === 'back');
   const si = back.findIndex(x => x.role === 'Support'); if (si >= 0 && back.length === 3){ const x = back.splice(si, 1)[0]; back.splice(1, 0, x); }
   const dom = domFaction(s.r.cn); const tr = pl.troops[i];
-  const pills = ['<span class="pill" style="--fc:' + (dom ? FC[dom] : 'var(--line-2)') + '">' + (dom ? svg(dom) : '') + (s.r.fb ? '+' + s.r.fb + '%' : '0%') + ' · ' + esc(countsTxt(s.r.cn)) + '</span>'];
-  for (const f of F){ const a = s.r.sy.an[f]; if (a && s.r.cn[f]) pills.push('<span class="pill" style="--fc:' + FC[f] + '">' + svg('Support') + esc(s.r.sy.src[f]) + ' +' + a.toFixed(1) + '% ' + f + ' ATK</span>'); }
+  const pills = ['<span class="pill" style="--fc:' + (dom ? FC[dom] : 'var(--line-2)') + '">' + (dom ? art(dom) : '') + (s.r.fb ? '+' + s.r.fb + '%' : '0%') + ' · ' + esc(countsTxt(s.r.cn)) + '</span>'];
+  for (const f of F){ const a = s.r.sy.an[f]; if (a && s.r.cn[f]) pills.push('<span class="pill" style="--fc:' + FC[f] + '">' + roleArt('Support') + esc(s.r.sy.src[f]) + ' +' + a.toFixed(1) + '% ' + f + ' ATK</span>'); }
   if (s.r.sy.mon) pills.push('<span class="pill amber">' + esc(s.r.sy.monSrc) + ' +' + s.r.sy.mon.toFixed(1) + '% vs monsters</span>');
   const ten = mem.filter(x => tenMult(x, i) > 1).length; if (ten) pills.push('<span class="pill amber">Tenacity on ×' + ten + '</span>');
   const rv = ravenMight(p); if (rv) pills.push('<button class="pill" data-act="raven-open">' + svg('raven') + 'Raven +' + fmt(rv) + ' might</button>');
@@ -1437,8 +1459,8 @@ function boardHTML(s, pl, p){
     const out = s.set.filter(x => !aIds.has(x.id)).map(x => x.m.name); const inn = s.alt.set.filter(x => !bIds.has(x.id)).map(x => x.m.name);
     if (out.length && inn.length && out.length <= 2) close = '<p class="close">Close call: <b>' + esc(inn.join(' + ')) + '</b> instead of <b>' + esc(out.join(' + ')) + '</b> scores within ' + Math.max(1, Math.round((1 - s.alt.sc / s.sc) * 100)) + '%.</p>';
   }
-  const gl = '<details class="gl"' + (i === 0 ? ' open' : '') + '><summary>Gear for Squad ' + (i + 1) + svg('down') + '</summary>' + mem.map(mb => '<div class="glr"><span class="gln">' + avatar(mb.h, mb.m, 'sm') + '<b>' + esc(mb.m.name) + '</b></span><span class="gls">' + SLOTS.map(sl => mb.gear[sl] ? gearMini(mb.gear[sl]) : '<span class="gmini none" title="' + SLOT_N[sl] + ': nothing spare">' + svg(sl) + '</span>').join('') + '</span></div>').join('') + '</details>';
-  const trl = tr && tr.cap ? '<div class="trow">' + svg('troops') + (tr.n ? '<b>' + comma(tr.n) + '</b> of ' + comma(tr.cap) + ' soldiers · ' + (tr.used.map(u => 'T' + u.tier).join(', ')) + ' · ' + fmt(tr.might) + ' might' : comma(tr.cap) + ' soldier slots' + (p.troops.length ? ' · no troops left' : '')) + '</div>' : '';
+  const gl = '<details class="gl"' + (i === 0 ? ' open' : '') + '><summary>Gear for Squad ' + (i + 1) + svg('down') + '</summary>' + mem.map(mb => '<div class="glr"><span class="gln">' + avatar(mb.h, mb.m, 'sm') + '<b>' + esc(mb.m.name) + '</b></span><span class="gls">' + SLOTS.map(sl => mb.gear[sl] ? gearMini(mb.gear[sl]) : '<span class="gmini none" title="' + SLOT_N[sl] + ': nothing spare">' + art(sl, 'ghost') + '</span>').join('') + '</span></div>').join('') + '</details>';
+  const trl = tr && tr.cap ? '<div class="trow">' + art('troops') + (tr.n ? '<b>' + comma(tr.n) + '</b> of ' + comma(tr.cap) + ' soldiers · ' + (tr.used.map(u => 'T' + u.tier).join(', ')) + ' · ' + fmt(tr.might) + ' might' : comma(tr.cap) + ' soldier slots' + (p.troops.length ? ' · no troops left' : '')) + '</div>' : '';
   return '<section class="board" style="--fc:' + (dom ? FC[dom] : 'var(--line-2)') + '"><header class="bh"><div class="sqn"><small>Squad</small><b>' + (i + 1) + '</b></div><div class="bm"><div class="rt num">' + fmt(s.r.total) + '<small>' + (i === 0 ? 'main squad rating' : 'rating') + '</small></div><div class="pills">' + pills.join('') + '</div></div></header>' +
     '<div class="field"><div class="frow"><span class="rl">Front</span><div class="toks">' + front.map(x => token(x, s, pl)).join('') + '</div></div><div class="frow"><span class="rl">Back</span><div class="toks">' + back.map(x => token(x, s, pl)).join('') + '</div></div></div>' + close + gl + trl + '</section>';
 }
@@ -1462,7 +1484,7 @@ function setupHTML(p, pl){
 function viewSquads(p){
   if (!p.heroes.length) return modeBar(p) + '<section class="card"><h3>Add your heroes first</h3><p class="muted">Pop in your heroes (level, stars, skills) and your gear. The builder does the rest.</p><div class="btnrow"><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add a hero</button><button class="btn" data-act="tab" data-v="gear">Add gear</button></div></section>';
   const pl = getPlan(p, p.mode);
-  const bench = pl.bench.length ? '<section class="card"><h3>Not in a squad</h3><div class="row">' + pl.bench.map(x => '<button class="pill" data-act="hero-edit" data-id="' + x.id + '" style="--fc:' + FC[x.fac] + '">' + svg(x.fac) + esc(x.m.name) + (x.h.lock === 'x' ? ' · benched by you' : '') + '</button>').join('') + '</div></section>' : '';
+  const bench = pl.bench.length ? '<section class="card"><h3>Not in a squad</h3><div class="row">' + pl.bench.map(x => '<button class="pill" data-act="hero-edit" data-id="' + x.id + '" style="--fc:' + FC[x.fac] + '">' + art(x.fac) + esc(x.m.name) + (x.h.lock === 'x' ? ' · benched by you' : '') + '</button>').join('') + '</div></section>' : '';
   return (p.example ? '<div class="banner">' + svg('info') + 'This is example data. Create your own save from the top bar to start.</div>' : '') + modeBar(p) + modeCard(p, pl) + verdictCard(pl) + troopBar(p) +
     '<div class="row"><span class="lbl">Squads you can send</span><div class="seg">' + [1, 2, 3, 4].map(n => '<button class="sg ' + (p.squadCount === n ? 'on' : '') + '" data-act="sqn" data-v="' + n + '" aria-label="' + n + ' squads">' + n + '</button>').join('') + '</div></div>' +
     '<div class="boards">' + pl.squads.map(s => boardHTML(s, pl, p)).join('') + '</div>' + bench + setupHTML(p, pl);
@@ -1474,9 +1496,9 @@ function heroCard(h, pl){
   const sk = t => { if (!ks.includes(t)) return '<i class="ten" title="XX Tenacity. SR heroes have 3 skills.">XX</i>'; const v = h.sk[t]; return '<i class="' + (v == null ? 'unk' : v >= cap ? 'cap' : '') + '">' + (v == null ? '–' : v) + '</i>'; };
   const missing = ks.some(k => h.sk[k] == null);
   return '<button class="hcard" data-act="hero-edit" data-id="' + h.id + '" style="--fc:' + FC[m.faction] + '"><div class="hc-top">' + avatar(h, m, 'md') + '<div class="hc-id"><b>' + esc(m.name) + '</b><span class="tagr r-' + m.rarity + '">' + m.rarity + '</span></div></div>' +
-    '<div class="hc-fr">' + svg(m.faction) + '<span>' + (m.faction === '?' ? 'Faction?' : m.faction) + ' · ' + m.role + '</span></div>' +
+    '<div class="hc-fr">' + art(m.faction) + '<span>' + (m.faction === '?' ? 'Faction?' : m.faction) + ' · ' + m.role + '</span></div>' +
     '<div class="hc-lv"><span class="num">Lv ' + h.level + '</span>' + starRow(h.stars) + '</div>' +
-    (fullStars(h.stars) >= 10 ? '<span class="honc">' + svg('hall') + (h.honor ? 'Honor ' + h.honor : 'In the Hall · add Honor') + '</span>' : '') +
+    (fullStars(h.stars) >= 10 ? '<span class="honc">' + art('hall') + (h.honor ? 'Honor ' + h.honor : 'In the Hall · add Honor') + '</span>' : '') +
     '<div class="hc-sk" title="Skill levels in the game’s layout">' + sk('auto') + sk('ult') + sk('act') + sk('pas') + '</div>' +
     (missing ? '<span class="warnchip">Add skill levels</span>' : '') +
     '<div class="hc-ft"><span class="num">' + (h.power > 0 ? fmt(h.power) : '≈' + fmt(heroPower(h, m))) + '</span>' + (at ? '<span class="sqb">S' + (at.sq + 1) + (at.pos === 'front' ? ' · front' : '') + '</span>' : h.lock === 'x' ? '<span class="sqb off">Benched</span>' : '<span class="sqb off">Spare</span>') + '</div></button>';
@@ -1493,7 +1515,7 @@ function ravenCard(p){
 }
 function ravenEpiRow(pi, k, lbl, nm, sl){
   const rs = ['', ...EPI_R].map(x => '<button class="sg ' + (sl.r === x ? 'on' : '') + '" data-act="epi-r" data-pi="' + pi + '" data-k="' + k + '" data-v="' + x + '">' + (x || 'None') + '</button>').join('');
-  const fs = EPI_MAXST[sl.r] ? '<div class="seg">' + F.map(f => '<button class="sg ' + (sl.f === f ? 'on' : '') + '" style="--fc:' + FC[f] + '" data-act="epi-f" data-pi="' + pi + '" data-k="' + k + '" data-v="' + f + '">' + svg(f) + f + '</button>').join('') + '</div>' +
+  const fs = EPI_MAXST[sl.r] ? '<div class="seg">' + F.map(f => '<button class="sg ' + (sl.f === f ? 'on' : '') + '" style="--fc:' + FC[f] + '" data-act="epi-f" data-pi="' + pi + '" data-k="' + k + '" data-v="' + f + '">' + art(f) + f + '</button>').join('') + '</div>' +
     '<label class="field-in sm"><span>Stars (0–' + EPI_MAXST[sl.r] + ')</span><input type="number" inputmode="numeric" min="0" max="' + EPI_MAXST[sl.r] + '" value="' + sl.st + '" data-chg="epi-st" data-pi="' + pi + '" data-k="' + k + '"></label>' : '';
   return '<div class="epirow"><div class="lbl">' + lbl + ' <span class="muted">· ' + nm + '</span></div><div class="seg">' + rs + '</div>' + fs + '</div>';
 }
@@ -1551,32 +1573,33 @@ function gearSort(a, b){ return GR.indexOf(a.rarity) - GR.indexOf(b.rarity) || (
 function viewGear(p){
   const pl = getPlan(p, p.mode); const f = S.gearF;
   const list = p.gear.filter(g => f === 'all' || g.slot === f).slice().sort(gearSort);
-  const sum = '<div class="slotsum">' + SLOTS.map(sl => { const n = p.gear.filter(g => g.slot === sl).length; return '<div>' + svg(sl) + '<span><b>' + n + '</b><br>' + SLOT_N[sl] + '</span></div>'; }).join('') + '</div>';
+  const sum = '<div class="slotsum">' + SLOTS.map(sl => { const n = p.gear.filter(g => g.slot === sl).length; return '<div>' + art(sl) + '<span><b>' + n + '</b><br>' + SLOT_N[sl] + '</span></div>'; }).join('') + '</div>';
   const cell = g => { const e = pl.gear.of[g.id]; const fav = g.fav.dk || g.fav.mon || g.fav.pvp;
     return '<button class="gcell" data-act="gear-edit" data-id="' + g.id + '" aria-label="' + esc(gearLabel(g)) + '">' + gearTile(g, (e ? '<span class="gwho">' + avatar(e.mb.h, e.mb.m, 'sm') + '</span>' : '') + (fav ? '<span class="gfav">' + svg('heart') + '</span>' : '')) + '<span class="gcap">' + (e ? esc(short(e.mb.m.name)) : 'Spare') + '</span></button>'; };
   return '<div class="vh"><h1>Gear</h1><button class="btn pri" data-act="gear-add">' + svg('plus') + 'Add gear</button></div>' +
     '<p class="muted sub">Tap a piece to change its level or stars. The small face shows who wears it in ' + MODE_N[p.mode] + ' mode.</p>' + sum +
-    '<div class="seg"><button class="sg ' + (f === 'all' ? 'on' : '') + '" data-act="gf" data-v="all">All</button>' + SLOTS.map(sl => '<button class="sg ' + (f === sl ? 'on' : '') + '" data-act="gf" data-v="' + sl + '">' + svg(sl) + SLOT_N[sl] + '</button>').join('') + '</div>' +
+    '<div class="seg"><button class="sg ' + (f === 'all' ? 'on' : '') + '" data-act="gf" data-v="all">All</button>' + SLOTS.map(sl => '<button class="sg ' + (f === sl ? 'on' : '') + '" data-act="gf" data-v="' + sl + '">' + art(sl) + SLOT_N[sl] + '</button>').join('') + '</div>' +
     (list.length ? '<div class="ggrid">' + list.map(cell).join('') + '</div>' : '<section class="card"><p class="muted">No gear here yet. Add each piece from your bag (level and stars).</p><button class="btn pri" data-act="gear-add">' + svg('plus') + 'Add gear</button></section>');
 }
 
 /* ================= Upgrades view ================= */
-function dayItem(label, on, when){ return '<div class="di ' + (on === true ? 'yes' : on === false ? 'no' : '') + '"><b>' + label + '</b><span>' + (on === true ? 'Scores in the Duel today ✓' : on === false ? 'Save for ' + when : when) + '</span></div>'; }
-function resIn(p, k, label){ return '<label class="field-in"><span>' + label + '</span><input type="number" inputmode="numeric" min="0" value="' + (p.res[k] || '') + '" data-chg="res" data-k="' + k + '" placeholder="0"></label>'; }
+function dayItem(label, on, when, pics){ return '<div class="di ' + (on === true ? 'yes' : on === false ? 'no' : '') + '">' + (pics ? '<i class="dia">' + pics.map(k => art(k)).join('') + '</i>' : '') + '<b>' + label + '</b><span>' + (on === true ? 'Scores in the Duel today ✓' : on === false ? 'Save for ' + when : when) + '</span></div>'; }
+const RES_ART = {badges:'badge', ur:'shard_ur', ssr:'shard_ssr', anti:'anti', bp:'bp'};
+function resIn(p, k, label){ return '<label class="field-in res"><span>' + (RES_ART[k] ? art(RES_ART[k]) : '') + label + '</span><input type="number" inputmode="numeric" min="0" value="' + (p.res[k] || '') + '" data-chg="res" data-k="' + k + '" placeholder="0"></label>'; }
 function viewGrow(p){
   if (!p.heroes.length) return '<h1>Upgrades</h1><section class="card"><p class="muted">Add heroes first and this page tells you where your shards, badges, antitoxin and gear upgrades should go.</p><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add a hero</button></section>';
   const pl = getPlan(p, 'pvp'); const r = p.res; const d = sDay(); const nr = nextReset();
   let nrTxt = ''; try { nrTxt = nr.toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}); } catch (e) { nrTxt = nr.toString(); }
   const day = '<section class="card day"><div class="eyebrow">Server day · ' + DAYN[d] + '</div><h2>' + DUEL[d] + '</h2><p class="muted">Next server reset: ' + esc(nrTxt) + ' your time.</p><div class="dg">' +
-    dayItem('UR & SSR shards', d === 4 || d === 6, 'Thursday or Saturday') + dayItem('Skill badges', d === 4 || d === 6, 'Thursday or Saturday') + dayItem('Antitoxin', d === 1 || d === 4 || d === 6, 'Mon, Thu or Sat (1 pt per 660)') +
-    dayItem('Raven Fruit & Essence', d === 1, 'Monday') + dayItem('Raven gear chests', d === 3, 'Wednesday') + dayItem('Gear upgrades', null, 'No Duel points — any day') + '</div></section>';
+    dayItem('UR & SSR shards', d === 4 || d === 6, 'Thursday or Saturday', ['shard_ur', 'shard_ssr']) + dayItem('Skill badges', d === 4 || d === 6, 'Thursday or Saturday', ['badge']) + dayItem('Antitoxin', d === 1 || d === 4 || d === 6, 'Mon, Thu or Sat (1 pt per 660)', ['anti']) +
+    dayItem('Raven Fruit & Essence', d === 1, 'Monday', ['fruit', 'essence']) + dayItem('Raven gear chests', d === 3, 'Wednesday', ['chest']) + dayItem('Gear upgrades', null, 'No Duel points — any day', ['weapon']) + '</div></section>';
   const mp = mainPlan(p, pl);
   const have = '<section class="card"><h3>What you have</h3><div class="resg">' + resIn(p, 'badges', 'Skill badges') + resIn(p, 'ur', 'UR universal shards') + resIn(p, 'ssr', 'SSR universal shards') + resIn(p, 'anti', 'Antitoxin') + resIn(p, 'bp', 'UR blueprints') + '</div></section>';
   const extra = id => mp.tier[id] === 1 && !mp.next.some(x => x.h.id === id) ? '' : ' · ' + mpTag(mp, id);
   // badges
   const bpn = badgePlan(p, pl, r.badges);
   const waiting = mp.keep.map(x => x.m.name);
-  const badges = '<section class="gsec"><h2>' + svg('badge') + 'Skill badges</h2><p class="muted">' + (r.badges ? 'Best way to spend your ' + comma(r.badges) + ' badges, in order:' : 'Add your badge count above for a full plan. Next best upgrades:') + '</p>' +
+  const badges = '<section class="gsec"><h2>' + art('badge') + 'Skill badges</h2><p class="muted">' + (r.badges ? 'Best way to spend your ' + comma(r.badges) + ' badges, in order:' : 'Add your badge count above for a full plan. Next best upgrades:') + '</p>' +
     (bpn.list.length ? '<ol class="plist">' + bpn.list.map((x, n) => '<li><span class="rank">' + (n + 1) + '</span>' + avatar(x.h, x.m, 'sm') + '<div><b>' + esc(x.m.name) + ' · ' + esc(skName(x.m, x.t)) + '</b><span>' + SK_N[x.t] + ' (' + SK_POS[x.t] + ') · Lv ' + x.from + ' → ' + x.to + (x.to >= x.cap ? ' · max for ' + fullStars(x.h.stars) + '★' : '') + esc(extra(x.h.id)) + '</span></div><span class="cost num">' + comma(x.cost) + '<small>badges</small></span></li>').join('') + '</ol>' : '<p class="hint">Nothing to level right now: every main-squad skill is at its star cap. Stars raise the cap.</p>') +
     (r.badges ? '<p class="tot">Uses <b>' + comma(bpn.spent) + '</b> · <b>' + comma(bpn.left) + '</b> left over' + (bpn.left && bpn.held ? ' (save them for your ' + mp.focus + 's’ next levels)' : '') + (d === 4 || d === 6 ? '' : ' · spend on Thursday or Saturday for 10 Duel points each') + '</p>' : '') +
     (bpn.held && waiting.length ? '<p class="hint">' + esc(waiting.join(' and ')) + (waiting.length > 1 ? ' only get' : ' only gets') + ' badges once your ' + mp.focus + 's’ skills hit their star caps.</p>' : '') +
@@ -1593,17 +1616,17 @@ function viewGrow(p){
     return '<h3>' + rar + ' universal shards</h3><ol class="plist">' + list.map((x, n) => { let fund = ''; if (have){ if (left >= x.need){ left -= x.need; fund = '<small>covered ✓</small>'; } else fund = '<small>need ' + (x.need - left) + ' more</small>'; }
       return '<li><span class="rank">' + (n + 1) + '</span>' + avatar(x.h, x.m, 'sm') + '<div><b>' + esc(x.m.name) + ' · ' + fmtStars(x.h.stars) + ' → ' + x.nf + '★</b><span>' + x.why.map(esc).join(' · ') + esc(extra(x.h.id)) + '</span></div><span class="cost num">' + x.need + fund + '</span></li>'; }).join('') + '</ol>';
   };
-  const shards = '<section class="gsec"><h2>' + svg('shard') + 'Shards</h2><p class="muted">Ranked by what each star unlocks for the shards it costs. A hero’s own shards always go to that hero (into the Hall of Honor once they’re 10★). UR shards score 10,000 Duel points each on Thursday and Saturday.</p>' + shardBlock('UR', r.ur) + shardBlock('SSR', r.ssr) + '</section>';
+  const shards = '<section class="gsec"><h2>' + art('shard_ur') + 'Shards</h2><p class="muted">Ranked by what each star unlocks for the shards it costs. A hero’s own shards always go to that hero (into the Hall of Honor once they’re 10★). UR shards score 10,000 Duel points each on Thursday and Saturday.</p>' + shardBlock('UR', r.ur) + shardBlock('SSR', r.ssr) + '</section>';
   // antitoxin
   const ap = antiPlan(p, pl);
   let antiNote = '';
   if (r.anti && ap.list.length){ const top = ap.list[0]; let L = top.L, left = r.anti; while (L < ap.cap && antiCost(L + 1) <= left){ left -= antiCost(L + 1); L++; } antiNote = '<p class="tot">Your ' + fmt(r.anti) + ' antitoxin takes <b>' + esc(top.m.name) + '</b> from Lv ' + top.L + ' to <b>Lv ' + L + '</b>.</p>'; }
-  const anti = '<section class="gsec"><h2>' + svg('vial') + 'Antitoxin (hero levels)</h2><p class="muted">Level cap ' + ap.cap + (p.sanct ? ' (Sanctuary ' + p.sanct + ' × 5)' : ' — set your Sanctuary level in your save so the cap is right') + '. Ranked by power gained per antitoxin.</p>' +
+  const anti = '<section class="gsec"><h2>' + art('anti') + 'Antitoxin (hero levels)</h2><p class="muted">Level cap ' + ap.cap + (p.sanct ? ' (Sanctuary ' + p.sanct + ' × 5)' : ' — set your Sanctuary level in your save so the cap is right') + '. Ranked by power gained per antitoxin.</p>' +
     (ap.list.length ? '<ol class="plist">' + ap.list.slice(0, 5).map((x, n) => '<li><span class="rank">' + (n + 1) + '</span>' + avatar(x.h, x.m, 'sm') + '<div><b>' + esc(x.m.name) + ' · Lv ' + x.L + ' → ' + x.cap + '</b><span>Next 5 levels ≈ ' + fmt(x.next5) + esc(extra(x.h.id)) + '</span></div><span class="cost num">≈' + fmt(x.toCap) + '<small>to cap</small></span></li>').join('') + '</ol>' + antiNote : '<p class="hint">Your main squad is at the level cap. Raise your Sanctuary to lift it.</p>') + '</section>';
   // gear
   const gp = gearPlan(p, pl);
   const gearTag = mb => { const x = mp.by[mb.id]; return x ? 'Main squad gear · goes to ' + x.m.name + ' when they join' : 'Main squad'; };
-  const gearS = '<section class="gsec"><h2>' + svg('weapon') + 'Gear upgrades</h2><p class="muted">Main squad gear only' + (mp.focus ? '. Pieces your ' + mp.focus + 's wear, or will wear once they take a spot, come first' : '') + '. Gear doesn’t score Duel points, so upgrade any day. Milestones at Lv 10, 20, 30 and 40 give the big bonuses.</p>' +
+  const gearS = '<section class="gsec"><h2>' + art('weapon') + 'Gear upgrades</h2><p class="muted">Main squad gear only' + (mp.focus ? '. Pieces your ' + mp.focus + 's wear, or will wear once they take a spot, come first' : '') + '. Gear doesn’t score Duel points, so upgrade any day. Milestones at Lv 10, 20, 30 and 40 give the big bonuses.</p>' +
     (gp.tips.length ? '<ol class="plist">' + gp.tips.map((x, n) => '<li><span class="rank">' + (n + 1) + '</span>' + gearMini(x.g) + '<div><b>' + esc(x.mb.m.name) + '’s ' + SLOT_N[x.g.slot].toLowerCase() + ' · Lv ' + x.from + ' → ' + x.to + '</b><span>' + esc(gearTag(x.mb)) + (x.to % 10 === 0 && x.to <= 40 ? ' · reaches a milestone' : '') + '</span></div></li>').join('') + '</ol>' : '<p class="hint">Your main squad’s gear is maxed for its stars.</p>') +
     (gp.bp ? '<h3>Blueprints</h3><ul class="plist"><li>' + gearMini(gp.bp.g) + '<div><b>' + esc(gp.bp.mb.m.name) + '’s ' + SLOT_N[gp.bp.g.slot].toLowerCase() + ' ' + gp.bp.st + '★ → ' + (gp.bp.st + 1) + '★</b><span>Best value for your next star: needs ' + gp.bp.need + ' blueprints' + (r.bp ? (r.bp >= gp.bp.need ? ' · you have enough ✓' : ' · you have ' + r.bp) : '') + '. Stars 1–4 cost 5, 10, 15 and 20 blueprints; the red 5th star takes MR blueprints instead. Already part-way through a star on another piece? Finish that one first.</span></div></li></ul>' : '') + '</section>';
   return '<h1>Upgrades</h1>' + day + mainCardHTML(p, mp) + have + ravenGrowCard(p) + badges + shards + hallHTML(p) + anti + gearS;
@@ -1620,7 +1643,7 @@ function mainCardHTML(p, mp){
 }
 function hallHTML(p){
   const hb = hallBonus(p); const boost = p.focusBoost !== false && p.focus;
-  let out = '<section class="gsec"><h2>' + svg('hall') + 'Hall of Honor</h2><p class="muted">Heroes join at 10★. Each Honor level costs shards and adds HP to <b>every</b> hero you own. Checkpoints add a stat bonus for that hero’s faction.</p>';
+  let out = '<section class="gsec"><h2>' + art('hall') + 'Hall of Honor</h2><p class="muted">Heroes join at 10★. Each Honor level costs shards and adds HP to <b>every</b> hero you own. Checkpoints add a stat bonus for that hero’s faction.</p>';
   if (!hb.list.length){
     const near = p.heroes.filter(h => fullStars(h.stars) < 10).sort((a, b) => (b.stars || 0) - (a.stars || 0))[0];
     return out + '<p class="hint">No heroes at 10★ yet' + (near && near.stars >= 7 ? '. Closest is ' + esc(meta(near).name) + ' at ' + fmtStars(near.stars) : '') + '. Already have one? Set their stars to 10 on the Heroes tab, then add their Honor level.</p></section>';
@@ -1745,7 +1768,7 @@ function sheetHero(){
     '<div class="blk"><div class="lbl">Role</div><div class="seg">' + ROLES.map(x => '<button class="sg ' + (d.role === x ? 'on' : '') + '" data-act="d-role" data-v="' + x + '">' + svg(x) + x + '</button>').join('') + '</div></div>' : '';
   const locks = [['','Auto']].concat(Array.from({length: p.squadCount || 4}, (_, i) => [String(i + 1), 'Squad ' + (i + 1)])).concat([['x','Bench']]);
   const hasPic = !!S.pics[picKey(d)];
-  const body = '<div class="idrow">' + avatar(d, m, 'lg') + '<div class="stack" style="gap:5px"><h3>' + esc(m.name) + '</h3><div class="row" style="gap:6px"><span class="tagr r-' + m.rarity + '">' + m.rarity + '</span><span class="pill" style="--fc:' + FC[m.faction] + '">' + svg(m.faction) + (m.faction === '?' ? 'Faction?' : m.faction) + '</span><span class="pill">' + svg(m.role) + m.role + '</span></div>' +
+  const body = '<div class="idrow">' + avatar(d, m, 'lg') + '<div class="stack" style="gap:5px"><h3>' + esc(m.name) + '</h3><div class="row" style="gap:6px"><span class="tagr r-' + m.rarity + '">' + m.rarity + '</span><span class="pill" style="--fc:' + FC[m.faction] + '">' + art(m.faction) + (m.faction === '?' ? 'Faction?' : m.faction) + '</span><span class="pill">' + roleArt(m.role) + m.role + '</span></div>' +
     '<div class="photo-row"><button class="btn sm" data-act="pic-pick">' + svg('camera') + (hasPic ? 'Change photo' : 'Add photo') + '</button>' + (hasPic ? '<button class="btn sm" data-act="pic-del">Remove photo</button>' : '') + '</div></div></div>' +
     '<input type="file" accept="image/*" id="picin" data-chg="pic-file" hidden>' +
     (hasPic ? '' : '<p class="muted small">Tip: screenshot the hero in game, then add it here. Photos stay private to you and show up in every save.</p>') +
@@ -1778,7 +1801,7 @@ function sheetGear(){
   const heroesOpt = sel => '<option value="">Nobody</option>' + p.heroes.map(h => '<option value="' + h.id + '"' + (sel === h.id ? ' selected' : '') + '>' + esc(meta(h).name) + '</option>').join('');
   let stars = ''; if (d.rarity === 'UR'){ for (let i = 0; i <= 5; i++) stars += '<button class="' + ((d.stars || 0) === i ? 'on' : '') + '" data-act="g-star" data-v="' + i + '">' + (i ? i + '★' + (i === 5 ? ' red' : '') : 'None') + '</button>'; }
   const body = '<div class="row" style="align-items:flex-start;gap:14px"><div style="width:84px;flex:none">' + gearTile(d) + '</div><p class="muted small grow1">' + esc(gearInfo(d)) + '</p></div>' +
-    '<div class="blk"><div class="lbl">Slot</div><div class="slotpick">' + SLOTS.map(sl => '<button class="' + (d.slot === sl ? 'on' : '') + '" data-act="g-slot" data-v="' + sl + '">' + svg(sl) + SLOT_N[sl] + '</button>').join('') + '</div></div>' +
+    '<div class="blk"><div class="lbl">Slot</div><div class="slotpick">' + SLOTS.map(sl => '<button class="' + (d.slot === sl ? 'on' : '') + '" data-act="g-slot" data-v="' + sl + '">' + art(sl) + SLOT_N[sl] + '</button>').join('') + '</div></div>' +
     '<div class="blk"><div class="lbl">Colour</div><div class="rarpick">' + GR.map(r => '<button class="r-' + r + ' ' + (d.rarity === r ? 'on' : '') + '" data-act="g-rar" data-v="' + r + '">' + GR_N[r] + '<small>' + r + '</small></button>').join('') + '</div></div>' +
     (mx > 0 ? '<div class="blk"><div class="lbl">Level (max ' + mx + ')</div>' + stepper('g-lv', 'g-lvset', d.level || 0, [-10, -1, 1, 10], ' min="0" max="' + mx + '" aria-label="Gear level"') + '<input type="range" min="0" max="' + mx + '" value="' + (d.level || 0) + '" data-chg="g-range" aria-label="Gear level slider"></div>' : '') +
     (d.rarity === 'UR' ? '<div class="blk"><div class="lbl">Stars</div><div class="pips">' + stars + '</div></div>' : '') +
@@ -1813,7 +1836,7 @@ function sheetHeroView(){
   if (s.r.sy.mon) rows.push([s.r.sy.monSrc + ' vs monsters', '<span class="up">+' + (s.r.sy.mon * OFF_FRAC[mb.role]).toFixed(1) + '%</span>']);
   if (s.r.fb) rows.push(['Squad faction bonus', '<span class="up">+' + s.r.fb + '%</span>']);
   rows.push(['Counts towards Squad ' + (s.idx + 1), fmt(mb.eff)]);
-  const gearRows = SLOTS.map(sl => { const g = mb.gear[sl]; if (!g) return '<div class="mv"><span class="gmini none">' + svg(sl) + '</span><span class="muted">No spare ' + SLOT_N[sl].toLowerCase() + ' left for this hero</span></div>';
+  const gearRows = SLOTS.map(sl => { const g = mb.gear[sl]; if (!g) return '<div class="mv"><span class="gmini none">' + art(sl, 'ghost') + '</span><span class="muted">No spare ' + SLOT_N[sl].toLowerCase() + ' left for this hero</span></div>';
     return '<div class="mv">' + gearMini(g) + '<span><b>' + esc(gearLabel(g)) + '</b>' + (g.worn && g.worn !== mb.id ? '<br><span class="muted small">Take it from ' + esc(nameOf(p, g.worn)) + '</span>' : '') + (g.fav[c.favKey] ? ' <span class="pill amber">favourite</span>' : '') + '</span></div>'; }).join('');
   const body = '<div class="idrow">' + avatar(mb.h, mb.m, 'lg') + '<div class="stack" style="gap:5px"><h3>' + esc(mb.m.name) + '</h3><span class="muted">Squad ' + (s.idx + 1) + ' · ' + (mb.pos === 'front' ? 'front row' : 'back row') + ' · Lv ' + mb.h.level + ' · ' + fmtStars(mb.h.stars) + '</span></div></div>' +
     '<div class="blk"><div class="lbl">Why here (' + MODE_N[p.mode] + ')</div><div class="kv">' + rows.map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + v + '</b></div>').join('') + '</div></div>' +
@@ -1839,7 +1862,7 @@ function sheetProfiles(){
   }
   if (v === 'new'){
     const n = S.newP;
-    const body = '<label class="field-in"><span>Name</span><input type="text" maxlength="40" value="' + esc(n.name) + '" data-chg="np-name" placeholder="e.g. 376 main"></label><label class="field-in"><span>Server</span><input type="text" inputmode="numeric" maxlength="12" value="' + esc(n.server) + '" data-chg="np-server" placeholder="e.g. 376"></label><div class="blk"><div class="lbl">Focus faction</div><div class="seg">' + [''].concat(F).map(f => '<button class="sg ' + (n.focus === f ? 'on' : '') + '" data-act="np-focus" data-v="' + f + '"' + (f ? ' style="--fc:' + FC[f] + '"' : '') + '>' + (f ? svg(f) + f : 'None yet') + '</button>').join('') + '</div></div>' +
+    const body = '<label class="field-in"><span>Name</span><input type="text" maxlength="40" value="' + esc(n.name) + '" data-chg="np-name" placeholder="e.g. 376 main"></label><label class="field-in"><span>Server</span><input type="text" inputmode="numeric" maxlength="12" value="' + esc(n.server) + '" data-chg="np-server" placeholder="e.g. 376"></label><div class="blk"><div class="lbl">Focus faction</div><div class="seg">' + [''].concat(F).map(f => '<button class="sg ' + (n.focus === f ? 'on' : '') + '" data-act="np-focus" data-v="' + f + '"' + (f ? ' style="--fc:' + FC[f] + '"' : '') + '>' + (f ? art(f) + f : 'None yet') + '</button>').join('') + '</div></div>' +
       '<div class="blk"><div class="lbl">How many squads can you send?</div><div class="seg">' + [1, 2, 3, 4].map(k => '<button class="sg ' + ((n.squads || 4) === k ? 'on' : '') + '" data-act="np-sq" data-v="' + k + '">' + k + '</button>').join('') + '</div></div>';
     return sheetWrap('New save', body, (Object.keys(S.profiles).length ? '<button class="btn" data-act="prof-back">Back</button>' : '') + '<button class="btn pri wide" data-act="prof-create">' + svg('check') + 'Create save</button>');
   }
@@ -1853,7 +1876,7 @@ function sheetProfiles(){
   }
   const list = S.order.filter(id => S.profiles[id]).map(id => { const x = S.profiles[id]; return '<button class="pitem ' + (id === S.activeId ? 'on' : '') + '" data-act="prof-use" data-id="' + id + '"><span class="dot" style="--fc:' + (x.focus ? FC[x.focus] : 'var(--line-2)') + '"></span><div><b>' + esc(x.name) + '</b><span>Server ' + esc(x.server || '—') + ' · ' + x.heroes.length + ' heroes · ' + x.gear.length + ' gear' + (x.focus ? ' · ' + x.focus + ' focus' : '') + '</span></div>' + (id === S.activeId ? svg('check') : '') + '</button>'; }).join('');
   const edit = p ? '<div class="blk"><div class="lbl">This save</div><div class="inrow"><label class="field-in"><span>Name</span><input type="text" maxlength="40" value="' + esc(p.name) + '" data-chg="p-name"></label><label class="field-in"><span>Server</span><input type="text" maxlength="12" value="' + esc(p.server) + '" data-chg="p-server"></label></div></div>' +
-    '<div class="blk"><div class="lbl">Focus faction</div><div class="seg">' + [''].concat(F).map(f => '<button class="sg ' + (p.focus === f ? 'on' : '') + '" data-act="p-focus" data-v="' + f + '"' + (f ? ' style="--fc:' + FC[f] + '"' : '') + '>' + (f ? svg(f) + f : 'None') + '</button>').join('') + '</div><span class="muted small">Steers shards, badges and antitoxin towards this faction and breaks close squad calls in its favour.</span></div>' +
+    '<div class="blk"><div class="lbl">Focus faction</div><div class="seg">' + [''].concat(F).map(f => '<button class="sg ' + (p.focus === f ? 'on' : '') + '" data-act="p-focus" data-v="' + f + '"' + (f ? ' style="--fc:' + FC[f] + '"' : '') + '>' + (f ? art(f) + f : 'None') + '</button>').join('') + '</div><span class="muted small">Steers shards, badges and antitoxin towards this faction and breaks close squad calls in its favour.</span></div>' +
     '<div class="blk"><div class="lbl">Sanctuary level</div>' + stepper('p-sanct', 'p-sanctset', p.sanct || 0, [-1, 1], ' min="0" max="30" aria-label="Sanctuary level"') + '<span class="muted small">Sets your hero level cap (Sanctuary × 5).</span></div>' +
     '<div class="blk"><div class="lbl">Squads you can send</div><div class="seg">' + [1, 2, 3, 4].map(k => '<button class="sg ' + (p.squadCount === k ? 'on' : '') + '" data-act="p-sq" data-v="' + k + '">' + k + '</button>').join('') + '</div></div>' +
     '<div class="btnrow"><button class="btn sm" data-act="backup-copy">' + svg('copy') + 'Copy backup code</button><button class="btn sm" data-act="prof-restore">Restore from code</button></div>' +
