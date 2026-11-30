@@ -83,6 +83,30 @@ body.kb .view{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .where .ic{width:14px;height:14px}
 .where.ok{color:var(--good)} .where.bad{color:var(--bad)}
 .lnk{display:inline;color:var(--amber-2);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.rcard{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin:4px 0 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-align:left;color:var(--bone)}
+.rcard>.ic{width:30px;height:30px;flex:none;color:#b9a8ff}
+.rcard>.ic:last-child{width:18px;height:18px;color:var(--faint)}
+.rcard>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.rcard b{font:700 16px/1.2 var(--f-display);letter-spacing:.03em}
+.rcard small{font-size:13px;color:var(--muted)}
+.rcard.empty b{color:var(--amber-2)}
+.rgrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.rgs{display:inline-flex;gap:3px}
+.rgs i{font:700 12px/1 var(--f-display);font-style:normal;min-width:20px;padding:4px 0;text-align:center;border-radius:6px;background:var(--ink-2);border:1px solid var(--line-2);color:var(--bone)}
+.rgs i.mid{border-color:#5d4ba8;color:#cfc4ff}
+.rgside{display:grid;grid-template-columns:1fr 1fr 1fr auto 1fr;gap:6px;align-items:end;margin-bottom:8px}
+.rgside small{font-size:10.5px;line-height:1.2;text-transform:none;letter-spacing:0}
+.rgarrow{color:var(--faint);padding-bottom:30px;font-weight:700}
+.field-in.sm span{font-size:11px}
+.field-in.sm input{min-width:0}
+.shh{font:700 15px/1.2 var(--f-display);letter-spacing:.05em;text-transform:uppercase;margin:18px 0 6px;color:var(--bone)}
+.epiplan{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.epiplan .vh h3{margin:0}
+.epirow{display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.hint.bad{color:var(--bad);border-color:rgba(255,120,120,.45)}
+.tips{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:14px;color:var(--muted)}
+.tips b{color:var(--bone)}
+@media (max-width:420px){.rgside{grid-template-columns:1fr 1fr 1fr;}.rgarrow{display:none}}
 .banner.home .icob{flex:none}
 .nb.on{color:var(--amber)}
 .vh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -510,6 +534,47 @@ for (const r of HD){
 
 const STAR_COST = [2,3,4,6,8,12,25,35,40,60];            // shards per 0.2-star step, by current full star
 const CAPS = [1,2,3,4,6,8,10,15,20,25,30];               // skill level cap by full stars (4★ = 6, checked on Sivir and Kesso in game)
+/* ---- Raven (v17) ----
+   One Raven fights with every squad, and the game counts its might in each squad's power (Blue, 30 Nov 2026).
+   Fireworks, its skill, hits the 2 enemies with the highest HP and gains a star at Raven Lv 30/50/70/90/110
+   (lastasylumguides.com Raven Upgrade Guide; matches Blue's Lv 75 Raven showing 3 stars). Skins unlock by Raven level
+   (Lv 100 = Hero ATK +5.5%, seen in game; the rest from the same guide). Gear: 8 pieces; the three on each side feed the
+   middle piece (Mask, Cloak), as on the Raven Gear screen. Epigraphs: one plan per squad, opened by the Raven's evolve
+   level (Plan 1 at 10, 2 at 150, 3 at 300, 4 at 450); 4 slots; R and SR work for every faction with no stars, SSR (to 5★)
+   and UR (to 6★) only help heroes of their own faction (last-asylum-wiki.com, real-asylum.ru, lastasylumguides.com).
+   Duel: Raven Fruit and Essence score on Raven day (Monday), Raven gear chests on Tech day (Wednesday). */
+const RAVEN_STAR_LV = [30, 50, 70, 90, 110];
+const RAVEN_SKINS = [[50, 'Oath’s Eye', 'Raven ATK +5,100'], [100, 'Embers of War', 'Hero ATK +5.5%'], [150, 'Shadow Sentinel', 'Hero damage dealt +2.5%'], [200, 'Raven Guardian', 'Hero damage taken −2.5%'], [250, 'Phantom Hunter', 'Enemy troop deaths in PvP +5.5%']];
+const RGEAR = [['heart','Heart','Raven HP'], ['feather','Feather','Hero HP'], ['beak','Beak','Hero DEF'], ['mask','Mask','Raven HP, Hero HP, Hero DEF'],
+  ['tail','Tail','Raven DEF'], ['claw','Claw','Raven ATK'], ['eye','Eye','Hero ATK, hero damage dealt'], ['cloak','Cloak','Raven ATK, Hero ATK, Raven DEF']];
+const RG_SIDES = [['mask', ['heart','feather','beak']], ['cloak', ['tail','claw','eye']]];
+const EPI_T = [['init','Initiative','Guard of Nature'], ['atk','Attack','Frenzied Flock'], ['sup','Support','Reversal Power'], ['def','Defense','Protective Charm']];
+const EPI_R = ['R','SR','SSR','UR']; const EPI_MAXST = {R:0, SR:0, SSR:5, UR:6};
+const EPI_PLAN_EV = [10, 150, 300, 450];
+function normRaven(r){
+  r = r && typeof r === 'object' ? r : {};
+  const n = (v, max) => clamp(Math.round(+v || 0), 0, max);
+  const gear = {}; for (const [k] of RGEAR) gear[k] = n(r.gear && r.gear[k], 99);
+  const slot = s => { s = s && typeof s === 'object' ? s : {}; const rr = EPI_R.includes(s.r) ? s.r : ''; const fac = EPI_MAXST[rr] ? s.f : '';
+    return {r: rr, f: F.includes(fac) ? fac : '', st: rr ? n(s.st, EPI_MAXST[rr]) : 0}; };
+  const plans = (Array.isArray(r.plans) ? r.plans : []).slice(0, 4).map((pl, i) => { pl = pl && typeof pl === 'object' ? pl : {};
+    const o = Object.assign({}, pl, {sq: clamp(Math.round(+pl.sq || i + 1), 1, 4)}); for (const [k] of EPI_T) o[k] = slot(pl[k]); return o; });
+  return Object.assign({}, r, {level: n(r.level, 5000), power: Math.max(0, Math.round(+r.power || 0)), evolve: n(r.evolve, 5000), gear, plans});
+}
+function ravenStars(lv){ return RAVEN_STAR_LV.filter(x => lv >= x).length; }
+function ravenNextStar(lv){ return RAVEN_STAR_LV.find(x => lv < x) || 0; }
+function ravenNextSkin(lv){ return RAVEN_SKINS.find(s => lv < s[0]) || null; }
+function ravenPlansOpen(ev){ return EPI_PLAN_EV.filter(x => ev >= x).length; }
+function ravenMight(p){ return p && p.raven && p.raven.power > 0 ? p.raven.power : 0; }
+function planFor(p, i){ return (p && p.raven && p.raven.plans || []).find(pl => pl.sq === i + 1) || null; }
+// Epigraphs on a squad: SSR/UR ones only help their own faction, so flag any whose faction has no hero in that squad.
+function epiCheck(plan, cn){
+  if (!plan) return null;
+  const used = EPI_T.map(([k]) => plan[k]).filter(s => s.r);
+  const off = used.filter(s => s.f && !(cn[s.f] > 0)).map(s => s.f);
+  const facs = {}; used.forEach(s => { if (s.f) facs[s.f] = (facs[s.f] || 0) + 1; });
+  return {n: used.length, facs, off: [...new Set(off)], open: used.filter(s => !s.f).length};
+}
 const BADGE = [0,0,50,100,150,300,400,600,800,900,1200,1500,1800,2100,2400,3100,3800,4500,5200,5900,6900,7900,8900,9900,11000,12100,13200,14400,15700,17000,18400,19900,21400,22900,24400,25900,27400,28900,30400,31900,33400];
 const TM = [0,25,37,80,210,412,579,781,1065,1350,1650];  // might per soldier T1..T10
 const ANTI_LOW = [0,0,100,200,300,500,700,900,1100,1300,1500,2100,2700,3300,3900,4700,5500,6300,7100,7900,8700,9700,10700,11700,12700,13900,15100,16300,17500,18700,19900,21900,23900,25900,27900,29900,31900,33900,35900,37900,39900,41900,43900,45900,47900];
@@ -634,8 +699,8 @@ function enemyInfo(b){
     tot += pw; if (fac !== '?') raw[fac] = (raw[fac] || 0) + pw; cn[fac] = (cn[fac] || 0) + 1;
   }
   const mix = {}; for (const f of F) if (raw[f]) mix[f] = raw[f] / tot;
-  const fb = factionBonus(cn); const troops = b.enemyTroops > 0 ? b.enemyTroops : 0;
-  return {n:list.length, power:tot, mix, cn, fb, troops, rating: tot * (1 + fb / 100) + troops, label:'Enemy squad'};
+  const fb = factionBonus(cn); const troops = b.enemyTroops > 0 ? b.enemyTroops : 0; const raven = b.enemyRaven > 0 ? b.enemyRaven : 0;
+  return {n:list.length, power:tot, mix, cn, fb, troops, raven, rating: tot * (1 + fb / 100) + troops + raven, label:'Enemy squad'};
 }
 function ctxFor(p, mode){
   const b = p.battle || {};
@@ -798,12 +863,13 @@ function makePlan(p, mode){
   let verdict = null;
   if (c.enemy && c.enemy.rating > 0 && squads[0].members.length){
     const t0 = c.troops ? troops[0].might : 0;
-    const mine = squads[0].r.total + t0;
+    const rv = ravenMight(p);   // the game counts the Raven's might in squad power (v17)
+    const mine = squads[0].r.total + t0 + rv;
     const ratio = mine / c.enemy.rating;
     const cal = calib(p, mode);
     const adj = cal ? ratio * Math.exp(-cal.b) : ratio;
     const chance = cal && cal.n >= 5 ? 1 / (1 + Math.exp(-FIGHT_K * (Math.log(ratio) - cal.b))) : null;
-    verdict = {mine, heroes:squads[0].r.total, troops:t0, theirs:c.enemy.rating, ratio, adj, cal, chance, j:judge(adj)};
+    verdict = {mine, heroes:squads[0].r.total, troops:t0, raven:rv, theirs:c.enemy.rating, ratio, adj, cal, chance, j:judge(adj)};
   }
   return {c, squads, bench, gear, troops, where, verdict};
 }
@@ -1007,9 +1073,10 @@ function normProfile(raw){
     troops: (Array.isArray(p.troops) ? p.troops : []).map(t => ({tier: clamp(Math.round(+t.tier || 1), 1, 10), count: Math.max(0, Math.round(+t.count || 0))})),
     extraLead: Math.max(0, Math.round(+p.extraLead || 0)),
     res: Object.assign({badges:0, ur:0, ssr:0, anti:0, bp:0}, p.res || {}),
-    battle: Object.assign({pvpF:'', enemy:[], enemyTroops:0, dk:'Warrior', bossType:'abyss', bossF:'Ranger', monPower:0, expLv:1, expSt:1, expPower:0, expF:'', troopsOn:true}, p.battle || {}),
+    battle: Object.assign({pvpF:'', enemy:[], enemyTroops:0, enemyRaven:0, dk:'Warrior', bossType:'abyss', bossF:'Ranger', monPower:0, expLv:1, expSt:1, expPower:0, expF:'', troopsOn:true}, p.battle || {}),
     mode: MODES.includes(p.mode) ? p.mode : 'pvp', focusBoost: p.focusBoost !== false, setup: !!p.setup, example: !!p.example,
     squadCount: clamp(Math.round(+p.squadCount || 4), 1, 4),
+    raven: normRaven(p.raven),
     fights: (Array.isArray(p.fights) ? p.fights : []).filter(f => f && +f.ratio > 0).slice(-300).map(f => ({id: f.id || uid('f'), at: +f.at || Date.now(), mode: MODES.includes(f.mode) ? f.mode : 'enemy', ratio: +f.ratio, win: !!f.win, mine: +f.mine || 0, theirs: +f.theirs || 0, label: String(f.label || '').slice(0, 40)})),
     rev: +p.rev || 1, updatedAt: +p.updatedAt || Date.now(), createdAt: +p.createdAt || Date.now()};
   const ids = new Set(o.heroes.map(h => h.id));
@@ -1029,9 +1096,10 @@ function exampleProfile(){
 /* ================= state + storage ================= */
 const S = {pics:{}, crop:null, profiles:{}, order:[], activeId:null, tab:'squads', heroF:'all', gearF:'all', sheet:null, draft:null, draftNew:false, confirm:null, pickQ:'', newP:null, restore:'', store:'local', sync:'', loading:true, memo:{}};
 // Storage keys never change between versions, so updates can't orphan anyone's saves.
-const APP_VERSION = 16;
+const APP_VERSION = 17;
 // Update notes: add an entry for EVERY release — what changed, and what (if anything) players need to do.
 const CHANGES = [
+  {v:17, date:'30 Nov', items:['New: your Raven. Add its level, might, gear and epigraphs at the top of the Heroes tab.', 'The game counts the Raven’s might in squad power, so win checks now add it to Squad 1. Enemy checks have a box for their Raven too.', 'Upgrades shows what to do with your Raven and on which Duel day: Raven Fruit and Essence on Monday, gear chests on Wednesday.', 'Squads flag epigraphs that don’t match the squad’s heroes.'], you:'Add your Raven on the Heroes tab: tap “Add your Raven”.'},
   {v:16, date:'30 Nov', items:['The app’s own address is now blueberryj4m.github.io/battle-builder. Move my save and the Guide point there.'], you:'Use blueberryj4m.github.io/battle-builder from now on.'},
   {v:15, date:'29 Nov', items:['Blue’s Battle Builder now has its own address: blueberryj4m.github.io/battle-builder. It saves by itself on any phone, with no backup codes and no sign-in.', 'On iPhone and iPad, the Claude link now has a Move my save button that takes your save to the new address in one tap.', 'On the new address, iPhone and iPad can add the app to the Home Screen so your save is kept for good.'], you:'On iPhone or iPad? Tap Move my save, then add the app to your Home Screen. Use that from now on.'},
   {v:14, date:'29 Nov', items:['Upgrades: a main-faction hero is now only lined up to take another hero’s spot if your squad would clearly hit harder with them once they’re built up to that hero’s level. Before, any main-faction hero in the same role got lined up.', 'Heroes from other factions keep their spot in your main squad while they’re stronger, but get no upgrades until your main-faction heroes are maxed.'], you:'Your upgrade plan may have changed. Check “Who gets upgrades” on the Upgrades tab.'},
@@ -1180,6 +1248,7 @@ const IC = {
   badge:'<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/>', shard:'<path d="M12 2.5l6 7-6 12-6-12z"/><path d="M6 9.5h12M12 2.5v19"/>',
   vial:'<path d="M9 3h6M10 3v5.5L6 17a3 3 0 0 0 2.7 4.2h6.6A3 3 0 0 0 18 17l-4-8.5V3"/><path d="M7.5 14h9"/>',
   hall:'<path d="M3.5 9.5L12 4l8.5 5.5z"/><path d="M6 10.5v7.5M10 10.5v7.5M14 10.5v7.5M18 10.5v7.5M3.5 20.5h17"/>',
+  raven:'<path d="M20.5 7.5l-3.2.9a4.2 4.2 0 0 0-7.6 1.6L8.3 14 3 17.5h5.2l2.3 2.5 1.2-2.4c3.6-.6 5.9-3.4 5.9-6.9v-.6z"/><path d="M8.3 14l3.4-1.4"/><circle cx="14.7" cy="8.6" r=".6" fill="currentColor"/>',
   logo:'<path d="M12 3l7 2.8v5.4c0 4.4-3 7.9-7 9.8-4-1.9-7-5.4-7-9.8V5.8z"/><path d="M12 7.6l1.3 2.7 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z"/>',
   t_squads:'<rect x="5" y="4" width="5.5" height="5.5" rx="1.5"/><rect x="13.5" y="4" width="5.5" height="5.5" rx="1.5"/><rect x="2.5" y="13.5" width="5.2" height="5.2" rx="1.5"/><rect x="9.4" y="13.5" width="5.2" height="5.2" rx="1.5"/><rect x="16.3" y="13.5" width="5.2" height="5.2" rx="1.5"/>',
   t_heroes:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.9 3.8-6 7.5-6s6.7 2.1 7.5 6"/>',
@@ -1264,6 +1333,7 @@ function modeCard(p, pl){
     return '<section class="card ctx"><h3>' + svg('m_enemy') + 'Who are you hitting?</h3><p class="muted">Add the enemy squad from their profile or a scout report. Power is optional; leave it blank and the builder estimates from level and stars.</p>' + rows +
       (b.enemy.length < 5 ? '<button class="btn sm" data-act="en-add">' + svg('plus') + 'Add enemy hero</button>' : '') +
       '<label class="field-in"><span>Enemy troop might (optional)</span><input type="number" inputmode="numeric" min="0" value="' + (b.enemyTroops || '') + '" data-chg="en-troops" placeholder="From scout report"></label>' +
+      '<label class="field-in"><span>Enemy Raven might (optional)</span><input type="number" inputmode="numeric" min="0" value="' + (b.enemyRaven || '') + '" data-chg="en-raven" placeholder="Their Raven counts in their power too"></label>' +
       (e.n ? '<p class="hint">Enemy: ' + esc(countsTxt(e.cn)) + (e.fb ? ' (+' + e.fb + '% faction bonus)' : '') + ' · ' + fmt(e.power) + ' hero power</p>' : '') + '</section>';
   }
   if (p.mode === 'dk'){
@@ -1305,7 +1375,7 @@ function verdictCard(pl){
   }
   return '<section class="verdict ' + v.j.k + '"><div class="vt"><h2>' + v.j.t + '</h2><span class="muted">' + (diff >= 0 ? '+' : '') + diff + '% vs ' + esc(pl.c.enemy.label.toLowerCase()) + (v.chance != null ? ' · about ' + Math.round(v.chance * 100) + '% win chance' : '') + '</span></div>' +
     '<div class="vbar"><i style="width:' + pct.toFixed(1) + '%"></i><b></b></div>' +
-    '<div class="vnums"><div><b class="num">' + fmt(v.mine) + '</b>Squad 1' + (v.troops ? ' (heroes ' + fmt(v.heroes) + ' + troops ' + fmt(v.troops) + ')' : '') + '</div><div style="text-align:right"><b class="num">' + fmt(v.theirs) + '</b>' + esc(pl.c.enemy.label) + '</div></div>' + tune +
+    '<div class="vnums"><div><b class="num">' + fmt(v.mine) + '</b>Squad 1' + (v.troops || v.raven ? ' (heroes ' + fmt(v.heroes) + (v.raven ? ' + Raven ' + fmt(v.raven) : '') + (v.troops ? ' + troops ' + fmt(v.troops) : '') + ')' : '') + '</div><div style="text-align:right"><b class="num">' + fmt(v.theirs) + '</b>' + esc(pl.c.enemy.label) + '</div></div>' + tune +
     '<div class="row"><span class="lbl">How did it go?</span><button class="btn sm" data-act="fight-log" data-v="1" style="color:var(--good)">' + svg('check') + 'Won</button><button class="btn sm" data-act="fight-log" data-v="0" style="color:var(--bad)">' + svg('x') + 'Lost</button>' + (nLog ? '<button class="btn sm" data-act="fight-open">Fight log (' + nLog + ')</button>' : '') + '</div>' +
     '<p class="muted small">Estimate only. The game doesn’t publish its battle maths' + (v.cal ? '' : ', so treat anything within 10% as a coin flip') + '.' + (pl.c.troops && !v.troops ? ' Add your troops in Barracks for a fuller check.' : '') + '</p></section>';
 }
@@ -1332,6 +1402,10 @@ function boardHTML(s, pl, p){
   for (const f of F){ const a = s.r.sy.an[f]; if (a && s.r.cn[f]) pills.push('<span class="pill" style="--fc:' + FC[f] + '">' + svg('Support') + esc(s.r.sy.src[f]) + ' +' + a.toFixed(1) + '% ' + f + ' ATK</span>'); }
   if (s.r.sy.mon) pills.push('<span class="pill amber">' + esc(s.r.sy.monSrc) + ' +' + s.r.sy.mon.toFixed(1) + '% vs monsters</span>');
   const ten = mem.filter(x => tenMult(x, i) > 1).length; if (ten) pills.push('<span class="pill amber">Tenacity on ×' + ten + '</span>');
+  const rv = ravenMight(p); if (rv) pills.push('<button class="pill" data-act="raven-open">' + svg('raven') + 'Raven +' + fmt(rv) + ' might</button>');
+  const ec = epiCheck(planFor(p, i), s.r.cn);
+  if (ec && ec.n) pills.push(ec.off.length ? '<button class="pill bad" data-act="raven-open">Epigraphs for ' + esc(ec.off.join(' & ')) + 's, but none here</button>'
+    : '<button class="pill amber" data-act="raven-open">' + svg('raven') + 'Epigraphs ×' + ec.n + (Object.keys(ec.facs).length ? ' · ' + esc(Object.keys(ec.facs).join(' & ')) : '') + '</button>');
   const noTank = front.filter(x => x.role === 'Tank').length; if (noTank < Math.min(2, front.length) && !pl.c.dmg) pills.push('<span class="pill bad">' + (noTank ? 'Only 1 tank up front' : 'No tank up front') + '</span>');
   let close = '';
   if (s.alt && s.alt.sc / s.sc > .985){
@@ -1383,11 +1457,66 @@ function heroCard(h, pl){
     (missing ? '<span class="warnchip">Add skill levels</span>' : '') +
     '<div class="hc-ft"><span class="num">' + (h.power > 0 ? fmt(h.power) : '≈' + fmt(heroPower(h, m))) + '</span>' + (at ? '<span class="sqb">S' + (at.sq + 1) + (at.pos === 'front' ? ' · front' : '') + '</span>' : h.lock === 'x' ? '<span class="sqb off">Benched</span>' : '<span class="sqb off">Spare</span>') + '</div></button>';
 }
+/* ================= Raven ================= */
+function ravenCard(p){
+  const r = p.raven;
+  if (!r.level && !r.power) return '<button class="rcard empty" data-act="raven-open">' + svg('raven') + '<span><b>Add your Raven</b><small>Level, might, gear and epigraphs. The game counts its might in every squad’s power.</small></span>' + svg('chev') + '</button>';
+  const st = ravenStars(r.level);
+  const gear = RG_SIDES.map(([mid, side]) => '<span class="rgs">' + side.concat([mid]).map(k => '<i class="' + (k === mid ? 'mid' : '') + '" title="' + esc(RGEAR.find(x => x[0] === k)[1]) + '">' + (r.gear[k] || '–') + '</i>').join('') + '</span>').join('');
+  const plans = r.plans.filter(pl => EPI_T.some(([k]) => pl[k].r));
+  return '<button class="rcard" data-act="raven-open">' + svg('raven') + '<span class="rmain"><b>Raven · Lv ' + r.level + '</b><small>' + (r.power ? fmt(r.power) + ' might · ' : '') + 'Fireworks ' + st + '★' +
+    (plans.length ? ' · ' + plans.length + ' epigraph plan' + (plans.length > 1 ? 's' : '') : '') + '</small><span class="rgrow">Gear ' + gear + '</span></span>' + svg('chev') + '</button>';
+}
+function ravenEpiRow(pi, k, lbl, nm, sl){
+  const rs = ['', ...EPI_R].map(x => '<button class="sg ' + (sl.r === x ? 'on' : '') + '" data-act="epi-r" data-pi="' + pi + '" data-k="' + k + '" data-v="' + x + '">' + (x || 'None') + '</button>').join('');
+  const fs = EPI_MAXST[sl.r] ? '<div class="seg">' + F.map(f => '<button class="sg ' + (sl.f === f ? 'on' : '') + '" style="--fc:' + FC[f] + '" data-act="epi-f" data-pi="' + pi + '" data-k="' + k + '" data-v="' + f + '">' + svg(f) + f + '</button>').join('') + '</div>' +
+    '<label class="field-in sm"><span>Stars (0–' + EPI_MAXST[sl.r] + ')</span><input type="number" inputmode="numeric" min="0" max="' + EPI_MAXST[sl.r] + '" value="' + sl.st + '" data-chg="epi-st" data-pi="' + pi + '" data-k="' + k + '"></label>' : '';
+  return '<div class="epirow"><div class="lbl">' + lbl + ' <span class="muted">· ' + nm + '</span></div><div class="seg">' + rs + '</div>' + fs + '</div>';
+}
+function sheetRaven(){
+  const p = cur(); const r = p.raven; const pl = getPlan(p, 'pvp');
+  const nin = (chg, v, ph) => '<input type="number" inputmode="numeric" min="0" value="' + (v || '') + '" data-chg="' + chg + '" placeholder="' + ph + '">';
+  const st = ravenStars(r.level); const ns = ravenNextStar(r.level); const sk = ravenNextSkin(r.level);
+  const top = '<div class="inrow"><label class="field-in"><span>Raven level</span>' + nin('rv-level', r.level, 'Lv on the Raven screen') + '</label><label class="field-in"><span>Raven might</span>' + nin('rv-power', r.power, 'Under the Raven') + '</label></div>' +
+    '<p class="muted small">The game counts this might in every squad’s power, so it’s added to Squad 1 in win checks.</p>' +
+    '<div class="facts"><div class="fact"><b>Fireworks ' + st + '★</b>Hits the 2 enemies with the highest HP.' + (ns ? ' Next star at Lv ' + ns + '.' : ' All 5 stars.') + '</div>' +
+    (sk ? '<div class="fact"><b>Lv ' + sk[0] + ' skin</b>' + esc(sk[1]) + ': ' + esc(sk[2]) + '</div>' : '') + '</div>';
+  const gin = k => { const g = RGEAR.find(x => x[0] === k); return '<label class="field-in sm"><span>' + g[1] + '</span><input type="number" inputmode="numeric" min="0" max="99" value="' + (r.gear[k] || '') + '" data-chg="rv-gear" data-k="' + k + '" placeholder="Lv"><small class="muted">' + g[2] + '</small></label>'; };
+  const gear = '<h3 class="shh">Raven gear</h3><p class="muted small">Levels from the Raven Gear tab. The three pieces on each side feed the middle one.</p>' +
+    RG_SIDES.map(([mid, side]) => '<div class="rgside">' + side.map(gin).join('') + '<span class="rgarrow">→</span>' + gin(mid) + '</div>').join('') +
+    '<p class="muted small">Open Raven gear chests on Tech day (Wednesday) for Duel points.</p>';
+  const open = ravenPlansOpen(r.evolve);
+  const plans = r.plans.map((pln, pi) => {
+    const sq = '<div class="seg">' + [1, 2, 3, 4].map(n => '<button class="sg ' + (pln.sq === n ? 'on' : '') + '" data-act="epi-sq" data-pi="' + pi + '" data-v="' + n + '">Squad ' + n + '</button>').join('') + '</div>';
+    const s = pl.squads[pln.sq - 1]; const ec = s ? epiCheck(pln, s.r.cn) : null;
+    const warn = ec && ec.off.length ? '<p class="hint bad">' + esc(ec.off.join(' & ')) + ' epigraphs only help ' + esc(ec.off.join(' & ')) + 's, and Squad ' + pln.sq + ' has none.</p>' : '';
+    return '<div class="epiplan"><div class="vh"><h3>Plan ' + (pi + 1) + '</h3><button class="icob" data-act="epi-del" data-pi="' + pi + '" aria-label="Remove plan ' + (pi + 1) + '">' + svg('x') + '</button></div>' + sq + warn +
+      EPI_T.map(([k, lbl, nm]) => ravenEpiRow(pi, k, lbl, nm, pln[k])).join('') + '</div>';
+  }).join('');
+  const epi = '<h3 class="shh">Epigraphs</h3><label class="field-in"><span>Raven evolve level</span>' + nin('rv-evolve', r.evolve, 'From the Evolve screen') + '</label>' +
+    '<p class="muted small">Plans open at evolve 10, 150, 300 and 450, one squad each. R and SR epigraphs help every faction. SSR and UR only help heroes of their own faction, so match them to the squad.' + (p.focus ? ' Your main faction is ' + p.focus + ', so Plan 1 belongs on Squad 1 with ' + p.focus + ' epigraphs.' : '') + '</p>' +
+    plans + (r.plans.length < 4 ? '<button class="btn sm" data-act="epi-add">' + svg('plus') + 'Add epigraph plan</button>' + (r.plans.length >= open && r.evolve ? '<span class="muted small"> Your evolve level opens ' + open + '.</span>' : '') : '');
+  return sheetWrap('Raven', top + gear + epi, '<button class="btn pri wide" data-act="sheet-close">Done</button>');
+}
+function ravenGrowCard(p){
+  const r = p.raven; const d = sDay();
+  if (!r.level && !r.power) return '<section class="card"><h3>' + svg('raven') + 'Raven</h3><p class="muted">Add your Raven to see what to do with it.</p><button class="btn" data-act="raven-open">' + svg('plus') + 'Add your Raven</button></section>';
+  const ns = ravenNextStar(r.level); const sk = ravenNextSkin(r.level);
+  const lows = RGEAR.filter(([k]) => r.gear[k]).sort((a, b) => r.gear[a[0]] - r.gear[b[0]]); const lowLv = lows.length ? r.gear[lows[0][0]] : 0;
+  const low = lows.filter(([k]) => r.gear[k] === lowLv).map(x => x[1]);
+  const fac = p.focus || 'your main squad’s faction';
+  const rows = [
+    '<li><b>' + (d === 1 ? 'Today (Raven day)' : 'Monday (Raven day)') + ':</b> put your Raven Fruit and Raven Essence into levels.' + (d === 1 ? '' : ' Hold them until then.') + (ns ? ' Next Fireworks star at Lv ' + ns + '.' : '') + (sk ? ' Lv ' + sk[0] + ' unlocks a skin with ' + esc(sk[2]) + '.' : '') + '</li>',
+    '<li><b>' + (d === 3 ? 'Today (Tech day)' : 'Wednesday (Tech day)') + ':</b> open your Raven gear chests.' + (low.length && low.length < RGEAR.length ? ' Lowest pieces: ' + esc(low.join(', ')) + ' (Lv ' + lowLv + ').' : '') + '</li>',
+    '<li><b>Epigraphs:</b> ' + (r.evolve >= 10 || r.plans.length ? 'SSR and UR ones only help their own faction, so craft ' + esc(fac) + ' epigraphs and put your best plan on Squad 1. SSR needs the Epigraph Workshop at Lv 15, UR at Lv 20.' : 'they open at Raven evolve 10. Then craft ' + esc(fac) + ' ones for Squad 1. SSR needs the Epigraph Workshop at Lv 15, UR at Lv 20.') + '</li>'];
+  return '<section class="card"><div class="vh"><h3>' + svg('raven') + 'Raven · Lv ' + r.level + '</h3><button class="btn sm" data-act="raven-open">Edit</button></div><ul class="tips">' + rows.join('') + '</ul></section>';
+}
+
 function viewHeroes(p){
   const pl = getPlan(p, p.mode); const f = S.heroF;
   const list = p.heroes.filter(h => f === 'all' || meta(h).faction === f).slice().sort((a, b) => heroPower(b) - heroPower(a));
   const cnt = k => p.heroes.filter(h => meta(h).faction === k).length;
-  return '<div class="vh"><h1>Heroes</h1><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add hero</button></div>' +
+  return '<div class="vh"><h1>Heroes</h1><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add hero</button></div>' + ravenCard(p) +
     '<p class="muted sub">Tap a hero to add their photo or update level, stars, skills and power. Squad badges show the ' + MODE_N[p.mode] + ' plan.</p>' +
     '<div class="seg"><button class="sg ' + (f === 'all' ? 'on' : '') + '" data-act="hf" data-v="all">All ' + p.heroes.length + '</button>' + F.map(x => '<button class="sg ' + (f === x ? 'on' : '') + '" style="--fc:' + FC[x] + '" data-act="hf" data-v="' + x + '">' + svg(x) + x + ' ' + cnt(x) + '</button>').join('') + '</div>' +
     (list.length ? '<div class="hgrid">' + list.map(h => heroCard(h, pl)).join('') + '</div>' : '<section class="card"><p class="muted">No heroes here yet.</p><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add hero</button></section>');
@@ -1415,7 +1544,8 @@ function viewGrow(p){
   const pl = getPlan(p, 'pvp'); const r = p.res; const d = sDay(); const nr = nextReset();
   let nrTxt = ''; try { nrTxt = nr.toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}); } catch (e) { nrTxt = nr.toString(); }
   const day = '<section class="card day"><div class="eyebrow">Server day · ' + DAYN[d] + '</div><h2>' + DUEL[d] + '</h2><p class="muted">Next server reset: ' + esc(nrTxt) + ' your time.</p><div class="dg">' +
-    dayItem('UR & SSR shards', d === 4 || d === 6, 'Thursday or Saturday') + dayItem('Skill badges', d === 4 || d === 6, 'Thursday or Saturday') + dayItem('Antitoxin', d === 1 || d === 4 || d === 6, 'Mon, Thu or Sat (1 pt per 660)') + dayItem('Gear upgrades', null, 'No Duel points — any day') + '</div></section>';
+    dayItem('UR & SSR shards', d === 4 || d === 6, 'Thursday or Saturday') + dayItem('Skill badges', d === 4 || d === 6, 'Thursday or Saturday') + dayItem('Antitoxin', d === 1 || d === 4 || d === 6, 'Mon, Thu or Sat (1 pt per 660)') +
+    dayItem('Raven Fruit & Essence', d === 1, 'Monday') + dayItem('Raven gear chests', d === 3, 'Wednesday') + dayItem('Gear upgrades', null, 'No Duel points — any day') + '</div></section>';
   const mp = mainPlan(p, pl);
   const have = '<section class="card"><h3>What you have</h3><div class="resg">' + resIn(p, 'badges', 'Skill badges') + resIn(p, 'ur', 'UR universal shards') + resIn(p, 'ssr', 'SSR universal shards') + resIn(p, 'anti', 'Antitoxin') + resIn(p, 'bp', 'UR blueprints') + '</div></section>';
   const extra = id => mp.tier[id] === 1 && !mp.next.some(x => x.h.id === id) ? '' : ' · ' + mpTag(mp, id);
@@ -1452,7 +1582,7 @@ function viewGrow(p){
   const gearS = '<section class="gsec"><h2>' + svg('weapon') + 'Gear upgrades</h2><p class="muted">Main squad gear only' + (mp.focus ? '. Pieces your ' + mp.focus + 's wear, or will wear once they take a spot, come first' : '') + '. Gear doesn’t score Duel points, so upgrade any day. Milestones at Lv 10, 20, 30 and 40 give the big bonuses.</p>' +
     (gp.tips.length ? '<ol class="plist">' + gp.tips.map((x, n) => '<li><span class="rank">' + (n + 1) + '</span>' + gearMini(x.g) + '<div><b>' + esc(x.mb.m.name) + '’s ' + SLOT_N[x.g.slot].toLowerCase() + ' · Lv ' + x.from + ' → ' + x.to + '</b><span>' + esc(gearTag(x.mb)) + (x.to % 10 === 0 && x.to <= 40 ? ' · reaches a milestone' : '') + '</span></div></li>').join('') + '</ol>' : '<p class="hint">Your main squad’s gear is maxed for its stars.</p>') +
     (gp.bp ? '<h3>Blueprints</h3><ul class="plist"><li>' + gearMini(gp.bp.g) + '<div><b>' + esc(gp.bp.mb.m.name) + '’s ' + SLOT_N[gp.bp.g.slot].toLowerCase() + ' ' + gp.bp.st + '★ → ' + (gp.bp.st + 1) + '★</b><span>Best value for your next star: needs ' + gp.bp.need + ' blueprints' + (r.bp ? (r.bp >= gp.bp.need ? ' · you have enough ✓' : ' · you have ' + r.bp) : '') + '. Stars 1–4 cost 5, 10, 15 and 20 blueprints; the red 5th star takes MR blueprints instead. Already part-way through a star on another piece? Finish that one first.</span></div></li></ul>' : '') + '</section>';
-  return '<h1>Upgrades</h1>' + day + mainCardHTML(p, mp) + have + badges + shards + hallHTML(p) + anti + gearS;
+  return '<h1>Upgrades</h1>' + day + mainCardHTML(p, mp) + have + ravenGrowCard(p) + badges + shards + hallHTML(p) + anti + gearS;
 }
 function mainCardHTML(p, mp){
   const row = (h, m, text) => '<div class="mv">' + avatar(h, m, 'sm') + '<span><b>' + esc(m.name) + '</b> · ' + esc(text) + '</span></div>';
@@ -1722,7 +1852,7 @@ function sheetFights(){
 function sheetHTML(){
   const t = S.sheet.type;
   if (t === 'hero') return sheetHero(); if (t === 'pick') return sheetPick(); if (t === 'gear') return sheetGear(); if (t === 'gres') return sheetGearResult();
-  if (t === 'hview') return sheetHeroView(); if (t === 'barracks') return sheetBarracks(); if (t === 'prof') return sheetProfiles(); if (t === 'fights') return sheetFights(); return '';
+  if (t === 'hview') return sheetHeroView(); if (t === 'barracks') return sheetBarracks(); if (t === 'prof') return sheetProfiles(); if (t === 'fights') return sheetFights(); if (t === 'raven') return sheetRaven(); return '';
 }
 
 /* ================= render ================= */
@@ -1800,11 +1930,27 @@ C['en-lv'] = t => { const p = cur(); const e = p.battle.enemy[+t.dataset.i]; if 
 C['en-st'] = t => { const p = cur(); const e = p.battle.enemy[+t.dataset.i]; if (e){ e.stars = clamp(num(t.value), 0, 10); commit(p); } };
 C['en-pw'] = t => { const p = cur(); const e = p.battle.enemy[+t.dataset.i]; if (e){ e.power = Math.round(num(t.value)); commit(p); } };
 C['en-troops'] = t => { const p = cur(); p.battle.enemyTroops = Math.round(num(t.value)); commit(p); };
+C['en-raven'] = t => { const p = cur(); p.battle.enemyRaven = Math.round(num(t.value)); commit(p); };
 C.monp = t => { const p = cur(); p.battle.monPower = Math.round(num(t.value)); commit(p); };
 C['exp-lv'] = t => { const p = cur(); p.battle.expLv = Math.max(1, Math.round(num(t.value))); commit(p); };
 C['exp-st'] = t => { const p = cur(); p.battle.expSt = clamp(Math.round(num(t.value)) || 1, 1, 20); commit(p); };
 C['exp-pw'] = t => { const p = cur(); p.battle.expPower = Math.round(num(t.value)); commit(p); };
 A.barracks = () => openSheet({type:'barracks', k:'barracks'});
+/* Raven (v17) */
+A['raven-open'] = () => openSheet({type:'raven', k:'raven'});
+C['rv-level'] = t => { const p = cur(); p.raven.level = clamp(Math.round(num(t.value)), 0, 5000); commit(p); };
+C['rv-power'] = t => { const p = cur(); p.raven.power = Math.max(0, Math.round(num(t.value))); commit(p); };
+C['rv-evolve'] = t => { const p = cur(); p.raven.evolve = clamp(Math.round(num(t.value)), 0, 5000); commit(p); };
+C['rv-gear'] = t => { const p = cur(); if (RGEAR.some(x => x[0] === t.dataset.k)) p.raven.gear[t.dataset.k] = clamp(Math.round(num(t.value)), 0, 99); commit(p); };
+function epiSlot(t){ const p = cur(); const pl = p.raven.plans[+t.dataset.pi]; return pl && EPI_T.some(x => x[0] === t.dataset.k) ? {p, sl: pl[t.dataset.k]} : null; }
+A['epi-add'] = () => { const p = cur(); if (p.raven.plans.length >= 4) return; const used = new Set(p.raven.plans.map(x => x.sq)); const sq = [1, 2, 3, 4].find(n => !used.has(n)) || 1;
+  p.raven.plans.push(normRaven({plans: [{sq}]}).plans[0]); commit(p); };
+A['epi-del'] = t => { const p = cur(); p.raven.plans.splice(+t.dataset.pi, 1); commit(p); };
+A['epi-sq'] = t => { const p = cur(); const pl = p.raven.plans[+t.dataset.pi]; if (pl){ pl.sq = clamp(+t.dataset.v, 1, 4); commit(p); } };
+A['epi-r'] = t => { const x = epiSlot(t); if (!x) return; const v = t.dataset.v; x.sl.r = EPI_R.includes(v) ? v : '';
+  if (!EPI_MAXST[x.sl.r]){ x.sl.f = ''; x.sl.st = 0; } else { x.sl.st = Math.min(x.sl.st, EPI_MAXST[x.sl.r]); if (!x.sl.f && x.p.focus) x.sl.f = x.p.focus; } commit(x.p); };
+A['epi-f'] = t => { const x = epiSlot(t); if (!x || !EPI_MAXST[x.sl.r]) return; x.sl.f = F.includes(t.dataset.v) ? t.dataset.v : ''; commit(x.p); };
+C['epi-st'] = t => { const x = epiSlot(t); if (!x || !EPI_MAXST[x.sl.r]) return; x.sl.st = clamp(Math.round(num(t.value)), 0, EPI_MAXST[x.sl.r]); commit(x.p); };
 A['troop-add'] = () => { const p = cur(); const last = p.troops[p.troops.length - 1]; p.troops.push({tier: last ? Math.max(1, last.tier - 1) : 6, count:0}); commit(p); };
 A['troop-del'] = t => { const p = cur(); p.troops.splice(+t.dataset.i, 1); commit(p); };
 C['troop-tier'] = t => { const p = cur(); const x = p.troops[+t.dataset.i]; if (x){ x.tier = clamp(+t.value || 1, 1, 10); commit(p); } };
@@ -2101,7 +2247,7 @@ if (HAS_DOM){
   if (hot && typeof hot.ready === 'function'){ try { hot.ready(start); } catch (e) {} setTimeout(() => start((hot && hot.data) || {}), 2500); }
   else start((hot && hot.data) || {});
 }
-else if (typeof globalThis !== 'undefined') globalThis.__SF = {makePlan, normProfile, normHero, mainPlan, evalSet, pre, assignGear, badgePlan, shardPlan, antiPlan, gearPlan, antiRange, estPower, meta, hallBonus, hofRange, hofUnits, hofStacks, hofNext};
+else if (typeof globalThis !== 'undefined') globalThis.__SF = {makePlan, normProfile, normHero, mainPlan, evalSet, pre, normRaven, ravenStars, ravenNextStar, ravenNextSkin, epiCheck, planFor, assignGear, badgePlan, shardPlan, antiPlan, gearPlan, antiRange, estPower, meta, hallBonus, hofRange, hofUnits, hofStacks, hofNext};
 })();
 </script>
 
