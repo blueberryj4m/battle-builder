@@ -256,6 +256,10 @@ details.gl[open] summary .ic{transform:rotate(180deg)}
 .av.has-pic{background-color:#111821;background-size:cover;background-position:center}
 .av.has-pic b{display:none}
 .picm .sg{padding:7px 11px;font-size:13.5px}
+.mightup{margin-top:8px;padding:10px 12px;border-radius:12px;background:#241906;border:1px solid #7a5512;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.mightup b{display:block;color:var(--amber-2);font:700 16px/1.2 var(--f-display)} .mightup span{font-size:13px;color:var(--muted)}
+.rvhead+.mightup{margin:10px 0 4px}
+.hc-ft .num.stale{color:var(--amber-2)}
 .av.sm{--s:28px;box-shadow:0 0 0 1.5px var(--fc)} .av.sm .rb{display:none}
 .photo-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .cropc{width:100%;max-width:320px;aspect-ratio:1;border-radius:16px;touch-action:none;margin:0 auto;display:block;background:#0b1016;cursor:grab}
@@ -599,13 +603,41 @@ function normRaven(r){
     return {r: rr, f: F.includes(fac) ? fac : '', st: rr ? n(s.st, EPI_MAXST[rr]) : 0}; };
   const plans = (Array.isArray(r.plans) ? r.plans : []).slice(0, 4).map((pl, i) => { pl = pl && typeof pl === 'object' ? pl : {};
     const o = Object.assign({}, pl, {sq: clamp(Math.round(+pl.sq || i + 1), 1, 4)}); for (const [k] of EPI_T) o[k] = slot(pl[k]); return o; });
-  return Object.assign({}, r, {level: n(r.level, 5000), power: Math.max(0, Math.round(+r.power || 0)), evolve: n(r.evolve, 5000), gear, plans});
+  const out = Object.assign({}, r, {level: n(r.level, 5000), power: Math.max(0, Math.round(+r.power || 0)), evolve: n(r.evolve, 5000), gear, plans});
+  const pa = r.powerAt && typeof r.powerAt === 'object' ? {level: n(r.powerAt.level, 5000), gear: {}} : null; if (pa) for (const [k] of RGEAR) pa.gear[k] = n(r.powerAt.gear && r.powerAt.gear[k], 99);
+  out.powerAt = out.power > 0 ? (pa || rvSnap(out)) : null;   // saves from before v22: assume the might matches today's Raven
+  out.hist = (Array.isArray(r.hist) ? r.hist : []).filter(x => x && +x.level > 0 && +x.might > 0).slice(-12).map(x => ({level: n(x.level, 5000), might: Math.round(+x.might), t: Math.round(+x.t || 0)}));
+  if (!out.hist.length && out.power > 0 && out.level > 0) out.hist = [{level: out.level, might: out.power, t: 0}];
+  return out;
 }
 function ravenStars(lv){ return RAVEN_STAR_LV.filter(x => lv >= x).length; }
 function ravenNextStar(lv){ return RAVEN_STAR_LV.find(x => lv < x) || 0; }
 function ravenNextSkin(lv){ return RAVEN_SKINS.find(s => lv < s[0]) || null; }
 function ravenPlansOpen(ev){ return EPI_PLAN_EV.filter(x => ev >= x).length; }
-function ravenMight(p){ return p && p.raven && p.raven.power > 0 ? p.raven.power : 0; }
+// Raven might after upgrades (Blue, 30 Nov: "do the might increase the same as the raven"). No guide publishes Raven might per
+// level, so the app learns it from your own saves: every real Raven might you type is kept with its level (hist), and the
+// gain per level comes from the two latest saves at different levels (gear upgrades in between are folded in). Gear-only
+// changes get no estimate, just a nudge to save the real number. powerAt = level and gear when the might was saved.
+function rvSnap(r){ const g = {}; for (const [k] of RGEAR) g[k] = r.gear && r.gear[k] || 0; return {level: r.level || 0, gear: g}; }
+function ravenStale(r){ return !!(r && r.power > 0 && r.powerAt) && (r.powerAt.level !== r.level || RGEAR.some(([k]) => (r.powerAt.gear[k] || 0) !== (r.gear[k] || 0))); }
+function ravenRate(r){
+  const h = (r.hist || []).filter(x => x.level > 0 && x.might > 0);
+  for (let i = h.length - 1; i > 0; i--) for (let j = i - 1; j >= 0; j--) if (h[j].level !== h[i].level) return (h[i].might - h[j].might) / (h[i].level - h[j].level);
+  return 0;
+}
+function ravenEst(r){
+  if (!ravenStale(r)) return null;
+  const dl = r.level - r.powerAt.level, rate = ravenRate(r), gearCh = RGEAR.some(([k]) => (r.powerAt.gear[k] || 0) !== (r.gear[k] || 0));
+  const add = dl && rate > 0 ? Math.round(rate * dl) : 0;
+  return {now: r.power + add, add, rate, dl, gearCh};
+}
+function ravenMight(p){ if (!p || !p.raven || !(p.raven.power > 0)) return 0; const e = ravenEst(p.raven); return e && e.add ? e.now : p.raven.power; }
+function ravenUpHTML(r){
+  const e = ravenEst(r); if (!e) return '';
+  if (!e.add) return '<div class="mightup"><div><b>' + (e.dl ? 'You’ve levelled your Raven' : 'Your Raven’s gear changed') + '</b><span>' + (e.dl && !e.rate ? 'Save its new might from the Raven screen. Once you’ve saved it at two different levels, the app estimates the might of later level-ups for you.' : 'Gear upgrades add might too, and the app can’t estimate those yet, so save the new might from the Raven screen.') + '</span></div></div>';
+  return '<div class="mightup"><div><b>Raven might after this upgrade: ≈' + fmt(e.now) + '</b><span>Saved: ' + fmt(r.power) + ' (' + signed(e.add) + ' for ' + e.dl + ' level' + (Math.abs(e.dl) === 1 ? '' : 's') + ', at about ' + fmt(e.rate) + ' per level, learned from your saved Raven might).' + (e.gearCh ? ' Gear upgrades add more on top, so the real number is likely higher.' : '') + ' Squad totals use it until you save one.</span></div>' +
+    '<button class="btn sm pri" data-act="rv-usemight">' + svg('check') + 'Save ≈' + fmt(e.now) + '</button><span class="muted small">Or type the exact number above.</span></div>';
+}
 function planFor(p, i){ return (p && p.raven && p.raven.plans || []).find(pl => pl.sq === i + 1) || null; }
 // Epigraphs on a squad: SSR/UR ones only help their own faction, so flag any whose faction has no hero in that squad.
 function epiCheck(plan, cn){
@@ -684,7 +716,45 @@ function estPower(h, m){
   sum = sum * SK.length / ks.length;   // SR heroes have 3 skills; scale so they're compared like 4-skill heroes
   return 827000 * r * lv * (1 + .05 * S) * (1 + .004 * sum);
 }
-function heroPower(h, m){ return h.power > 0 ? h.power : estPower(h, m || meta(h)); }
+// Blue (30 Nov): after an upgrade, estimate the hero's new might and offer to save it, counting the gear on the hero, and
+// keeping skins and curios in. The game's Might Details split hero might into Hero Level, Hero Skill, Curio, Hero Stars and
+// Gear (her screenshot, 12 Nov). So: last real might, minus the gear it had then (gearMight, wiki gear numbers), scaled by how
+// much the model grew for level, stars and skills since (powerAt holds what they were), plus the gear the hero has now. The
+// unscaled part carries everything the model can't see (curios, skins, awakening). Skills that weren't known when the might
+// was saved don't count as upgrades.
+function statSnap(h){ const sk = {}; for (const k of SK) sk[k] = h.sk && h.sk[k] != null ? h.sk[k] : null; return {level: h.level || 1, stars: +h.stars || 0, sk}; }
+function normSnap(s){ if (!s || typeof s !== 'object') return null; const o = {level: clamp(Math.round(+s.level || 1), 1, 150), stars: clamp(Math.round((+s.stars || 0) * 5) / 5, 0, 10), sk:{}}; for (const k of SK){ const v = s.sk && s.sk[k]; o.sk[k] = v == null || v === '' ? null : clamp(Math.round(+v || 1), 1, 40); } if (s.gear != null && isFinite(+s.gear)) o.gear = Math.max(0, Math.round(+s.gear)); return o; }
+function sameStats(a, b){ if ((a.level || 1) !== (b.level || 1) || Math.abs((+a.stars || 0) - (+b.stars || 0)) > 1e-6) return false; for (const k of SK){ const x = a.sk && a.sk[k], y = b.sk && b.sk[k]; if (x != null && y != null && x !== y) return false; } return true; }
+function coreNow(h, m, gThen){
+  const core = Math.max(0, h.power - (gThen || 0));
+  if (!h.powerAt || sameStats(h.powerAt, h)) return core;
+  const was = {level: h.powerAt.level, stars: h.powerAt.stars, sk:{}};
+  for (const k of SK) was.sk[k] = h.powerAt.sk && h.powerAt.sk[k] != null ? h.powerAt.sk[k] : (h.sk ? h.sk[k] : null);
+  const a = estPower(was, m), b = estPower(h, m); return a > 0 ? core * b / a : core;
+}
+// squad maths: stat upgrades only (gear is placed and counted by the plan itself)
+function heroPower(h, m){ m = m || meta(h); if (!(h.power > 0)) return estPower(h, m); const g = h.powerAt && h.powerAt.gear != null ? h.powerAt.gear : 0; return Math.round(coreNow(h, m, g) + g); }
+// the gear on a hero: pieces marked "Wearing it now"; if nobody's gear is marked, the PvP plan's gear stands in
+function gearOnMight(p, hid){
+  const marked = p.gear.filter(g => g.worn);
+  if (marked.length) return Math.round(marked.filter(g => g.worn === hid).reduce((s, g) => s + gearMight(g), 0));
+  const pl = getPlan(p, 'pvp'); let s = 0; for (const sl of SLOTS){ const g = pl.gear.by[hid + '|' + sl]; if (g) s += gearMight(g); } return Math.round(s);
+}
+function mightFull(p, h){   // null when the saved might is still current
+  if (!(h.power > 0) || !h.powerAt) return null;
+  const m = meta(h); const gNow = gearOnMight(p, h.id); const gThen = h.powerAt.gear != null ? h.powerAt.gear : gNow;
+  const st = !sameStats(h.powerAt, h), gd = gNow - gThen;
+  if (!st && Math.abs(gd) < 1000) return null;
+  const c0 = Math.max(0, h.power - gThen), c1 = coreNow(h, m, gThen);
+  return {now: Math.round(c1 + gNow), stats: Math.round(c1 - c0), gear: gd};
+}
+function signed(v){ return (v >= 0 ? '+' : '−') + fmt(Math.abs(v)); }
+function mightUpHTML(p, d, m){
+  const e = mightFull(p, d); if (!e) return '';
+  const parts = [e.stats ? signed(e.stats) + ' from level, stars and skills' : '', Math.abs(e.gear) >= 1000 ? signed(e.gear) + ' from gear' : ''].filter(Boolean).join(', ');
+  return '<div class="mightup"><div><b>Might after this upgrade: ≈' + fmt(e.now) + '</b><span>Saved: ' + fmt(d.power) + (parts ? ' (' + parts + ')' : '') + '. Estimated from your last real might, so curios and skins stay counted, and gear counts for the pieces this hero wears. The builder uses it until you save one.</span></div>' +
+    '<button class="btn sm pri" data-act="d-usemight">' + svg('check') + 'Save ≈' + fmt(e.now) + '</button><span class="muted small">Or type the exact number from the hero screen above.</span></div>';
+}
 function anthem(L, S){ return 6.15 + .15 * (L - 1) + (S >= 4 ? 1.2 : 0) + (S >= 9 ? 1.8 : 0) + (S >= 10 ? 3 : 0); }
 function beater(f){ for (const g of F) if (BEATS[g] === f) return g; return null; }
 function factionBonus(cn){
@@ -944,20 +1014,31 @@ function calib(p, mode){
 //  Tier 2: off-faction Squad 1 heroes who keep their spot. They get only what tier 1 can't use (once it's maxed).
 //  Everyone else, including off-faction heroes being replaced, gets nothing from shared resources.
 // With no main faction set (or "Main faction first" off), all of Squad 1 is tier 1.
+// Blue (30 Nov): "don't focus on upgrading any SSR heroes unless the guides say they're needed end game". The guides' endgame
+// squads are all UR; SSRs only show up in budget squads (wiki-last-asylum.com/en/wiki/hero-teams) or as stand-ins "until UR"
+// (packsify.com tier list). The one SSR the guides keep is Claire: at 10★ with her Advanced Mark she converts to UR Claire
+// (Advanced) (wiki-last-asylum.com/en/wiki/hero-conversion, lastasylum.gg/en/guides/claire-ur). Every other SSR is tier 3:
+// no badges, antitoxin, star or build-up advice, and in Squad 1 it's a stand-in a main-faction UR can be built up to replace.
+const ENDGAME_SSR = {claire: 'converts to UR (Claire Advanced) at 10★'};
+function ssrOut(m){ return !!m && m.rarity === 'SSR' && !ENDGAME_SSR[m.key]; }
+// SSR universal shards still get options (lastasylum.gg/en/guides/hall-of-honor): they pay for SSR heroes' stars and Honor
+// levels. First Claire, Ash and Stellar to 10★ ("key PvE heroes"), then the other main-faction SSRs to 10★, then Honor to 200,
+// main faction first. After converting, Claire (Advanced)'s stars take SSR universal shards at double cost (lastasylum.gg).
+const PVE_SSR = ['claire', 'ash', 'stellar'];
 const RAR_RANK = {UR:0, SSR:1, SR:2};
 const SWAP_GAIN = .03;
 function mainPlan(p, pl){
   const s1 = pl.squads[0] ? pl.squads[0].members : [];
   const focus = p.focus && p.focusBoost !== false ? p.focus : '';
-  const out = {focus, core:[], next:[], keep:[], leaving:[], tier:{}, by:{}};
-  if (!focus){ for (const mb of s1){ out.tier[mb.id] = 1; out.core.push(mb); } return out; }
+  const out = {focus, core:[], next:[], keep:[], leaving:[], ssr:[], tier:{}, by:{}};
+  if (!focus){ for (const mb of s1){ if (ssrOut(mb.m)){ out.tier[mb.id] = 3; out.ssr.push(mb); } else { out.tier[mb.id] = 1; out.core.push(mb); } } return out; }
   const inS1 = new Set(s1.map(mb => mb.id)); const nSq = clamp(Math.round(+p.squadCount || 4), 1, 4);
-  for (const mb of s1) if (mb.fac === focus){ out.tier[mb.id] = 1; out.core.push(mb); }
+  for (const mb of s1) if (mb.fac === focus && !ssrOut(mb.m)){ out.tier[mb.id] = 1; out.core.push(mb); }
   const placed = h => h.lock === 'x' || (+h.lock >= 2 && +h.lock <= nSq);   // benched, or put in another squad by the player
   const cands = p.heroes.filter(h => !inS1.has(h.id) && !placed(h)).map(h => ({h, m: meta(h)}))
-    .filter(x => x.m.faction === focus && x.m.rarity !== 'SR')
+    .filter(x => x.m.faction === focus && x.m.rarity !== 'SR' && !ssrOut(x.m))
     .sort((a, b) => RAR_RANK[a.m.rarity] - RAR_RANK[b.m.rarity] || heroPower(b.h, b.m) - heroPower(a.h, a.m));
-  const off = s1.filter(mb => mb.fac !== focus).sort((a, b) => a.eff - b.eff);
+  const off = s1.filter(mb => mb.fac !== focus || ssrOut(mb.m)).sort((a, b) => a.eff - b.eff);
   const used = new Set(), pair = {};
   // The squad as it would be once the accepted swaps are built up; each new swap is checked against it.
   const c = pl.c; let sq = pl.squads[0] ? pl.squads[0].set.slice() : [];
@@ -985,6 +1066,7 @@ function mainPlan(p, pl){
   for (const mb of off){
     const x = pair[mb.id];
     if (x){ out.tier[x.h.id] = 1; out.next.push({h:x.h, m:x.m, replaces:mb}); out.leaving.push({mb, by:x}); out.tier[mb.id] = 0; out.by[mb.id] = x; }
+    else if (ssrOut(mb.m)){ out.tier[mb.id] = 3; out.ssr.push(mb); }
     else { out.tier[mb.id] = 2; out.keep.push(mb); }
   }
   return out;
@@ -993,12 +1075,13 @@ function mpTag(mp, id){
   const n = mp.next.find(x => x.h.id === id);
   if (n) return 'Joining your main squad (takes ' + n.replaces.m.name + '’s spot)';
   if (mp.tier[id] === 2) return 'Main squad · upgrades once your ' + mp.focus + 's are maxed';
+  if (mp.tier[id] === 3) return 'Main squad · SSR, so no upgrades';
   return 'Main squad';
 }
 function badgePlan(p, pl, budget){
   const mp = mainPlan(p, pl); const items = []; let missing = 0;
   for (const h of p.heroes){
-    const tier = mp.tier[h.id] || 0; if (!tier) continue;
+    const tier = mp.tier[h.id] || 0; if (!tier || tier === 3) continue;
     const m = meta(h); const ks = skOf(m); if (!h.sk || ks.some(k => h.sk[k] == null)) missing++;
     if (!h.sk) continue;
     const cap = Math.min(skillCap(h.stars), m.rarity === 'SR' ? 30 : 40); const base = heroPower(h, m);
@@ -1021,8 +1104,8 @@ function badgePlan(p, pl, budget){
 function shardPlan(p, pl, rarity){
   const mp = mainPlan(p, pl); const out = [];
   for (const h of p.heroes){
-    const tier = mp.tier[h.id] || 0; if (!tier) continue;   // shards are long-term: main squad (and main-faction heroes joining it) only
-    const m = meta(h); if (m.rarity !== rarity) continue; const s = +h.stars || 0; if (s >= 10) continue;
+    const tier = mp.tier[h.id] || 0; if (!tier || tier === 3) continue;   // shards are long-term: main squad (and main-faction heroes joining it) only
+    const m = meta(h); if (m.rarity !== rarity || m.key === 'claireadv') continue; const s = +h.stars || 0; if (s >= 10) continue;
     const need = shardsToNext(s) * (m.key === 'claireadv' ? 2 : 1); const nf = fullStars(s) + 1; const base = heroPower(h, m); // promoted Claire's UR stars cost double
     let gain = base * .05 / (1 + .05 * s); const why = [STAR_UNLOCK[nf]];
     // Tenacity only works outside the main squad, and every hero here is (or is joining) the main squad.
@@ -1034,12 +1117,27 @@ function shardPlan(p, pl, rarity){
   }
   return onlyTop(out).sort((a, b) => b.score - a.score);
 }
+function shardsTo10(s){ let t = 0; s = +s || 0; while (s < 10 - 1e-6){ t += shardsToNext(s); s = Math.floor(s + 1e-6) + 1; } return t; }
+function ssrShardOptions(p){
+  const own = k => p.heroes.find(h => h.key === k); const out = [];
+  const ca = own('claireadv');
+  if (ca && (+ca.stars || 0) < 10){ const s = +ca.stars || 0; out.push({h:ca, m:meta(ca), title:'Claire (Advanced) ' + fmtStars(s) + ' → ' + (Math.floor(s + 1e-6) + 1) + '★', why:'Her UR stars take SSR universal shards, at double cost. ' + comma(shardsTo10(s) * 2) + ' to 10★', need:shardsToNext(s) * 2}); }
+  for (const k of PVE_SSR){ const h = own(k); if (!h || (+h.stars || 0) >= 10) continue; const s = +h.stars || 0;
+    out.push({h, m:meta(h), title:meta(h).name + ' ' + fmtStars(s) + ' → 10★', why:k === 'claire' ? 'Key PvE hero, and 10★ lets her convert to UR' : 'Key PvE hero in the guide; at 10★ she joins the Hall of Honor', need:shardsTo10(s)}); }
+  if (p.focus) p.heroes.filter(h => { const m = meta(h); return m.rarity === 'SSR' && m.faction === p.focus && !PVE_SSR.includes(m.key) && (+h.stars || 0) < 10; })
+    .sort((a, b) => (+b.stars || 0) - (+a.stars || 0))
+    .forEach(h => { const s = +h.stars || 0; out.push({h, m:meta(h), title:meta(h).name + ' ' + fmtStars(s) + ' → 10★', why:p.focus + ' SSR: at 10★ joins the Hall of Honor', need:shardsTo10(s)}); });
+  p.heroes.filter(h => meta(h).rarity === 'SSR' && fullStars(h.stars) >= 10 && (h.honor || 0) < 200)
+    .sort((a, b) => (meta(b).faction === p.focus) - (meta(a).faction === p.focus) || (b.honor || 0) - (a.honor || 0))
+    .forEach(h => { const L = h.honor || 0; const cp = HOF_CP.find(c => c > L); out.push({h, m:meta(h), title:meta(h).name + ' Honor ' + L + ' → ' + cp, why:'+320 HP to every hero you own per level' + (meta(h).key === 'claire' ? '. The guide says converting her to UR sends Honor shards back by mail' : ''), need:hofRange(L, cp)}); });
+  return out;
+}
 // Tier 2 only gets a resource once no tier-1 hero can use it.
 function onlyTop(list){ return list.some(x => x.tier === 1) ? list.filter(x => x.tier === 1) : list; }
 function antiPlan(p, pl){
   const cap = p.sanct > 0 ? Math.min(150, p.sanct * 5) : 150; const mp = mainPlan(p, pl); const out = [];
   for (const h of p.heroes){
-    const tier = mp.tier[h.id] || 0; if (!tier) continue;
+    const tier = mp.tier[h.id] || 0; if (!tier || tier === 3) continue;
     const L = h.level || 1; if (L >= cap) continue; const m = meta(h); const base = heroPower(h, m);
     const lvF = .25 + .75 * Math.pow(L / 150, .9);
     out.push({h, m, L, cap, tier, next5: antiRange(L, Math.min(cap, L + 5)), toCap: antiRange(L, cap), score: base * (.0046 / lvF) / Math.max(1, antiCost(L + 1))});
@@ -1077,13 +1175,14 @@ function sDay(){ return serverNow().getUTCDay(); }
 function nextReset(){ const s = serverNow(); return new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate() + 1) + 2 * 36e5); }
 
 /* ================= profiles ================= */
-const HERO_FIELDS = new Set(['id','key','level','stars','sk','power','lock','cur','honor','honorStat','name','rarity','faction','role','legacyKey']);
+const HERO_FIELDS = new Set(['id','key','level','stars','sk','power','powerAt','lock','cur','honor','honorStat','name','rarity','faction','role','legacyKey']);
 function normHero(h){
   if (!h) return null;
   const rawKey = h.key || h.legacyKey || '';
   const o = {id: h.id || uid('h'), key: rawKey && DB[rawKey] ? rawKey : null, level: clamp(Math.round(+h.level || 1), 1, 150), stars: clamp(Math.round((+h.stars || 0) * 5) / 5, 0, 10), sk:{}, power: Math.max(0, Math.round(+h.power || 0)), lock: ['','1','2','3','4','x'].includes(h.lock) ? h.lock : '', cur: (h.cur === 0 || h.cur > 0 || h.cur === -1) ? h.cur : null,
     honor: clamp(Math.round(+h.honor || 0), 0, 600)};
   for (const k of SK){ const v = h.sk && h.sk[k]; o.sk[k] = (v == null || v === '') ? null : clamp(Math.round(+v || 1), 1, 40); }
+  o.powerAt = o.power > 0 ? (normSnap(h.powerAt) || statSnap(o)) : null;   // saves from before v22: assume the might matches today's stats
   if (!o.key){
     // A hero the app no longer recognises keeps its name and details instead of being dropped.
     o.name = String(h.name || rawKey || 'Custom hero').slice(0, 40); o.rarity = RAR.includes(h.rarity) ? h.rarity : 'UR'; o.faction = F.includes(h.faction) ? h.faction : '?'; o.role = ROLES.includes(h.role) ? h.role : 'DPS';
@@ -1112,7 +1211,7 @@ function normProfile(raw){
     gear: (Array.isArray(p.gear) ? p.gear : []).map(normGear).filter(Boolean),
     troops: (Array.isArray(p.troops) ? p.troops : []).map(t => ({tier: clamp(Math.round(+t.tier || 1), 1, 10), count: Math.max(0, Math.round(+t.count || 0))})),
     extraLead: Math.max(0, Math.round(+p.extraLead || 0)),
-    res: Object.assign({badges:0, ur:0, ssr:0, anti:0, bp:0}, p.res || {}),
+    res: Object.assign({badges:0, ur:0, ssr:0, anti:0, bp:0, steel:0, ws:0}, p.res || {}),
     battle: Object.assign({pvpF:'', enemy:[], enemyTroops:0, enemyRaven:0, dk:'Warrior', bossType:'abyss', bossF:'Ranger', monPower:0, expLv:1, expSt:1, expPower:0, expF:'', troopsOn:true}, p.battle || {}),
     mode: MODES.includes(p.mode) ? p.mode : 'pvp', focusBoost: p.focusBoost !== false, setup: !!p.setup, example: !!p.example,
     squadCount: clamp(Math.round(+p.squadCount || 4), 1, 4),
@@ -1138,9 +1237,10 @@ function exampleProfile(){
 /* ================= state + storage ================= */
 const S = {pics:{}, crop:null, profiles:{}, order:[], activeId:null, tab:'squads', heroF:'all', gearF:'all', sheet:null, draft:null, draftNew:false, confirm:null, pickQ:'', newP:null, restore:'', store:'local', sync:'', loading:true, memo:{}};
 // Storage keys never change between versions, so updates can't orphan anyone's saves.
-const APP_VERSION = 21;
+const APP_VERSION = 22;
 // Update notes: add an entry for EVERY release — what changed, and what (if anything) players need to do.
 const CHANGES = [
+  {v:22, date:'30 Nov', items:['Might after upgrades: change a hero’s level, stars or skills, or their gear, and the hero editor estimates their new might from your last real might. Curios, skins and the gear they wear stay counted. Tap Save, or type the exact number. Hero cards show the estimate with ≈ until you do.', 'The Raven gets the same: level it up and it estimates the new might, learned from the Raven might you’ve saved at different levels.', 'Squad ratings on the Squads tab now include your Raven’s might.', 'New in Upgrades: Gear to craft, which orange pieces to make next for your main squad, by role. Add your Tempered Steel and Gear Workshop level under What you have.', 'SSR heroes no longer get badges, antitoxin or star advice, except Claire, who can turn into UR Claire (Advanced) at 10★. SSR universal shards get their own list: Claire, Ash and Stellar to 10★, then your main faction’s SSRs, then Hall of Honor levels.'], you:'Nothing to do.'},
   {v:21, date:'30 Nov', items:['More drawings by Blue: gear now has a different look for each rarity, plus new faction and role badges, a new Raven, its 8 gear pieces and its Fireworks skill.'], you:'Nothing to do.'},
   {v:20, date:'30 Nov', items:['New hero portraits, drawn by Blue, for every hero apart from Bell, Billy and Nicole (they keep their initials for now). Everyone sees them, even if you’ve never added a photo.', 'Prefer your own photos? Open any hero and tap My photos. Your photos are kept either way.'], you:'Nothing to do.'},
   {v:19, date:'30 Nov', items:['More pictures: gear, shards, badges, antitoxin, blueprints, Raven Fruit and Essence, gear chests, troops, the Hall of Honor, battle types and factions now have their own artwork, in the same style as the Raven.', 'Heroes without a photo now show a picture of their role behind their initials.'], you:'Nothing to do.'},
@@ -1485,7 +1585,7 @@ function boardHTML(s, pl, p){
   }
   const gl = '<details class="gl"' + (i === 0 ? ' open' : '') + '><summary>Gear for Squad ' + (i + 1) + svg('down') + '</summary>' + mem.map(mb => '<div class="glr"><span class="gln">' + avatar(mb.h, mb.m, 'sm') + '<b>' + esc(mb.m.name) + '</b></span><span class="gls">' + SLOTS.map(sl => mb.gear[sl] ? gearMini(mb.gear[sl]) : '<span class="gmini none" title="' + SLOT_N[sl] + ': nothing spare">' + art(sl, 'ghost') + '</span>').join('') + '</span></div>').join('') + '</details>';
   const trl = tr && tr.cap ? '<div class="trow">' + art('troops') + (tr.n ? '<b>' + comma(tr.n) + '</b> of ' + comma(tr.cap) + ' soldiers · ' + (tr.used.map(u => 'T' + u.tier).join(', ')) + ' · ' + fmt(tr.might) + ' might' : comma(tr.cap) + ' soldier slots' + (p.troops.length ? ' · no troops left' : '')) + '</div>' : '';
-  return '<section class="board" style="--fc:' + (dom ? FC[dom] : 'var(--line-2)') + '"><header class="bh"><div class="sqn"><small>Squad</small><b>' + (i + 1) + '</b></div><div class="bm"><div class="rt num">' + fmt(s.r.total) + '<small>' + (i === 0 ? 'main squad rating' : 'rating') + '</small></div><div class="pills">' + pills.join('') + '</div></div></header>' +
+  return '<section class="board" style="--fc:' + (dom ? FC[dom] : 'var(--line-2)') + '"><header class="bh"><div class="sqn"><small>Squad</small><b>' + (i + 1) + '</b></div><div class="bm"><div class="rt num">' + fmt(s.r.total + rv) + '<small>' + (i === 0 ? 'main squad rating' : 'rating') + (rv ? ', Raven included' : '') + '</small></div><div class="pills">' + pills.join('') + '</div></div></header>' +
     '<div class="field"><div class="frow"><span class="rl">Front</span><div class="toks">' + front.map(x => token(x, s, pl)).join('') + '</div></div><div class="frow"><span class="rl">Back</span><div class="toks">' + back.map(x => token(x, s, pl)).join('') + '</div></div></div>' + close + gl + trl + '</section>';
 }
 function movesOf(p, pl){
@@ -1525,7 +1625,7 @@ function heroCard(h, pl){
     (fullStars(h.stars) >= 10 ? '<span class="honc">' + art('hall') + (h.honor ? 'Honor ' + h.honor : 'In the Hall · add Honor') + '</span>' : '') +
     '<div class="hc-sk" title="Skill levels in the game’s layout">' + sk('auto') + sk('ult') + sk('act') + sk('pas') + '</div>' +
     (missing ? '<span class="warnchip">Add skill levels</span>' : '') +
-    '<div class="hc-ft"><span class="num">' + (h.power > 0 ? fmt(h.power) : '≈' + fmt(heroPower(h, m))) + '</span>' + (at ? '<span class="sqb">S' + (at.sq + 1) + (at.pos === 'front' ? ' · front' : '') + '</span>' : h.lock === 'x' ? '<span class="sqb off">Benched</span>' : '<span class="sqb off">Spare</span>') + '</div></button>';
+    '<div class="hc-ft">' + (() => { const e = mightFull(cur(), h); return '<span class="num' + (e ? ' stale" title="Estimated after your upgrades. Open the hero to save it.' : '') + '">' + (e ? '≈' + fmt(e.now) : h.power > 0 ? fmt(h.power) : '≈' + fmt(heroPower(h, m))) + '</span>'; })() + (at ? '<span class="sqb">S' + (at.sq + 1) + (at.pos === 'front' ? ' · front' : '') + '</span>' : h.lock === 'x' ? '<span class="sqb off">Benched</span>' : '<span class="sqb off">Spare</span>') + '</div></button>';
 }
 /* ================= Raven ================= */
 function ravenCard(p){
@@ -1534,7 +1634,7 @@ function ravenCard(p){
   const st = ravenStars(r.level);
   const gear = RG_SIDES.map(([mid, side]) => '<span class="rgs">' + side.concat([mid]).map(k => '<i class="rgt' + (k === mid ? ' mid' : '') + '" title="' + esc(RGEAR.find(x => x[0] === k)[1]) + ' Lv ' + (r.gear[k] || '–') + '">' + RG_ART[k] + '<b>' + (r.gear[k] || '–') + '</b></i>').join('') + '</span>').join('');
   const plans = r.plans.filter(pl => EPI_T.some(([k]) => pl[k].r));
-  return '<button class="rcard" data-act="raven-open"><span class="rvpic">' + RAVEN_ART + '</span><span class="rmain"><b>Raven · Lv ' + r.level + '</b><small>' + (r.power ? fmt(r.power) + ' might · ' : '') + 'Fireworks ' + st + '★' +
+  return '<button class="rcard" data-act="raven-open"><span class="rvpic">' + RAVEN_ART + '</span><span class="rmain"><b>Raven · Lv ' + r.level + '</b><small>' + (r.power ? (ravenEst(r) && ravenEst(r).add ? '≈' + fmt(ravenMight(p)) : fmt(r.power)) + ' might · ' : '') + 'Fireworks ' + st + '★' +
     (plans.length ? ' · ' + plans.length + ' epigraph plan' + (plans.length > 1 ? 's' : '') : '') + '</small><span class="rgrow">' + gear + '</span></span>' + svg('chev') + '</button>';
 }
 function ravenEpiRow(pi, k, lbl, nm, sl){
@@ -1547,8 +1647,8 @@ function sheetRaven(){
   const p = cur(); const r = p.raven; const pl = getPlan(p, 'pvp');
   const nin = (chg, v, ph) => '<input type="number" inputmode="numeric" min="0" value="' + (v || '') + '" data-chg="' + chg + '" placeholder="' + ph + '">';
   const st = ravenStars(r.level); const ns = ravenNextStar(r.level); const sk = ravenNextSkin(r.level);
-  const top = '<div class="rvhead"><span class="rvpic lg">' + RAVEN_ART + '</span><div class="rvin"><label class="field-in"><span>Raven level</span>' + nin('rv-level', r.level, 'Lv on the Raven screen') + '</label><label class="field-in"><span>Raven might</span>' + nin('rv-power', r.power, 'Under the Raven') + '</label></div></div>' +
-    '<p class="muted small">The game counts this might in every squad’s power, so it’s added to Squad 1 in win checks.</p>' +
+  const top = '<div class="rvhead"><span class="rvpic lg">' + RAVEN_ART + '</span><div class="rvin"><label class="field-in"><span>Raven level</span>' + nin('rv-level', r.level, 'Lv on the Raven screen') + '</label><label class="field-in"><span>Raven might</span>' + nin('rv-power', r.power, 'Under the Raven') + '</label></div></div>' + ravenUpHTML(r) +
+    '<p class="muted small">The game counts this might in every squad’s power, so it’s added to every squad’s rating on the Squads tab and to Squad 1 in win checks.</p>' +
     '<div class="facts"><div class="fact fw"><i class="fwimg im" data-im="fireworks" aria-hidden="true"></i><div><b>Fireworks <span class="fwst" role="img" aria-label="' + st + ' of 5 stars">' + [1, 2, 3, 4, 5].map(i => '<i class="' + (i <= st ? 'on' : '') + '">★</i>').join('') + '</span></b>Hits the 2 enemies with the highest HP.' + (ns ? ' Next star at Lv ' + ns + '.' : ' All 5 stars.') + '</div></div>' +
     (sk ? '<div class="fact"><b>Lv ' + sk[0] + ' skin</b>' + esc(sk[1]) + ': ' + esc(sk[2]) + '</div>' : '') + '</div>';
   const gin = k => { const g = RGEAR.find(x => x[0] === k); return '<label class="field-in sm rgin"><span class="rgpic">' + RG_ART[k] + '</span><span>' + g[1] + '</span><input type="number" inputmode="numeric" min="0" max="99" value="' + (r.gear[k] || '') + '" data-chg="rv-gear" data-k="' + k + '" placeholder="Lv"><small class="muted">' + g[2] + '</small></label>'; };
@@ -1609,6 +1709,33 @@ function viewGear(p){
 /* ================= Upgrades view ================= */
 function dayItem(label, on, when, pics){ return '<div class="di ' + (on === true ? 'yes' : on === false ? 'no' : '') + '">' + (pics ? '<i class="dia">' + pics.map(k => art(k)).join('') + '</i>' : '') + '<b>' + label + '</b><span>' + (on === true ? 'Scores in the Duel today ✓' : on === false ? 'Save for ' + when : when) + '</span></div>'; }
 const RES_ART = {badges:'badge', ur:'shard_ur', ssr:'shard_ssr', anti:'anti', bp:'bp'};
+// Gear to craft (gear guides: packsify.com, ldshop.gg, topuplive.com): save Tempered Steel for orange (Legendary) gear, 750 each,
+// once the Gear Workshop is Lv 10; only craft lower tiers to fill an empty slot on a hero you use, right before a big event.
+// Slot order by role: damage dealers weapon, gloves, armour, boots; tanks armour, boots, weapon, gloves; supports boots, armour,
+// then the rest. Squad 1 first; Squad 2 once Squad 1 wears orange everywhere.
+const CRAFT_ORDER = {DPS:['weapon','gloves','armour','boots'], Tank:['armour','boots','weapon','gloves'], Support:['boots','armour','weapon','gloves']};
+const ROLE_WORD = {DPS:'damage dealer', Tank:'tank', Support:'support'};
+// Only slots where you own fewer orange pieces than the squads need: spare orange pieces should be upgraded, not re-crafted.
+function craftPlan(p, pl, mp){
+  const have = {}, need = {}; for (const sl of SLOTS){ have[sl] = p.gear.filter(g => g.slot === sl && g.rarity === 'UR').length; need[sl] = 0; }
+  for (const s of pl.squads.slice(0, 2)){
+    for (const sl of SLOTS) need[sl] += s.members.length;
+    const out = [];
+    for (const mb of s.members) (CRAFT_ORDER[mb.role] || CRAFT_ORDER.DPS).forEach((sl, k) => { if (have[sl] >= need[sl]) return; const g = pl.gear.by[mb.id + '|' + sl]; if (g && g.rarity === 'UR') return;
+      out.push({mb, sl, g, sq: s.idx, k, tier: mp.tier[mb.id] === 1 ? 0 : mp.tier[mb.id] === 2 ? 1 : 2}); });
+    if (out.length){ out.sort((a, b) => (!b.g) - (!a.g) || a.k - b.k || a.tier - b.tier || b.mb.eff - a.mb.eff); const n = {}; return out.filter(x => (n[x.sl] = (n[x.sl] || 0) + 1) <= need[x.sl] - have[x.sl]); }
+  }
+  return [];
+}
+function craftHTML(p, pl, mp){
+  const list = craftPlan(p, pl, mp).slice(0, 4); const steel = p.res.steel || 0, ws = p.res.ws || 0, n = Math.floor(steel / 750);
+  const head = '<section class="gsec"><h2>' + art('armour') + 'Gear to craft</h2><p class="muted">The guides say: save Tempered Steel for orange gear (750 Steel each, from Gear Workshop Lv 10). Only craft purple or blue to fill an empty slot on a hero you use, right before a big event. Dismantling spare gear gives Steel.</p>' +
+    (ws && ws < 10 ? '<p class="hint">Your Gear Workshop is Lv ' + ws + '. Get it to Lv 10 first: that’s where orange crafting opens.</p>' : '');
+  if (!list.length) return head + '<p class="hint">You own enough orange pieces for Squads 1 and 2 in every slot, so upgrade those instead (Gear upgrades above). Keep saving Steel.</p></section>';
+  const nth = ['first', 'second', 'third', 'last'];
+  return head + '<ol class="plist">' + list.map((x, i) => '<li><span class="rank">' + (i + 1) + '</span>' + avatar(x.mb.h, x.mb.m, 'sm') + '<div><b>Orange ' + SLOT_N[x.sl].toLowerCase() + ' for ' + esc(x.mb.m.name) + (x.sq ? ' (Squad ' + (x.sq + 1) + ')' : '') + '</b><span>' + (x.g ? 'Wears ' + esc(gearLabel(x.g)) + ' now' : 'Nothing in this slot') + ' · ' + nth[x.k] + ' slot to fill for a ' + ROLE_WORD[x.mb.role] + '</span></div><span class="cost num">750</span></li>').join('') + '</ol>' +
+    '<p class="tot">' + (steel ? comma(steel) + ' Tempered Steel: enough for ' + n + ' orange piece' + (n === 1 ? '' : 's') + '.' : 'Add your Tempered Steel under What you have to see how many you can craft.') + '</p></section>';
+}
 function resIn(p, k, label){ return '<label class="field-in res"><span>' + (RES_ART[k] ? art(RES_ART[k]) : '') + label + '</span><input type="number" inputmode="numeric" min="0" value="' + (p.res[k] || '') + '" data-chg="res" data-k="' + k + '" placeholder="0"></label>'; }
 function viewGrow(p){
   if (!p.heroes.length) return '<h1>Upgrades</h1><section class="card"><p class="muted">Add heroes first and this page tells you where your shards, badges, antitoxin and gear upgrades should go.</p><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add a hero</button></section>';
@@ -1618,7 +1745,7 @@ function viewGrow(p){
     dayItem('UR & SSR shards', d === 4 || d === 6, 'Thursday or Saturday', ['shard_ur', 'shard_ssr']) + dayItem('Skill badges', d === 4 || d === 6, 'Thursday or Saturday', ['badge']) + dayItem('Antitoxin', d === 1 || d === 4 || d === 6, 'Mon, Thu or Sat (1 pt per 660)', ['anti']) +
     dayItem('Raven Fruit & Essence', d === 1, 'Monday', ['fruit', 'essence']) + dayItem('Raven gear chests', d === 3, 'Wednesday', ['chest']) + dayItem('Gear upgrades', null, 'No Duel points — any day', ['weapon']) + '</div></section>';
   const mp = mainPlan(p, pl);
-  const have = '<section class="card"><h3>What you have</h3><div class="resg">' + resIn(p, 'badges', 'Skill badges') + resIn(p, 'ur', 'UR universal shards') + resIn(p, 'ssr', 'SSR universal shards') + resIn(p, 'anti', 'Antitoxin') + resIn(p, 'bp', 'UR blueprints') + '</div></section>';
+  const have = '<section class="card"><h3>What you have</h3><div class="resg">' + resIn(p, 'badges', 'Skill badges') + resIn(p, 'ur', 'UR universal shards') + resIn(p, 'ssr', 'SSR universal shards') + resIn(p, 'anti', 'Antitoxin') + resIn(p, 'bp', 'UR blueprints') + resIn(p, 'steel', 'Tempered Steel') + resIn(p, 'ws', 'Gear Workshop level') + '</div></section>';
   const extra = id => mp.tier[id] === 1 && !mp.next.some(x => x.h.id === id) ? '' : ' · ' + mpTag(mp, id);
   // badges
   const bpn = badgePlan(p, pl, r.badges);
@@ -1629,12 +1756,21 @@ function viewGrow(p){
     (bpn.held && waiting.length ? '<p class="hint">' + esc(waiting.join(' and ')) + (waiting.length > 1 ? ' only get' : ' only gets') + ' badges once your ' + mp.focus + 's’ skills hit their star caps.</p>' : '') +
     (bpn.missing ? '<p class="hint">' + bpn.missing + ' main-squad hero' + (bpn.missing > 1 ? 'es are' : ' is') + ' missing skill levels, so those skills are left out. Add them in Heroes.</p>' : '') + '</section>';
   // shards
+  const ssrBlock = have => {
+    const opts = ssrShardOptions(p).slice(0, 6); const cl = p.heroes.find(h => h.key === 'claire'); const clReady = cl && fullStars(cl.stars) >= 10 && !p.heroes.some(h => h.key === 'claireadv');
+    const intro = '<p class="hint">SSR heroes don’t get badges or antitoxin here: the guides’ endgame squads are all UR. SSR universal shards can only go to SSR heroes, so here are the guide’s picks, in order.</p>';
+    const conv = clReady ? '<p class="hint">Claire is 10★, so she can convert to UR once you have her Advanced Mark (a season reward for Virus Resistance 100). Converting can’t be undone: she drops to 6★ and her skills to Lv 1, badges and Honor shards come back by mail, and her UR stars then cost double in SSR universal shards (1,600 from 6★ to 10★).</p>' : '';
+    if (!opts.length) return '<h3>SSR universal shards</h3>' + intro + '<p class="hint">Nothing to put them into right now. Keep them for new SSR heroes or Claire (Advanced).</p>' + conv;
+    let left = have || 0;
+    return '<h3>SSR universal shards</h3>' + intro + '<ol class="plist">' + opts.map((x, n) => { let fund = ''; if (have){ if (left >= x.need){ left -= x.need; fund = '<small>covered ✓</small>'; } else fund = '<small>need ' + comma(x.need - left) + ' more</small>'; }
+      return '<li><span class="rank">' + (n + 1) + '</span>' + avatar(x.h, x.m, 'sm') + '<div><b>' + esc(x.title) + '</b><span>' + esc(x.why) + '</span></div><span class="cost num">' + comma(x.need) + fund + '</span></li>'; }).join('') + '</ol>' + conv +
+      '<p class="tot">Spend them on Thursday or Saturday: 3,500 Duel points each.</p>';
+  };
   const shardBlock = (rar, have) => {
-    const list = shardPlan(p, pl, rar).slice(0, rar === 'UR' ? 5 : 4);
+    if (rar === 'SSR') return ssrBlock(have);
+    const list = shardPlan(p, pl, rar).slice(0, 5);
     if (!list.length){
       if (rar === 'UR') return '<h3>UR universal shards</h3><p class="hint">Nothing in your main squad needs UR universal shards right now.</p>';
-      const ssr10 = p.heroes.filter(h => meta(h).rarity === 'SSR' && fullStars(h.stars) >= 10).map(h => meta(h).name);
-      return '<h3>SSR universal shards</h3><p class="hint">No SSR heroes in your main squad' + (mp.focus ? ' or joining it' : '') + ', so no stars to buy.' + (ssr10.length ? ' One way they still help it: Honor levels for ' + esc(ssr10.join(' or ')) + ' (10★). Each level up to Honor 200 adds +320 HP to every hero you own, your main squad included.' : '') + '</p>';
     }
     let left = have || 0;
     return '<h3>' + rar + ' universal shards</h3><ol class="plist">' + list.map((x, n) => { let fund = ''; if (have){ if (left >= x.need){ left -= x.need; fund = '<small>covered ✓</small>'; } else fund = '<small>need ' + (x.need - left) + ' more</small>'; }
@@ -1653,16 +1789,17 @@ function viewGrow(p){
   const gearS = '<section class="gsec"><h2>' + art('weapon') + 'Gear upgrades</h2><p class="muted">Main squad gear only' + (mp.focus ? '. Pieces your ' + mp.focus + 's wear, or will wear once they take a spot, come first' : '') + '. Gear doesn’t score Duel points, so upgrade any day. Milestones at Lv 10, 20, 30 and 40 give the big bonuses.</p>' +
     (gp.tips.length ? '<ol class="plist">' + gp.tips.map((x, n) => '<li><span class="rank">' + (n + 1) + '</span>' + gearMini(x.g) + '<div><b>' + esc(x.mb.m.name) + '’s ' + SLOT_N[x.g.slot].toLowerCase() + ' · Lv ' + x.from + ' → ' + x.to + '</b><span>' + esc(gearTag(x.mb)) + (x.to % 10 === 0 && x.to <= 40 ? ' · reaches a milestone' : '') + '</span></div></li>').join('') + '</ol>' : '<p class="hint">Your main squad’s gear is maxed for its stars.</p>') +
     (gp.bp ? '<h3>Blueprints</h3><ul class="plist"><li>' + gearMini(gp.bp.g) + '<div><b>' + esc(gp.bp.mb.m.name) + '’s ' + SLOT_N[gp.bp.g.slot].toLowerCase() + ' ' + gp.bp.st + '★ → ' + (gp.bp.st + 1) + '★</b><span>Best value for your next star: needs ' + gp.bp.need + ' blueprints' + (r.bp ? (r.bp >= gp.bp.need ? ' · you have enough ✓' : ' · you have ' + r.bp) : '') + '. Stars 1–4 cost 5, 10, 15 and 20 blueprints; the red 5th star takes MR blueprints instead. Already part-way through a star on another piece? Finish that one first.</span></div></li></ul>' : '') + '</section>';
-  return '<h1>Upgrades</h1>' + day + mainCardHTML(p, mp) + have + ravenGrowCard(p) + badges + shards + hallHTML(p) + anti + gearS;
+  return '<h1>Upgrades</h1>' + day + mainCardHTML(p, mp) + have + ravenGrowCard(p) + badges + shards + hallHTML(p) + anti + gearS + craftHTML(p, pl, mp);
 }
 function mainCardHTML(p, mp){
   const row = (h, m, text) => '<div class="mv">' + avatar(h, m, 'sm') + '<span><b>' + esc(m.name) + '</b> · ' + esc(text) + '</span></div>';
   const tog = p.focus ? '<label class="tog"><input type="checkbox" data-chg="focus-boost"' + (p.focusBoost !== false ? ' checked' : '') + '> ' + p.focus + 's first, and build up ' + p.focus + 's to join</label>' : '';
-  if (!mp.focus) return '<section class="card"><h3>Who gets upgrades</h3><p class="muted">Everything below goes to your main squad (Squad 1 in PvP).' + (p.focus ? '' : ' Set your main faction (top right) and its heroes go first.') + '</p><div class="movel">' + mp.core.map(x => row(x.h, x.m, 'main squad')).join('') + '</div>' + tog + '</section>';
+  if (!mp.focus) return '<section class="card"><h3>Who gets upgrades</h3><p class="muted">Everything below goes to your main squad (Squad 1 in PvP).' + (p.focus ? '' : ' Set your main faction (top right) and its heroes go first.') + '</p><div class="movel">' + mp.core.map(x => row(x.h, x.m, 'main squad')).concat(mp.ssr.map(x => row(x.h, x.m, 'SSR, so no upgrades: the guides’ endgame squads are all UR'))).join('') + '</div>' + tog + '</section>';
   const rows = mp.core.map(x => row(x.h, x.m, 'in your main squad'))
     .concat(mp.next.map(x => row(x.h, x.m, 'building up to take ' + x.replaces.m.name + '’s spot (at ' + x.replaces.m.name + '’s level, stars and skills your squad would hit about ' + Math.round((mp.gain[x.h.id] || 0) * 100) + '% harder)')))
     .concat(mp.keep.map(x => row(x.h, x.m, (x.h.lock === '1' ? 'stays in Squad 1 (you set it)' : 'stays in your main squad (none of your ' + mp.focus + 's would clearly beat them here, even built up)') + ', but gets no upgrades until your ' + mp.focus + 's are maxed')))
-    .concat(mp.leaving.map(x => row(x.mb.h, x.mb.m, 'no more upgrades: ' + x.by.m.name + ' takes this spot')));
+    .concat(mp.leaving.map(x => row(x.mb.h, x.mb.m, 'no more upgrades: ' + x.by.m.name + ' takes this spot')))
+    .concat(mp.ssr.map(x => row(x.h, x.m, 'SSR, so no upgrades: the guides’ endgame squads are all UR')));
   return '<section class="card"><h3>Who gets upgrades</h3><p class="muted">Everything below goes to your main squad, ' + mp.focus + 's first.</p><div class="movel">' + rows.join('') + '</div>' + tog + '</section>';
 }
 function hallHTML(p){
@@ -1803,7 +1940,7 @@ function sheetHero(){
     '<div class="blk"><div class="lbl">Hero level</div>' + stepper('d-lv', 'd-lvset', d.level, [-5, -1, 1, 5], ' min="1" max="150" aria-label="Hero level"') + '<span class="muted small">Your cap is ' + lvCap + (p.sanct ? ' (Sanctuary ' + p.sanct + ')' : '') + '.</span></div>' +
     '<div class="blk"><div class="lbl">Stars · ' + fmtStars(d.stars) + ' · skill cap ' + cap + '</div><div class="spick">' + starsH + '</div><div class="pips"><span class="muted small">Steps into the next star:</span>' + pips + '</div></div>' + hall +
     '<div class="blk"><div class="lbl">Skill levels (same layout as the hero screen)</div><div class="skg">' + skc('auto') + skc('ult') + skc('act') + skc('pas') + '</div><p class="muted small">XX Tenacity: ' + (ten ? '<b style="color:var(--good)">unlocked</b> — +' + ({UR:20, SSR:10, SR:5}[m.rarity]) + '% when this hero is in Squads 2–4.' : 'unlocks at Lv 30 and 8★.') + '</p></div>' +
-    '<div class="blk"><div class="lbl">Power (from the hero screen)</div><input type="number" inputmode="numeric" min="0" value="' + (d.power || '') + '" data-chg="d-pow" placeholder="Leave blank to estimate (≈' + fmt(estPower(d, m)) + ')"><span class="muted small">The number next to the crossed swords. It makes the builder much more accurate.</span></div>' +
+    '<div class="blk"><div class="lbl">Power (from the hero screen)</div><input type="number" inputmode="numeric" min="0" value="' + (d.power || '') + '" data-chg="d-pow" placeholder="Leave blank to estimate (≈' + fmt(estPower(d, m)) + ')"><span class="muted small">The number next to the crossed swords. It makes the builder much more accurate.</span>' + mightUpHTML(p, d, m) + '</div>' +
     '<div class="blk"><div class="lbl">Squad</div><div class="seg">' + locks.map(([v, l]) => '<button class="sg ' + (d.lock === v ? 'on' : '') + '" data-act="d-lock" data-v="' + v + '">' + l + '</button>').join('') + '</div><span class="muted small">Auto lets the builder choose. Bench keeps this hero out of every squad.</span></div>' +
     (S.draftLive ? '<p class="okline small">' + svg('check') + ' Changes save as you go.</p>' : '');
   const foot = (S.draftLive ? '<button class="btn danger" data-act="hero-del">' + (S.confirm === 'hero' ? 'Tap again to remove' : 'Remove') + '</button>' : '') + '<button class="btn pri wide" data-act="hero-done">' + svg('check') + (S.draftLive ? 'Done' : 'Add hero') + '</button>';
@@ -2014,7 +2151,11 @@ A.barracks = () => openSheet({type:'barracks', k:'barracks'});
 /* Raven (v17) */
 A['raven-open'] = () => openSheet({type:'raven', k:'raven'});
 C['rv-level'] = t => { const p = cur(); p.raven.level = clamp(Math.round(num(t.value)), 0, 5000); commit(p); };
-C['rv-power'] = t => { const p = cur(); p.raven.power = Math.max(0, Math.round(num(t.value))); commit(p); };
+C['rv-power'] = t => { const p = cur(); const r = p.raven; r.power = Math.max(0, Math.round(num(t.value)));
+  r.powerAt = r.power > 0 ? rvSnap(r) : null;
+  if (r.power > 0 && r.level > 0){ r.hist = (r.hist || []).filter(x => x.level !== r.level); r.hist.push({level: r.level, might: r.power, t: Date.now()}); r.hist = r.hist.slice(-12); }
+  commit(p); };
+A['rv-usemight'] = () => { const p = cur(); const r = p.raven; const e = ravenEst(r); if (!e || !e.add) return; r.power = e.now; r.powerAt = rvSnap(r); commit(p); toast('Raven might saved: ' + fmt(e.now)); };
 C['rv-evolve'] = t => { const p = cur(); p.raven.evolve = clamp(Math.round(num(t.value)), 0, 5000); commit(p); };
 C['rv-gear'] = t => { const p = cur(); if (RGEAR.some(x => x[0] === t.dataset.k)) p.raven.gear[t.dataset.k] = clamp(Math.round(num(t.value)), 0, 99); commit(p); };
 function epiSlot(t){ const p = cur(); const pl = p.raven.plans[+t.dataset.pi]; return pl && EPI_T.some(x => x[0] === t.dataset.k) ? {p, sl: pl[t.dataset.k]} : null; }
@@ -2054,7 +2195,9 @@ A['d-star'] = t => { const v = +t.dataset.v; const f = fullStars(S.draft.stars);
 A['d-step'] = t => { const f = fullStars(S.draft.stars); if (f >= 10) return; S.draft.stars = Math.round((f + (+t.dataset.v) / 5) * 5) / 5; renderSheet(); };
 A['d-sk'] = t => { const k = t.dataset.k; const v = S.draft.sk[k]; S.draft.sk[k] = clamp((v == null ? 0 : v) + (+t.dataset.d), 1, 40); renderSheet(); };
 C['d-skset'] = t => { const v = String(t.value).trim(); S.draft.sk[t.dataset.k] = v === '' ? null : clamp(Math.round(num(v)) || 1, 1, 40); renderSheet(); };
-C['d-pow'] = t => { S.draft.power = Math.round(num(t.value)); renderSheet(); };
+function snapWithGear(h){ const s = statSnap(h); s.gear = gearOnMight(cur(), h.id); return s; }
+C['d-pow'] = t => { S.draft.power = Math.round(num(t.value)); S.draft.powerAt = S.draft.power > 0 ? snapWithGear(S.draft) : null; renderSheet(); };
+A['d-usemight'] = () => { const e = mightFull(cur(), S.draft); if (!e) return; S.draft.power = e.now; S.draft.powerAt = snapWithGear(S.draft); renderSheet(); toast('Might saved: ' + fmt(e.now)); };
 C['d-name'] = t => { S.draft.name = String(t.value).slice(0, 40); };
 A['d-rar'] = t => { S.draft.rarity = t.dataset.v; renderSheet(); };
 A['d-fac'] = t => { S.draft.faction = t.dataset.v; renderSheet(); };
@@ -2096,7 +2239,9 @@ if (HAS_DOM){
 }
 // Hero and gear edits save the moment they change (no Save button to forget).
 function liveHero(){ const p = cur(); if (!p || !S.draft) return; const h = normHero(S.draft); const i = p.heroes.findIndex(x => x.id === h.id); if (i >= 0) p.heroes[i] = h; else p.heroes.push(h); S.draftLive = true; commit(p, true); }
-function liveGear(){ const p = cur(); if (!p || !S.draft) return; const g = normGear(S.draft); if (!g) return; const i = p.gear.findIndex(x => x.id === g.id); if (i >= 0) p.gear[i] = g; else p.gear.push(g); S.draftLive = true; commit(p, true); }
+function gearBase(p){ const b = S.gearMightBefore; if (!b) return; S.gearMightBefore = null; for (const h of p.heroes) if (h.powerAt && h.powerAt.gear == null && b[h.id] != null) h.powerAt.gear = b[h.id]; }
+function gearBaseStart(p){ S.gearMightBefore = {}; for (const h of p.heroes) if (h.power > 0 && h.powerAt && h.powerAt.gear == null) S.gearMightBefore[h.id] = gearOnMight(p, h.id); }
+function liveGear(){ const p = cur(); if (!p || !S.draft) return; gearBase(p); const g = normGear(S.draft); if (!g) return; const i = p.gear.findIndex(x => x.id === g.id); if (i >= 0) p.gear[i] = g; else p.gear.push(g); S.draftLive = true; commit(p, true); }
 A['hero-done'] = () => { if (!S.draft) { closeSheet(); render(); return; } const added = !S.draftLive; if (added) liveHero(); const nm = meta(S.draft).name; closeSheet(); render(); toast(added ? nm + ' added' : 'Saved'); };
 A['hero-save'] = A['hero-done'];
 A['hero-del'] = () => {
@@ -2109,10 +2254,10 @@ A['hero-del'] = () => {
 function newGearDraft(){ return {id: uid('g'), slot:'weapon', rarity:'UR', level:0, stars:0, fav:{dk:false, mon:false, pvp:false}, pin:'', worn:'', note:''}; }
 A['gear-add'] = () => {
   const p = cur(); const modes = [p.mode].concat(['pvp', 'dk'].filter(m => m !== p.mode));
-  S.gearBefore = {modes, plans: modes.map(m => makePlan(p, m))};
+  S.gearBefore = {modes, plans: modes.map(m => makePlan(p, m))}; gearBaseStart(p);
   S.draft = newGearDraft(); S.draftNew = true; S.draftLive = false; openSheet({type:'gear', k:'gear:new:' + S.draft.id});
 };
-A['gear-edit'] = t => { const p = cur(); const g = p.gear.find(x => x.id === t.dataset.id); if (!g) return; S.draft = clone(g); S.draftNew = false; S.draftLive = true; S.gearBefore = null; openSheet({type:'gear', k:'gear:' + g.id}); };
+A['gear-edit'] = t => { const p = cur(); const g = p.gear.find(x => x.id === t.dataset.id); if (!g) return; S.draft = clone(g); S.draftNew = false; S.draftLive = true; S.gearBefore = null; gearBaseStart(p); openSheet({type:'gear', k:'gear:' + g.id}); };
 const gfix = () => { const d = S.draft; if (d.rarity !== 'UR') d.stars = 0; d.level = clamp(d.level || 0, 0, gearMax(d)); };
 A['g-slot'] = t => { S.draft.slot = t.dataset.v; renderSheet(); };
 A['g-rar'] = t => { S.draft.rarity = t.dataset.v; gfix(); renderSheet(); };
@@ -2141,7 +2286,7 @@ A['gear-done'] = () => {
 };
 A['gear-save'] = A['gear-done'];
 // every edit inside the hero and gear screens saves straight away
-['d-lv','d-star','d-step','d-sk','d-rar','d-fac','d-role','d-lock','d-hon','d-hstat'].forEach(k => { const f = A[k]; A[k] = (t, e) => { const was = S.draftLive; f(t, e); liveHero(); if (!was) renderSheet(); }; });
+['d-lv','d-star','d-step','d-sk','d-rar','d-fac','d-role','d-lock','d-hon','d-hstat','d-usemight'].forEach(k => { const f = A[k]; A[k] = (t, e) => { const was = S.draftLive; f(t, e); liveHero(); if (!was) renderSheet(); }; });
 ['d-lvset','d-skset','d-pow','d-name','d-honset'].forEach(k => { const f = C[k]; C[k] = (t, e) => { const was = S.draftLive; f(t, e); liveHero(); if (!was) renderSheet(); }; });
 ['g-slot','g-rar','g-lv','g-star','g-fav'].forEach(k => { const f = A[k]; A[k] = (t, e) => { f(t, e); liveGear(); renderSheet(); }; });
 ['g-lvset','g-range','g-pin','g-worn'].forEach(k => { const f = C[k]; C[k] = (t, e) => { f(t, e); liveGear(); renderSheet(); }; });
@@ -2328,7 +2473,7 @@ if (HAS_DOM){
   if (hot && typeof hot.ready === 'function'){ try { hot.ready(start); } catch (e) {} setTimeout(() => start((hot && hot.data) || {}), 2500); }
   else start((hot && hot.data) || {});
 }
-else if (typeof globalThis !== 'undefined') globalThis.__SF = {makePlan, normProfile, normHero, mainPlan, evalSet, pre, normRaven, ravenStars, ravenNextStar, ravenNextSkin, epiCheck, planFor, assignGear, badgePlan, shardPlan, antiPlan, gearPlan, antiRange, estPower, meta, hallBonus, hofRange, hofUnits, hofStacks, hofNext};
+else if (typeof globalThis !== 'undefined') globalThis.__SF = {makePlan, normProfile, normHero, mainPlan, evalSet, pre, normRaven, ravenStars, ravenNextStar, ravenNextSkin, epiCheck, planFor, assignGear, badgePlan, shardPlan, antiPlan, gearPlan, antiRange, estPower, meta, hallBonus, hofRange, hofUnits, hofStacks, hofNext, cur, getPlan, fmt, heroPower, mightFull, gearOnMight, gearMight, ravenMight, ravenEst, ssrShardOptions, craftPlan, ssrOut};
 })();
 </script>
 
