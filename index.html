@@ -260,6 +260,30 @@ details.gl[open] summary .ic{transform:rotate(180deg)}
 .mightup b{display:block;color:var(--amber-2);font:700 16px/1.2 var(--f-display)} .mightup span{font-size:13px;color:var(--muted)}
 .rvhead+.mightup{margin:10px 0 4px}
 .hc-ft .num.stale{color:var(--amber-2)}
+.shbtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.shtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.shtabs div{background:var(--ink-2);border:1px solid var(--line-2);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.shtabs b{font:700 17px/1.1 var(--f-display);color:var(--amber-2)} .shtabs span{font-size:12.5px;line-height:1.3;color:var(--muted)}
+.shtips{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px;display:flex;flex-direction:column;gap:5px}
+.shprog{display:flex;flex-direction:column;gap:10px;padding:14px 0}
+.shprog .bar{height:8px;border-radius:99px;background:var(--ink-2);overflow:hidden} .shprog .bar i{display:block;height:100%;background:var(--amber);transition:width .2s}
+.shg{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.shg.skip h3{font-size:17px;margin:0}
+.shg-h{display:flex;align-items:center;gap:10px;min-width:0}
+.shq{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--ink-2);border:1px dashed var(--line-2);font:700 20px/1 var(--f-display);color:var(--muted)}
+.shsel{font-weight:700}
+.shths{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none} .shth{height:72px;width:auto;border-radius:6px;border:1px solid var(--line-2);flex:none;background:var(--ink-2)}
+.shrow{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 10px;align-items:start;padding:9px 0 2px;border-top:1px solid var(--line);cursor:pointer}
+.shrow input{width:20px;height:20px;margin:1px 0 0;padding:0;accent-color:var(--amber);grid-row:span 3}
+.shrow .t{font-weight:600}
+.shrow .v{font:700 16px/1.25 var(--f-display);color:var(--bone);overflow-wrap:anywhere}
+.shrow .v s{color:var(--faint);text-decoration:none}
+.shrow small{font-size:12.5px;line-height:1.35;color:var(--muted)} .shrow small.w{color:var(--warn)}
+.shnote{font-size:13px;line-height:1.35;color:var(--warn);margin:0}
+.shskip{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted)} .shskip .shth{height:56px}
+.banner.undo{flex-wrap:wrap;margin-bottom:12px;background:#0f2418;border-color:#2b6b45;color:#bdeccf} .banner.undo>span{flex:1 1 140px;min-width:0} .banner.undo .btn{flex:none}
+.shopen{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 12px} .shopen .muted{flex:1 1 160px;min-width:0}
+.btn:disabled{opacity:.45;cursor:default;filter:saturate(.5)}
 .av.sm{--s:28px;box-shadow:0 0 0 1.5px var(--fc)} .av.sm .rb{display:none}
 .photo-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .cropc{width:100%;max-width:320px;aspect-ratio:1;border-radius:16px;touch-action:none;margin:0 auto;display:block;background:#0b1016;cursor:grab}
@@ -667,17 +691,31 @@ function leadership(level, extra){ return Math.round(50 + (clamp(level || 1, 1, 
 
 /* ================= gear model ================= */
 const SHARE = {weapon:.298, gloves:.314, armour:.22, boots:.168};   // slot share of a full UR set's Might
-const GMULT = {UR:1, SSR:.55, SR:.3, R:.12};
+const GMULT_V1 = {UR:1, SSR:.55, SR:.3, R:.12};   // v22's ratios, only for converting old saved numbers
 const GP_HI = {weapon:[.85,.15], gloves:[.6,.4], armour:[0,1], boots:[0,1]};   // [offence, defence] for orange & purple
 const GP_LO = {weapon:[1,0], gloves:[0,1], armour:[0,1], boots:[1,0]};         // blue & green: gloves HP only, boots ATK only
 const R_OFF = {DPS:1, Support:.55, Tank:.45}, R_DEF = {Tank:1, Support:.6, DPS:.45};
 const OFF_FRAC = {DPS:.8, Support:.45, Tank:.35};
 function gearMax(g){ return g.rarity === 'UR' ? 44 + 4 * Math.min(4, g.stars || 0) : g.rarity === 'SSR' ? 40 : g.rarity === 'SR' ? 15 : 0; }
-// Full orange set Might: 96,525 at Lv 0, 193,060 at Lv 20, 733,093 at Lv 60 (wiki). Split into a linear part plus milestone jumps at 10/20/30/40.
+// Gear Might (v23). Orange (UR) gear: lastasylum.gg's Power tables for every level 0-60 of each slot, plus the Power each
+// promotion star adds. They add up to the wiki's set totals (96,525 at Lv 0, 193,060 at Lv 20, 733,093 at Lv 60, and stars up
+// to +237,640 more), checked 30 Nov and 1 Dec 2026. Purple, blue and green have no published tables, so the orange table is
+// scaled: purple .65 (Blue's Might Details of 12 Nov put her purple pieces at no more than about .68 of orange), blue and
+// green keep v22's ratios to purple.
+const GEAR_PW = {weapon:[30891,32475,33984,35553,37099,38624,40214,41761,43227,44851,46338,47878,49430,51024,52525,54084,55609,57184,58718,60304,61799,63394,64921,66440,67997,69554,71095,72616,74160,75705,77269,78788,80342,81896,83482,85002,86523,88073,89657,91157,92754,97644,102534,107423,112313,117895,123476,129058,134640,140914,147187,153461,159734,166700,173666,180632,187598,195255,202913,210571,218228], gloves:[34586,36354,38047,39776,41544,43236,44991,46709,48426,50143,51898,53615,55346,57113,58793,60574,62253,64021,65713,67455,69185,70916,72645,74401,76094,77848,79565,81295,83012,84793,86472,88203,89971,91674,93405,95159,96890,98607,100324,102092,103822,108889,113956,119023,124090,129775,135460,141145,146830,153133,159436,165740,172043,178964,185885,192806,199728,207267,214806,222346,229885], armour:[17590,18476,19364,20243,21094,21987,22867,23740,24619,25499,26371,27279,28151,29024,29904,30768,31648,32542,33429,34308,35173,36073,36939,37833,38705,39571,40464,41337,42223,43082,43976,44841,45720,46600,47501,48373,49266,50139,51025,51877,52757,56595,60432,64270,68108,72745,77382,82019,86656,92093,97529,102966,108403,114639,120875,127111,133348,140383,147419,154455,161490], boots:[13458,14138,14797,15454,16149,16821,17493,18166,18817,19498,20184,20863,21515,22201,22881,23318,24212,24878,25558,26223,26903,27589,28248,28927,29593,30272,30945,31625,32276,32970,33622,34314,34980,35632,36325,36984,37663,38343,39002,39695,40340,43274,46209,49144,52079,55625,59171,62717,66263,70420,74578,78735,82892,87661,92430,97199,101968,107348,112729,118109,123489]};
+const GEAR_ST = {weapon:[0,9611,21517,36903,56739,72054], gloves:[0,10200,21975,34975,53300,68379], armour:[0,6870,14745,24825,40425,54496], boots:[0,5400,11970,20520,31950,42711]};   // by stars (5 = MR)
+const GMULT = {UR:1, SSR:.65, SR:.355, R:.142};
+function gearMight(g){
+  const t = GEAR_PW[g.slot]; if (!t) return 0;
+  let v = t[clamp(Math.round(g.level || 0), 0, gearMax(g))] * (GMULT[g.rarity] || 0);
+  if (g.rarity === 'UR') v += GEAR_ST[g.slot][clamp(Math.round(g.stars || 0), 0, 5)];
+  return Math.round(v);
+}
+// v22's straight-line model, kept only to convert gear might that saves recorded with it (normProfile)
 const MS = {weapon:4000, gloves:5000, armour:7500, boots:7500};
 function setLin(L){ return L <= 20 ? 96525 + 2414 * L : 144805 + 12300 * (L - 20); }
-function gearMight(g){
-  const L = clamp(g.level || 0, 0, gearMax(g)); let v = setLin(L) * SHARE[g.slot] * GMULT[g.rarity];
+function gearMightV1(g){
+  const L = clamp(g.level || 0, 0, gearMax(g)); let v = setLin(L) * SHARE[g.slot] * GMULT_V1[g.rarity];
   if (g.rarity === 'UR'){ v += Math.min(4, Math.floor(L / 10)) * MS[g.slot]; v += (g.stars || 0) * 47528 * SHARE[g.slot]; }
   return v;
 }
@@ -723,7 +761,7 @@ function estPower(h, m){
 // unscaled part carries everything the model can't see (curios, skins, awakening). Skills that weren't known when the might
 // was saved don't count as upgrades.
 function statSnap(h){ const sk = {}; for (const k of SK) sk[k] = h.sk && h.sk[k] != null ? h.sk[k] : null; return {level: h.level || 1, stars: +h.stars || 0, sk}; }
-function normSnap(s){ if (!s || typeof s !== 'object') return null; const o = {level: clamp(Math.round(+s.level || 1), 1, 150), stars: clamp(Math.round((+s.stars || 0) * 5) / 5, 0, 10), sk:{}}; for (const k of SK){ const v = s.sk && s.sk[k]; o.sk[k] = v == null || v === '' ? null : clamp(Math.round(+v || 1), 1, 40); } if (s.gear != null && isFinite(+s.gear)) o.gear = Math.max(0, Math.round(+s.gear)); return o; }
+function normSnap(s){ if (!s || typeof s !== 'object') return null; const o = {level: clamp(Math.round(+s.level || 1), 1, 150), stars: clamp(Math.round((+s.stars || 0) * 5) / 5, 0, 10), sk:{}}; for (const k of SK){ const v = s.sk && s.sk[k]; o.sk[k] = v == null || v === '' ? null : clamp(Math.round(+v || 1), 1, 40); } if (s.gear != null && isFinite(+s.gear)) o.gear = Math.max(0, Math.round(+s.gear)); if (s.gv === 2) o.gv = 2; return o; }
 function sameStats(a, b){ if ((a.level || 1) !== (b.level || 1) || Math.abs((+a.stars || 0) - (+b.stars || 0)) > 1e-6) return false; for (const k of SK){ const x = a.sk && a.sk[k], y = b.sk && b.sk[k]; if (x != null && y != null && x !== y) return false; } return true; }
 function coreNow(h, m, gThen){
   const core = Math.max(0, h.power - (gThen || 0));
@@ -1222,6 +1260,13 @@ function normProfile(raw){
     rev: +p.rev || 1, updatedAt: +p.updatedAt || Date.now(), createdAt: +p.createdAt || Date.now()};
   const ids = new Set(o.heroes.map(h => h.id));
   o.gear.forEach(g => { if (g.pin && !ids.has(g.pin)) g.pin = ''; if (g.worn && !ids.has(g.worn)) g.worn = ''; });
+  // v23 changed how gear might is worked out. A saved might whose gear part was worked out the old way is converted for the
+  // pieces the hero wears; with no pieces marked as worn the old number is dropped (the gear then counts as unchanged).
+  const marked = o.gear.some(g => g.worn);
+  o.heroes.forEach(h => { const a = h.powerAt; if (!a || a.gear == null || a.gv === 2) return;
+    if (!marked){ delete a.gear; return; }
+    const mine = o.gear.filter(g => g.worn === h.id), was = mine.reduce((s, g) => s + gearMightV1(g), 0), now = mine.reduce((s, g) => s + gearMight(g), 0);
+    if (was > 0) a.gear = Math.round(a.gear * now / was); a.gv = 2; });
   o.battle.enemy = (Array.isArray(o.battle.enemy) ? o.battle.enemy : []).slice(0, 5).map(e => ({key: e && e.key && DB[e.key] ? e.key : '', fac: e && F.includes(e.fac) ? e.fac : '?', level: clamp(Math.round(+(e && e.level) || 100), 1, 150), stars: clamp(+(e && e.stars) || 0, 0, 10), power: Math.max(0, Math.round(+(e && e.power) || 0))}));
   const out = Object.assign({}, p, o); out.schema = SCHEMA;
   return out;
@@ -1235,11 +1280,676 @@ function exampleProfile(){
 }
 
 /* ================= state + storage ================= */
+/* ================= screenshot reader (v23) ================= */
+// Reads Last Asylum hero screens (Stats, Stars and Skill tabs) on the device: colour masks find the text, and each
+// glyph is matched to the game font's digits and letters (templates made from Blue's screenshots). No network, so it
+// works the same on the app's own address and inside Claude, and pictures never leave the phone.
+const SHOT = (function(){
+/* Screenshot reader core (dev): pixel masks, connected components, text lines, glyph features. */
+var SRC = (function(){
+  'use strict';
+  // colour tests for the game's text fills
+  function WARM(r, g, b){ return r >= 195 && g >= 120 && b <= 165 && r - b >= 80; }          // gold/orange (might, names, Lv on the stats panel)
+  function WHITE(r, g, b){ var mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b); return mn >= 200 && mx - mn <= 35; }
+  function GREEN(r, g, b){ return g >= 150 && r <= 150 && b <= 150 && g - r >= 60 && g - b >= 60; }
+  function PINK(r, g, b){ return r >= 190 && b >= 200 && g <= 150 && b - g >= 80; }               // SSR hero names
+  function SKY(r, g, b){ return b >= 205 && g >= 165 && r <= 170 && b - r >= 60; }               // SR hero names
+  // the same colours dimmed by a see-through banner (a server announcement across the top of the screen)
+  function WARMD(r, g, b){ return r >= 120 && g >= 70 && b <= 140 && r - b >= 70 && r >= g && g - b >= 25; }
+  function PINKD(r, g, b){ return r >= 120 && b >= 130 && g <= 110 && b - g >= 45; }
+  function SKYD(r, g, b){ return b >= 140 && g >= 100 && r <= 120 && b - r >= 50; }
+  var KIND = {warm: WARM, white: WHITE, green: GREEN, pink: PINK, sky: SKY, warmd: WARMD, pinkd: PINKD, skyd: SKYD};
+
+  function mask(img, x0, y0, x1, y1, fn){
+    x0 = Math.max(0, Math.round(x0)); y0 = Math.max(0, Math.round(y0)); x1 = Math.min(img.w, Math.round(x1)); y1 = Math.min(img.h, Math.round(y1));
+    var w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0), m = new Uint8Array(w * h), d = img.d, W = img.w;
+    for (var y = 0; y < h; y++){
+      var p = ((y + y0) * W + x0) * 4, q = y * w;
+      for (var x = 0; x < w; x++, p += 4, q++) if (fn(d[p], d[p + 1], d[p + 2])) m[q] = 1;
+    }
+    return {x0: x0, y0: y0, w: w, h: h, m: m};
+  }
+
+  // 8-connected components (two-pass union-find). Boxes are in mask coordinates.
+  function comps(mk, minArea){
+    var w = mk.w, h = mk.h, m = mk.m, lab = new Int32Array(w * h), par = [0], next = 1;
+    function find(a){ while (par[a] !== a){ par[a] = par[par[a]]; a = par[a]; } return a; }
+    function uni(a, b){ a = find(a); b = find(b); if (a === b) return a; if (a < b){ par[b] = a; return a; } par[a] = b; return b; }
+    for (var y = 0; y < h; y++){
+      for (var x = 0; x < w; x++){
+        var i = y * w + x; if (!m[i]) continue;
+        var l = 0, n;
+        if (x > 0 && (n = lab[i - 1])) l = l ? uni(l, n) : find(n);
+        if (y > 0){
+          if (x > 0 && (n = lab[i - w - 1])) l = l ? uni(l, n) : find(n);
+          if ((n = lab[i - w])) l = l ? uni(l, n) : find(n);
+          if (x < w - 1 && (n = lab[i - w + 1])) l = l ? uni(l, n) : find(n);
+        }
+        if (!l){ l = next++; par.push(l); }
+        lab[i] = l;
+      }
+    }
+    var box = {}, list = [];
+    for (var j = 0; j < w * h; j++){
+      if (!lab[j]) continue;
+      var r = find(lab[j]); lab[j] = r;
+      var b = box[r], xx = j % w, yy = (j / w) | 0;
+      if (!b){ b = box[r] = {id: r, x0: xx, y0: yy, x1: xx, y1: yy, n: 0}; list.push(b); }
+      if (xx < b.x0) b.x0 = xx; if (xx > b.x1) b.x1 = xx; if (yy < b.y0) b.y0 = yy; if (yy > b.y1) b.y1 = yy; b.n++;
+    }
+    var out = [];
+    for (var k = 0; k < list.length; k++){ var c = list[k]; if (c.n >= (minArea || 1)){ c.w = c.x1 - c.x0 + 1; c.h = c.y1 - c.y0 + 1; c.cx = (c.x0 + c.x1) / 2; c.cy = (c.y0 + c.y1) / 2; out.push(c); } }
+    return {lab: lab, list: out, mk: mk};
+  }
+
+  // group glyph-sized components into horizontal text lines
+  function lines(cs, opt){
+    opt = opt || {};
+    var minH = opt.minH || 4, maxH = opt.maxH || 1e9, maxAsp = opt.maxAsp || 1.6;
+    var g = cs.list.filter(function(c){ return c.h >= minH && c.h <= maxH && c.w <= c.h * maxAsp; });
+    g.sort(function(a, b){ return a.x0 - b.x0; });
+    var used = new Array(g.length), out = [];
+    for (var i = 0; i < g.length; i++){
+      if (used[i]) continue;
+      var line = [g[i]]; used[i] = true; var last = g[i];
+      for (var j = i + 1; j < g.length; j++){
+        if (used[j]) continue;
+        var c = g[j], ref = medH(line);
+        var gap = c.x0 - last.x1;
+        if (gap > ref * (opt.gap || 1.0)) continue;
+        var r = c.h / ref; if (r < 0.5 || r > 1.6) continue;
+        // same baseline (lower-case letters like v), or same top (letters that drop below, like y and p)
+        var base = med(line.map(function(q){ return q.y1; })), top = med(line.map(function(q){ return q.y0; }));
+        var onBase = Math.abs(c.y1 - base) <= ref * 0.22, onTop = Math.abs(c.y0 - top) <= ref * 0.22;
+        if (!onBase && !onTop) continue;
+        if (r < 0.7 && !onBase) continue;
+        line.push(c); used[j] = true; last = c;
+      }
+      out.push(line);
+    }
+    // attach small marks (commas, dots, slashes' pieces) that sit between or after glyphs of a line
+    var small = cs.list.filter(function(c){ return c.h < minH || c.w > c.h * maxAsp ? false : false; });
+    return out.map(function(L){ return {glyphs: L, h: medH(L), cy: lineCy(L), x0: L[0].x0, x1: L[L.length - 1].x1, y0: Math.min.apply(null, L.map(function(c){ return c.y0; })), y1: Math.max.apply(null, L.map(function(c){ return c.y1; }))}; });
+  }
+  function med(a){ a = a.slice().sort(function(x, y){ return x - y; }); return a[a.length >> 1]; }
+  function medH(L){ return med(L.map(function(c){ return c.h; })); }
+  function lineCy(L){ var s = 0; for (var i = 0; i < L.length; i++) s += L[i].cy; return s / L.length; }
+
+  // marks smaller than the line's glyphs (commas, dots) that fall inside the line's x-range and vertical band
+  function marks(cs, line){
+    var h = line.h, out = [];
+    for (var i = 0; i < cs.list.length; i++){
+      var c = cs.list[i];
+      if (line.glyphs.indexOf(c) >= 0) continue;
+      if (c.h >= h * 0.7 || c.w > h * 0.6) continue;
+      if (c.n < Math.max(3, h * h * 0.01)) continue;
+      if (c.x1 < line.x0 - h * 0.2 || c.x0 > line.x1 + h * 0.6) continue;
+      if (c.y1 < line.cy - h * 0.1 || c.y0 > line.cy + h * 0.85) continue;
+      out.push(c);
+    }
+    return out;
+  }
+
+  // glyph feature: ink fraction on a GW x GH grid over the component's box, using only that component's pixels
+  var GW = 8, GH = 12;
+  function feat(cs, c){
+    var w = cs.mk.w, lab = cs.lab, f = new Float32Array(GW * GH + 1), cnt = new Float32Array(GW * GH);
+    for (var y = c.y0; y <= c.y1; y++){
+      var gy = Math.min(GH - 1, ((y - c.y0) * GH / c.h) | 0);
+      for (var x = c.x0; x <= c.x1; x++){
+        var gx = Math.min(GW - 1, ((x - c.x0) * GW / c.w) | 0), k = gy * GW + gx;
+        cnt[k]++; if (lab[y * w + x] === c.id) f[k]++;
+      }
+    }
+    for (var k2 = 0; k2 < GW * GH; k2++) f[k2] = cnt[k2] ? f[k2] / cnt[k2] : 0;
+    f[GW * GH] = Math.log(c.w / c.h);
+    return f;
+  }
+  function dist(a, b){ var s = 0; for (var i = 0; i < GW * GH; i++){ var d = a[i] - b[i]; s += d * d; } var da = a[GW * GH] - b[GW * GH]; return s / (GW * GH) + 0.6 * da * da; }
+
+  // a text line as a small greyscale picture of fixed height (only the line's own glyph pixels)
+  function wordImage(cs, line, H){
+    H = H || 16;
+    var w = cs.mk.w, lab = cs.lab, x0 = line.x0, y0 = line.y0, bw = line.x1 - x0 + 1, bh = line.y1 - y0 + 1;
+    var ids = {}; for (var i = 0; i < line.glyphs.length; i++) ids[line.glyphs[i].id] = 1;
+    var W2 = Math.max(4, Math.round(bw * H / bh)), out = new Float32Array(W2 * H), cnt = new Float32Array(W2 * H);
+    for (var y = 0; y < bh; y++){
+      var gy = Math.min(H - 1, (y * H / bh) | 0);
+      for (var x = 0; x < bw; x++){
+        var gx = Math.min(W2 - 1, (x * W2 / bw) | 0), k = gy * W2 + gx; cnt[k]++;
+        if (ids[lab[(y + y0) * w + x + x0]]) out[k]++;
+      }
+    }
+    for (var k2 = 0; k2 < out.length; k2++) out[k2] = cnt[k2] ? out[k2] / cnt[k2] : 0;
+    return {w: W2, h: H, v: out};
+  }
+  // similarity of two word pictures (same height): stretch b to a's width, 1 - mean absolute difference
+  function wordSim(a, b){
+    if (a.h !== b.h) return 0;
+    var s = 0;
+    for (var y = 0; y < a.h; y++) for (var x = 0; x < a.w; x++){
+      var bx = Math.min(b.w - 1, Math.round((x + 0.5) * b.w / a.w - 0.5));
+      s += Math.abs(a.v[y * a.w + x] - b.v[y * b.w + bx]);
+    }
+    return 1 - s / (a.w * a.h);
+  }
+  function loadImage(src){   // src: Blob/File or URL -> {w, h, d}
+    return (typeof src === 'string' ? fetch(src).then(function(r){ return r.blob(); }) : Promise.resolve(src)).then(function(blob){
+      var p = (typeof createImageBitmap === 'function') ? createImageBitmap(blob) : new Promise(function(res, rej){ var u = URL.createObjectURL(blob), im = new Image(); im.onload = function(){ res(im); }; im.onerror = rej; im.src = u; });
+      return p.then(function(bm){
+        // very big pictures (camera photos) are shrunk so the phone isn't asked for a huge canvas; screenshots fit as they are
+        var k = Math.min(1, 3000 / Math.max(bm.width, bm.height)), w = Math.round(bm.width * k), h = Math.round(bm.height * k);
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(bm, 0, 0, w, h);
+        var id = x.getImageData(0, 0, w, h); if (bm.close) bm.close();
+        return {w: w, h: h, d: id.data};
+      });
+    });
+  }
+  return {WARM: WARM, WHITE: WHITE, GREEN: GREEN, KIND: KIND, mask: mask, comps: comps, lines: lines, marks: marks, feat: feat, dist: dist, GW: GW, GH: GH, wordImage: wordImage, wordSim: wordSim, loadImage: loadImage};
+})();
+/* Layout finding (dev). Coordinates are image pixels. */
+var SRL = (function(){
+  'use strict';
+  var C = SRC;
+  function rowMean(img, y, xa, xb){
+    var d = img.d, W = img.w, r = 0, g = 0, b = 0, n = 0;
+    for (var x = Math.round(xa); x < Math.round(xb); x += 2){ var p = (y * W + x) * 4; r += d[p]; g += d[p + 1]; b += d[p + 2]; n++; }
+    return [r / n, g / n, b / n];
+  }
+  function light(c){ return c[0] >= 135 && c[1] >= 140 && c[2] >= 145 && c[0] <= 240 && c[2] >= c[0] && c[2] - c[0] <= 45; }
+  function dark(c){ return c[0] >= 35 && c[0] <= 125 && c[1] >= 50 && c[1] <= 135 && c[2] >= 70 && c[2] <= 155 && c[2] - c[0] >= 18; }
+  // the hero screen's bottom tabs: one light tab (the open one) beside two dark ones
+  function findTab(img){
+    var W = img.w, H = img.h, thirds = [[0.06, 0.30], [0.38, 0.62], [0.70, 0.94]], votes = [0, 0, 0], ys = [];
+    var yTop = Math.round(H - Math.min(H * 0.16, W * 0.45));
+    for (var y = H - 1; y >= yTop; y -= 2){
+      var c = thirds.map(function(t){ return rowMean(img, y, W * t[0], W * t[1]); });
+      var L = c.map(light), D = c.map(dark), nl = L.filter(Boolean).length, nd = D.filter(Boolean).length;
+      if (nl === 1 && nd === 2){
+        var k = L.indexOf(true), o = [0, 1, 2].filter(function(i){ return i !== k; });
+        var a = c[o[0]], b = c[o[1]];   // the two closed tabs look the same
+        if (Math.abs(a[0] - b[0]) <= 14 && Math.abs(a[1] - b[1]) <= 14 && Math.abs(a[2] - b[2]) <= 14){ votes[k]++; ys.push({y: y, k: k}); }
+      }
+    }
+    var best = votes.indexOf(Math.max.apply(null, votes)), rows = votes[best] * 2;
+    if (rows < W * 0.045) return null;
+    var yb = ys.filter(function(e){ return e.k === best; }).map(function(e){ return e.y; });
+    var y0 = Math.min.apply(null, yb), y1 = Math.max.apply(null, yb);
+    if (rows / (y1 - y0 + 2) < 0.45) return null;          // scattered rows: not a tab bar
+    if (y1 < H - W * 0.16) return null;                    // the tabs sit at the bottom of the screen
+    for (var yy = y1 + 4; yy < H; yy += 2){                // nothing light across the width below them (a bag or shop page is light grey)
+      var d = img.d, nl2 = 0, nn = 0;
+      for (var x = Math.round(W * 0.04); x < W * 0.96; x += 4){ var p = (yy * W + x) * 4; nn++; if (d[p] > 150 && d[p + 1] > 150 && d[p + 2] > 150) nl2++; }
+      if (nl2 > nn * 0.6) return null;
+    }
+    return {tab: ['stats', 'stars', 'skill'][best], y0: y0, y1: y1, rows: rows, votes: votes};
+  }
+  // text lines of one colour kind inside a box
+  function textLines(img, x0, y0, x1, y1, kind, opt){
+    var mk = C.mask(img, x0, y0, x1, y1, C.KIND[kind]);
+    // a banner's gold rule across the screen would join every letter into one blob: wipe rows that are mostly lit
+    if (opt && opt.clearRows){
+      var wiped = new Uint8Array(mk.h);
+      for (var yy = 0; yy < mk.h; yy++){
+        var n = 0, base = yy * mk.w; for (var xx = 0; xx < mk.w; xx++) n += mk.m[base + xx];
+        if (n > mk.w * opt.clearRows){ wiped[yy] = 1; for (var x2 = 0; x2 < mk.w; x2++) mk.m[base + x2] = 0; }
+      }
+      // put back the letters' strokes where the rule crossed them (lit just above and just below the wiped band)
+      for (var ya = 0; ya < mk.h; ya++){
+        if (!wiped[ya]) continue;
+        var yb = ya; while (yb + 1 < mk.h && wiped[yb + 1]) yb++;
+        if (ya > 0 && yb + 1 < mk.h && yb - ya < 8){
+          var up = (ya - 1) * mk.w, dn = (yb + 1) * mk.w;
+          for (var x3 = 0; x3 < mk.w; x3++) if (mk.m[up + x3] && mk.m[dn + x3]) for (var y3 = ya; y3 <= yb; y3++) mk.m[y3 * mk.w + x3] = 1;
+        }
+        ya = yb;
+      }
+    }
+    var cs = C.comps(mk, opt && opt.minArea || 6);
+    var ls = C.lines(cs, opt);
+    ls.forEach(function(L){ L.marks = C.marks(cs, L); });
+    return {cs: cs, lines: ls, mk: mk};
+  }
+  // the hero's name at the top: gold (UR), pink (SSR) or blue (SR) letters, centred
+  var NAME_KINDS = [['warm', 'UR'], ['pink', 'SSR'], ['sky', 'SR']], NAME_DIM = [['warmd', 'UR'], ['pinkd', 'SSR']];   // a banner's own blue-grey passes a dimmed blue test, so blue names aren't retried
+  function findName(img){
+    var a = findName1(img, NAME_KINDS);
+    if (a && a.line.glyphs.length >= 3) return a;
+    var b = findName1(img, NAME_DIM);   // dimmed by a banner: try the darker colours
+    if (b && b.line.glyphs.length >= 3 && (!a || b.line.glyphs.length > a.line.glyphs.length)){ b.dim = true; return b; }
+    return a;
+  }
+  function findName1(img, KINDS){
+    var W = img.w, H = img.h, best = null, NAME_KINDS = KINDS;
+    for (var k = 0; k < NAME_KINDS.length; k++){
+      var r = textLines(img, W * 0.2, H * 0.05, W * 0.8, H * 0.17, NAME_KINDS[k][0], {minH: W * 0.018, maxH: W * 0.06, gap: 1.2, maxAsp: 1.8, clearRows: 0.45});
+      for (var i = 0; i < r.lines.length; i++){
+        var L = r.lines[i]; if (L.glyphs.length < 2) continue;
+        var cx = (L.x0 + L.x1) / 2 + r.mk.x0, wid = L.x1 - L.x0;
+        if (Math.abs(cx - W / 2) > W * 0.12) continue;
+        var score = wid - Math.abs(cx - W / 2);
+        if (!best || score > best.score) best = {score: score, rarity: NAME_KINDS[k][1], line: L, cs: r.cs, box: [L.x0 + r.mk.x0, L.y0 + r.mk.y0, L.x1 + r.mk.x0, L.y1 + r.mk.y0]};
+      }
+    }
+    if (!best) return null;
+    best.word = C.wordImage(best.cs, best.line, 16);
+    return best;
+  }
+  return {findTab: findTab, textLines: textLines, rowMean: rowMean, findName: findName};
+})();
+var SR_TPL = {"bold":[["4","0007ffe0002ffff000affff004fffff01dfbdff08ff3cff0efd4eff4ffffffffffffffff8999eff90000cff00000afd0",-0.28],["4","0004ffa0000dffa0008fefa002fb5fa00af25fa04f805fa0cf106fa0ffecfffdffffffff33339fc400005fa000005f90",-0.25],["4","000bffb0005fffc000dfffc007ffffc01ef9ffc08fe1ffc0efb4ffe3fffffffeffffffffacccffe80000ffc00000efc0",-0.24],["1","58aceffcffffffffffffffff7549ffff0005ffff0005ffff0005ffff0005ffff0005ffff0005ffff0005ffff0004dffc",-0.71],["1","89cffffdffffffff9844efff0000bfff0000bfff0000bfff0000bfff0000bfff0000bfff0000bfff0000bfff0000bffe",-0.74],["1","79befff9fffffffafffffffa664cfffa000afffa000afffa000afffa000afffa000afffa000afffd000affff0009fffa",-0.66],["1","89cefffdffffffffffffffff664cffff000affff000affff000affff000affff000affff000affff000affff0009fffe",-0.69],["1","89cfffffffffffff9844ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000efff",-0.78],["1","47acdff8fffffffafffffffa754bfffa000afffa000affff000affff000affff000affff000affff000affff0008effa",-0.67],["7","effffffcffffffffccccefff0000cffb0004fff4000cffc0002fff60008ffe1000eff90006fff3000dffc0002dfe4000",-0.41],["7","effffffeffffffffdfffffff00009ffe0002fff70008fff1001eff80006fff2000bffb0003fff5000affe0001fff8000",-0.4],["7","bffffffbfffffffbaccceffb0000affa0002fff40009ffd0001eff70006fff1000cffa0003fff2000affb0000dff5000",-0.39],["3","affffc40cffffff28b8cfff80000fff8089bfff30fffff700ffffff30026fffa2002effdfffffffaffffffe3effffb20",-0.38],["3","5cffc9309fdfffe210007ff800003ff80234bfe20bfffe2009ceffb100005ffa00001fff20018ffefffffff4effffa40",-0.45],["3","5efffb409ffffff48dbcfffb0000bffb068cfff70bffffb00afffff70002dfff0000cfffdffffffefffffff4affffa30",-0.4],["3","affffd60cffffff68b8afffb0000cffb089afff70fffffa00ffffff70025effe2001cffffffffffefffffff6effffc40",-0.41],["3","7effea409fffffe18dbdfff70000dff8068cfff20dffff800cffffe40002effa0000dffdeffffffaffffffd1afffe820",-0.37],["3","8ceeca30cffffff4bebefffa0000dffb0889fff70fffffa00effffe60003effe0000cffffffffffdfffffff3dfffe930",-0.42],["3","7ffffd509ffffff27b8afff80000cff8069afff40bffff800bfffff30025effa2001cffeeffffffaffffffe3dffffc30",-0.35],["0","05effe503ffffff38ffeeff8cff43ffcfff00ffdfff00ffffff00ffffff00ffdbff65ffb8ffffff82effffe204effe40",-0.24],["0","04bfea304fffffe29fc24dfadf6008fdff3006ffff3005ffff3005ffff3006ffcf6008fd9fc34df94fffffe205effd40",-0.35],["0","04bedb203effffe19ffffff8dff25ffbfff02fffffe00fffffe00ffffff03fffdff26ffb9ffffff72effffd104cffa20",-0.29],["icon","87000000cd000000cf000000af2000008f3000006fa100001bf8210004ffee00007fff10000aff800000aff8000008fa",-0.34],["icon","000000e8000004fa000005f8000006f6000008f300000ef00001bfa003ceff2006fff6000bff60008de70000de400000",-0.33],["icon","000000ba000000fd000000fc000000fa000003f8000008f500005fe1028aff4003fffb0004ffb10047fa1000cf910000",-0.35],["icon","bc0000009f1000007f5000006f6000006f6000003fa000001bfa000003fff800006fff200006ffa000008ff7000009fa",-0.3],["icon","000000ca000002ed000002fb000003f9000005f600000bf300009fc100ddff4003fff90008ff90006df90000de700000",-0.35],["icon","d7000000fb000000ec000000be0000009f1000007f8000002df6100007ffda0000affd00001cff400001cfe400001cfa",-0.33],["icon","bc000000cf000000af0000008f4000006f5000003fd100001afa100004ffec30008fff300009ff900000aff700001afd",-0.28],["icon","000000a7000001fd000003f9000003f9000006f600000af400007ee1028aef4004fff80007ff900068f80000be800000",-0.35],["icon","db000000ce000000af3000009f3000008f4000006fa000002cfa200004fff800008fff100006ff9000009ff8000018f8",-0.33],[",","00affff800ffffff00fffffb08fffff808fffff40bfffff00fffffb05fffff405ffffc00affff800fffff300ffffb000",-0.23],[",","88f00000ffff000000000000ffff8000fffff80000000000ffffffffffffffff00000000ffffffff8ffffff000000000",0.56],[",","00800000ffff0000ffff800000000000fffff000fffffff0ffffffff00000000fffffffffffffff08ffffff000000000",0.44],[",","00008fff0000ffff0000ffff0008ffff000fffff08ffffff0fffffff8fffffffffffffff8fffffff8ffffff000000000",0.17],[",","ffff0000ffff0000ffff8000fffff000fffff80000000000ffffff80ffffffffffffffff8ffffff000ffff0000000000",0.34],[",","08000000fff80000ffff0000ffff8000fffff000ffffff00ffffffffffffffffffffffff8fffffff08ffff8000000000",0.17],[",","0000ff800000fff00008fff0000ffff0000ffff008ffffff0ffffffffffffff0fffffff0fffffff0fffffff0000ff000",0.08],[",","00008f0f0000ffff0000ffff0008ffff000fffff00ffffff08ffffff8fffffffffffffffffffffffffffffff8ffffff0",0.08],[",","00008ff000008ff00000ffff000fffff000fffff00ffffff0ffffffffffffffffffffffffffffffffffffff0000fff00",0.0],[",","00008ff00000ffff0008ffff000fffff08ffffff0fffffff8fffffffffffffffffffffff8fffffff0fff000000000000",0.17],["8","06cffb507ffcdff4cf800af8cf5007f87fb33df40bffff603efddfc2cf600afaff3006feff6009febffeeff919fffe80",-0.33],["8","05beec604ffffff48ffbaffb9ff10efc5ffbbff70cffffb04ffffff6bfe54efeefe10dffbffedffe4ffffff704aeeb50",-0.28],["8","07effd706ffffff49ffaaff9aff01ff98ffbcff41effffb05fffffe4efe23ffcffd00efeeffddffc7ffffff608effe60",-0.26],["2","4bdfea508ffffff622005ffb00000cfc00001efa0000aff40009ff80019ff8002bfe6000cff93332ffffffffffffffff",-0.4],["2","4dfffd509ffffff48ebcfff81000bffa0000eff80008fff2008fff7009fff7008fff8000fffffffbffffffffeffffffc",-0.34],["2","3beffb506ffffff56ffffffb1200affb0000affb0004fff6004effb004fffc104effc100cfffeccbffffffffdfffffff",-0.34],["2","5efffe709ffffff88fbbfffb10009ffd0000affb0006fff5006fffa008fff9108fffb000fffffffeffffffffeffffffe",-0.37],["2","2dfffd506ffffff35fbbfff801009ff90000aff80006fff2006fff7006fff8004fffb000effffffafffffffbdffffffb",-0.31],["L","efe00000fff00000fff00000fff00000fff00000fff00000fff00000fff00000fff00000fffa9998ffffffffefffffff",-0.47],["v","ff7005ffcf9008fc9fd00bf95ff00ef52ff43ff20df55fc00af98fa006fcbf6004ffff3000fffe0000bffb00008ff700",0.04],[".","4fffffb08ffffff0ffffffffffffffffffffffffffffffffffffffffffffffffffffffff8ffffff08ffffff00fffff80",0.0],[".","4bfffb80fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff08ffffff0",-0.07],[".","4fffffb0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8ffffff00fffff80",0.0],["5","4fffffe36ffffff58ffffff3aff40000cffdba30cffffff5efcffffe0000afff0000bfffddcffffdffffffe3bffffa20",-0.4],["5","3ffffff04ffffff07fd000009fa00000afd88510cfffffd25435bffa00001fff00001fff4334cffacfffffd1cfffe810",-0.41],["5","7ffffff39ffffff4affdbbb2cff30000fffffb30ffffffe3dccefffa0000dffe1003effdfffffff9ffffffb1cfffc600",-0.4],["5","4ffffff36ffffff48ffebbb1aff60000cffffc40cfffffe3cccdfffa0000affd1001dffccffffff9cfffffb19fffd710",-0.37],["5","4fffffe26ffffff48fffffe1aff40000cffdb920cfffffe2efcffffa0000bffc0000cffccdcffff9cfffffd1bfffe920",-0.37],["6","003aff5004ffff602efffc308ffa2000bffdcb60effffff6fffdeffcffe01fffffd12fffbffdeffb4ffffff406effe40",-0.27],["6","0018df7002efff900bffff604ffc30009ffefe70bffffff6dffdcffdeff10dffcff20eff8ffddffb2efffff403affd50",-0.26],["9","06beea406ffdeff4cf901bfbff3006ffff3006ffcfa22cff6fffffff049c8cfe00001cf80025cfe209ffff6009fea300",-0.35],["9","07effe506ffffff3bffaaffaffe00ffcefd11ffebffedffe4ffffffc05effffc0024bff708ffffe209ffff6008ffa400",-0.24],["9","07dffb407fffffe2cffceff9ffc01ffeffc01fffeffcdfff5ffffffe04bbdffb0003dff808ffffd109fffe3008fe8200",-0.29]],"label":[["L","ff800000ff800000ff800000ff800000ff800000ff800000ff800000ff800000ffb00000fff00000ffffffffffffffff",-0.46],["L","dff00000fff00000fff00000fff00000fff00000fff00000fff00000fff00000fff00000fffcaaaaffffffffcffffffb",-0.48],["L","ff400000ff800000ff800000ff800000ff800000ff800000ff800000ff800000ff800000ffb88880ffffffff8fffff80",-0.51],["L","ffb00000fff00000fff00000fff00000fff00000fff00000fff00000fff00000fff00000ffff0000ffffffffffffffff",-0.46],["L","ffa00000ffa00000ffa00000ffa00000ffa00000ffa00000ffa00000ffa00000ffa00000fffaaaa5fffffffffffffff8",-0.42],["L","ff800000ff800000ff800000ff800000ff800000ff800000ff800000ff800000ffb00000ffff0000ffffffffffffffff",-0.46],["L","bfb00000fff00000fff00000fff00000fff00000fff00000fff00000fff00000fff00000ffff8888ffffffff8fffffff",-0.51],["v","ff4004fbff800ff88ff00ff88ff00ff08ff00ff00ff00ff00bf8bf8008ffff8008ffff0008ffff0000fff80000fff800",0.13],["v","ff8004ff8f8008ff8ff008f80ff008f80ff40ff00ff88ff008f88ff008ffff8000ffff4000ffff00008fff00000ff000",0.07],["v","cf0004fbaf000ff8af800ff0af800ff05fb04fb05ff08f800ff0ff800ff8ff0008fffb0008fff80008fff80000fff800",0.12],["v","ff0004ffff8008f8ff800ff88f800ff84ff00ff40ff08ff00ff08f8008f8ff8008ffff4000ffff0000fff80000fff800",0.07],["v","ff4004ff8ff008f88ff008f88ff00ff80ff00ff00ff80f8008f8ff8008ffff8004ffff4000ffff00008ff800008ff800",0.07],["v","ff0000ffff8008ff8ff008f88ff00ff84ff00ff40ff00ff00ff88f8008ffff8008ffff8000ffff0000ffff00008ff800",0.07],["v","ff3008ffff800afbafa00cf85fa03ff43ff05fa00ff55fa00ff5af800affff3005ffff0005fffa0000cff80000aff500",0.04],["v","ff8003ffafc008fc8ff00afa5ff00cf80ff50ff00af55ff00afa5fc008fcff8003ffff5000ffff0000affc0000affa00",0.09],["v","ff4008ffff800fff8f800fff8ff00ff08ff00ff00ff08f800ff4bf8008ffff8008ffff0008ffff0000fff80000fff800",0.07],["v","df5005ff9fa00afa8fc00ff84ff00ff32ff03ff00ff55fa00cf8afa00afccf5005ffff3000ffff0000fffa0000aff500",0.13],["7","ffffffff8888bfff00000fff00008ff800008ff00000ff80000fff40008ff000008ff00000ff800008ff40000fff0000",-0.46],["7","ffffffffcfffffff00002fff00005fff00008ff50000fff00008ff40003cfc00008ff80000ffc00008ffa0000fff3000",-0.48],["7","ffffffff8888bfff00000fff00008ff800008ff00000ff80000fff40000fff00008ff00000fff00008ff80000fff0000",-0.46],["7","ffffffffcfffffff00000fff00004ff80000aff30004ff80000bff40002ffa0000aff80000cff00008ff800008ff0000",-0.42],["7","ffffffff8888bfff00000fff00008ff000008f800008ff80000fff00008ff00000bff00000ff80000fff40000fff0000",-0.46],["7","ffffffff8888bfff00000fff00008ff800008ff00000ff80000fff40008fff00008ff00000ff800008ff80000fff0000",-0.46],["6","004fff0008ffb8000ff000008f8000008fffff00bffffff8ff400bffff0008ffbf0004ff8f8008ff4ffffff808ffff80",-0.3],["6","0048b80004fff8000ff800008fb000008f8000008fffff40ffb08ff0ff000ff0bf000bf88f800ff04ff8ffb008ffff00",-0.24],["6","008ffb000fff88008ff00000ff400000fff0f800ffffffb0ff400bf8f80008fffb0008ffff000ff08fffffb00fffff00",-0.3],["6","005aff0008ffff005ffa5000afb00000df87a830fffffff4ffb08ff8ff000afcff0008fbdf857ff85fffffc008fffb30",-0.32],["6","004bf80008ff84000ff800008fb000008ff8f8008fffffb0ffb04ff8ff0008ffbf000bff8f800ff04fffffb008ffff00",-0.24],["6","0038df5008ffff302dfa50008ff00000afc5aa50affffff4fff33fffff3008ffcf0008ffafc55cfc3ffffff403ffff30",-0.32],["6","004bf80008ffb4000ff000008fb000008ff000008fffffb0ffb04ff8ff0008ffbf000bff8f800ff04fffffb008ffff00",-0.24],["6","003adf0005ffff002dfa50005fa000008fd5aa30cffffff4ffc03ff8ff5005ffcf5005ff7fa55df83fffffc003cffc00",-0.28],["6","004bf80008ffb4000ff000008f8000008f800000bfffff40ff804ff0ff000ff0ff000bf88f800ff04ffbffb008ffff00",-0.24],["6","003aff5008ffff302ffa50008fb00000afc7aa50fffffff4ffb33fffff0008ffff0008ffafc57ffc3ffffff003fffb30",-0.32],["1","4fffffffbfffffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff",-0.75],["1","bffffff8ffffffff000fffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000fff0",-0.75],["1","bfffffffb8ffffff000fffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff",-0.75],["1","5aafffffffffffff5558ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000bfff",-0.8],["1","88fffff8ffffffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff",-0.75],["1","bffffff8ffffffff000fffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff",-0.75],["1","8acfffffffffffff5555ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff",-0.73],["8","4bffffb08f804bf88f0008ff8f0008f88ff08f800fffff804fb88fb8ff0008ffff0008ffff0008ffbffffff80fffff80",-0.3],["8","0bfffb408fb08fb08f000ff08f400fb00ff08f800fffff004fb88f808f000ff0ff000bffff000fff8fffffb00fffff00",-0.24],["8","08ffff805ff88ff45f7007f85f8008f82dd87fd008ffff503ffbafc08f5007fccf0005ffafc55aff3ffffff405ffff30",-0.28],["8","2cffff80aff8cff8af500af8af4008f85fc57fd30cffff505fffffc0cf300afcff0008ffdf855cff8ffffff80affff50",-0.32],["8","2affff705ff8aff4af500af88f500af43fd57fa00affff005ffbcfc0cf3008f8ff0005ffdfa55dfa8ffffff005fffc30",-0.28],["8","08fffd505ff8aff4af500cf8af500af82fd57fa00affff503fffffc0af300af8ff0005fbcf855df88ffffff408ffff30",-0.28],["8","0affff708ff8aff4af500cf88f500af82dd57fa00affff503ff8afc0cf3008f8ff0005fbcfa55df88ffffff405fffc30",-0.28],["8","2cffff80aff8aff8af500af8af4008f85fc7afd30cffff505ffacfc4df300afcff0008ffdfc55cff8ffffff808ffff50",-0.32],["5","8ffffff08ff88880ff800000ff800000ffff0000ffffffb00000bfff00000fff00004fff00008fffffffffb0ffffff00",-0.46],["5","8fffff808ff888408f0000008f0000008ffff000ffffffb00000bff800008fff00008fff0008fff0ffffff80fffff000",-0.38],["5","5ffffff05fffffb05fc00000afa00000affaa850affffff40004bfff00000fff00000fff355acffaffffffb08fffb300",-0.42],["5","5ffffff08fffffb0afa00000cfa00000ffdaa730fffffff43008fff800005fff00008fff555afff5ffffffb0cfffb300",-0.42],["3","8fffff404888fff000008ff00000bff0000fff800fffff000088ffb000008ff00000bfff0000fff0ffffffb0ffffff00",-0.38],["3","8fffff804888bfff00008fff00008fff0000fff00fffff800088bff800000fff00000fff00008fffbffffff8ffffff80",-0.46],["3","7ffffc308ffffff400008ff800004ff80558ff800fffff0004cfffb000008ffc00000fff5555cffcfffffff0cffffa00",-0.42],["3","4ffff8404888fff000008ff000008ff00000ff8008ffff800488ffb000008fff00004fff0000ffffbffffff0ffffff00",-0.38],["3","affffc30a88ffff00003aff000008ff0055cff800ffffa00088fffb00000aff500008fff5558fff5ffffffb0fffff500",-0.42],["3","bfffffb04888bff800008fff00008ff8000fff800fffff800048bfb800008fff00004fff00008fffffffffb8ffffff80",-0.46],["3","bfffff404888fff800008fff00008fff0000fff00fffff800888ffb800008fff00004fff00008ffffffffff8ffffff80",-0.46],["3","8fffffb04888bfff00008fff00008fff000ffff00fffff800088bff800000fff00004fff00008ffffffffff8ffffff80",-0.46],["3","8ffffc308b8ffff400008ff800008ff80558ff800fffff00088fffb000008ffa00000fff5558fff8ffffffb0cffff500",-0.42],["3","8ffffa30affffff00003cff00000bff0055aff800ffffc0008cfffb00000aff500008fff5558fff5ffffffb0fffff500",-0.42],["4","000cffa0005fffa002dfffa008f4afa02da0afa08f30afa0ff00afa0ffccfff8ffffffff5555cfd30000afa000005fa0",-0.28],["4","0008ffb0004ffff000fffff008f8bff00f808ff08f408ff0ff008ff0ffffffffffffffff8fffffff00008ff000008ff0",-0.3],["4","000bff80004fff8000ffff8004f8bf800f808f804f408f80bf00ff80fffffff0ffffffff8ffffff00000bf8000008f80",-0.24],["4","000fffb0008ffff000fffff008f0bff00f808ff08f008ff0ff008ff0ffffffffffffffff0000fff000008ff000008f80",-0.3],["4","0008ffa0003fffa000cfffa003fb8fa00cd05fa05f805fa0cf005fa0ffcadffcffffffff3555afd800005fa000005fa0",-0.28],["4","000cffa0005fffa000dfffa008f45fa02da05fa08f305fa0cf008fa0ffccfff8fffffffb5555afd300005fa000005f80",-0.28],["2","5cfffc50affffff423008ffa00000ffb00005ff50000cff0000bff5003cff8003fff3000dffc5553ffffffffffffffff",-0.37],["2","4fffff804888ffff00008fff00000fff00008fff0000fff0000bff4004ffb0000fff0000bfff8888ffffffff0ffffff0",-0.43],["2","4fffffb04888bfff00008fff00000fff00008fff0000bff8000bff4000fff0004bff40008fff0000ffffffffffffffff",-0.38],["2","5ffffd808ffffffb20008fff00000fff00003ffc0004fff0003fff4003dff5003fff4000dffa5555ffffffffffffffff",-0.42],["2","2cfffc505ffffff400005ff800000ff800005ff50000cfc0000bff5003afd3003fff3000cfff5553ffffffffcffffffb",-0.37],["2","3cfffc805ffffff423008ffc00000fff00005ff80000cfc0000bff8000aff5003bff3000dfff5555ffffffffffffffff",-0.37],["9","2afffc50affacff4df802cfcff0008ffff300affaff8afff3fffffff02553ffc00005ff8038affc00afffb3008fc3000",-0.32],["9","4ffffb40ff888fb0f8000ffff80008fff8000fffff888fff4ffffff800000ff000004fb00000ff800ffffb000fff8000",-0.3],["9","0bffff408fb88bf8ff0008ffff0000ffff0008ff8fb88bff0bffffff00000fff00000bf80000fff008fffb4008fff000",-0.3],["9","08ffff808ffacff4cfa00affff0000ffcf5008ffaff88fff3fffffff02553cff00003ffb028affd005ffff3005fc5000",-0.32],["9","2afffc50affcfff0ff802cfafa0008fffd300affcff8afff5fffffff03555ffa00005ff4035affc00afffb300afc5000",-0.32],["0","08fffd305fffffc08fa02ff8ff500af8ff5008f8ff5005ffff500af8ff500af8cf500cf87fd88ff33fffffa003cffa00",-0.28],["0","08ffff408ff88ff88f8008ffbf0008ffff0008ffff0008ffff0008ffff0008ffbf4008ff8ff00fff4fffffb008ffff80",-0.3],["0","0bfffb408ff8bf808f800ff0ff000ff0ff000fffff000fffff000fffff000ff0bf400ff08ff08ff04fffff8008ffff00",-0.24],["0","0bfffb408ff8bfb08f800ff08f400ff8ff0008ffff0008ffff0008ff8f000fff8f400ff08ff08ff04bffff8008ffff00",-0.24],["0","05dffd503ffffff07fc32dfaaf8008ffcf5005ffff5005ffff5005ffaf5005ffafa00afb5ff88ff30cffffc000cffa00",-0.28],["0","0bffff408ff8bff08f8008ffff0008ffff0008ffff0008ffff0008ffff0008ffbf0008ff8f800ff04fffffb008ffff00",-0.3],["0","08fffc508ffffff0afa25ff8ff0008ffff0008ffff0008ffff0008ffff0008ffcf800ffb8ff7cff33fffffa003bff800",-0.32],["0","0bffff408ff88ff08f0008ffff0008ffff0008ffff0008ffff0008ffff0008ffbf4008ff8ff00ff04fffffb008ffff00",-0.3]],"panel":[["/","000004dd00000af800008fc00000cf500008ff00000cf300009fd00003ff00000cfa00002ff000008f800000dc000000",-0.8],["/","000006f900000ff500005fa00000cf300000f800000cf300004f900000ff300008fa00000ff500005fa00000cf300000",-0.75],["/","000004fb00000ff500008fa00003ff500008fa00005ff30000bf800008ff00000ff300003fc00000af300000fa000000",-0.8],["/","000008f900002ff000008f800000cc300005f800000cd000008f900000ff20000afa00002ff300007f800000cc300000",-0.75],["/","000004dd00000cf800008fa00003cf500008fa00003ff30000bf900005ff00000cf800003ff00000af500000dc000000",-0.8],["8","03adfa304ffcbff58fa00afd8f5005fd5fa00af70cffcfc01afdcfa29fa007fdef5002ffcf7003ff8ffaaffc08dfff82",-0.33],["8","05cffa305ffabff3bf700afabf5005fa6fa01df30cffff701dfabfa2af700afaff0005ffef3007fdaffabff818dffd80",-0.33],["8","03cffa304ffcbff58f7008fa8f5005fa4fa00af50cffff801dfcbfa29f7007fdef5005ffcf7007ff9ffaaffa08dffd80",-0.33],["2","28cfda305ffffff522003ffd00000aff00000cfc00005ff50005ffa0005ffa0007ff7000affa0000ffffffffdfffffff",-0.41],["2","4affd8308ffffff310005ff800000ffa00002ff70000afd20005ff5000aff5000cfd3000bff50000fffffffceffffffa",-0.36],["2","2adff8305ffffff320005ffa00000cfd00002df800007ff30005ff50007ff5000afd5000cff70000fffffffffffffffd",-0.41],["0","038dc7203fffffd0afc24ff8bf500cfaef0005faff0005fdff0005ffff0005fabf300afabfc01ff85ffffff007dffc20",-0.33],["0","038de8301dfffff38fd21df89f7007ffbf5005ffff5005ffff5005ffbf5005ff9f7007ff8fd20dfc1ffffff303cffc50",-0.33],["0","03aff8304ffffff3afc02cfcbf3007ffff0002ffff0000ffff0000ffff0002ffbf2005ffbfc00cfd5ffffff305cffc50",-0.36],["0","038dc8203fffffd09fd23ff8bf5008faef5005fdff5005ffff5005ffef5005fdbf5007faafc01ff85ffffff205dffc30",-0.33],["0","03aff8304ffffff3bfc02dfccf2007ffff0005ffff0005ffff0005ffff0005ffcf2005ffbfa00cfc5ffffff307dffc50",-0.36],["1","5aaaffffffffffff5553ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000bfff",-0.72],["1","8aaaffffffffffff5530cfff00008fff00008fff00008fff00008fff00008fff00008fff00008fff00008fff00008fff",-0.78],["5","5ffffff0affaaaa0df700000ff200000ffa55300ffffffc03003affc00000fff00000fff5035affaffffffa0ffffc500",-0.46],["5","2ffffff05ffcaaa0afc00000af500000afd55300afffffa02002affc00000fff00000fff3335aff8dfffff80afffa500",-0.42],["5","3ffffff05ffcaaa0af800000af500000afc55300dfffffa02002aff800002fff00002fff3335dff5ffffff80cfffa300",-0.42],["3","3affc8205fffffd200007ff500000ff500008fd205ffff2005acff7000003ff700000afd00003ffcdfdffff3dfffda30",-0.41],["6","00059f3002cfff301dfc40005fc00000af825300bfffffc2bfa55dfaff2005fabf0005fdbf700afa5ffacff505cffc50",-0.33],["6","0025af3005dfff301ff830009f700000ef335500ffffffd2ff855dfafd0005fdfc0005ffff200afa9ffacff508dffc50",-0.36]],"name":[["A","009ff70000effc0002ffff1005feef3008facf600bf7afa00ffccfd03ffffff26ffffff5afc88ef9df6009fcef3006fe",0.058],["A","009fe50000dffa0002fffd0006feff100af8df500df59f902ff8bfc04ffffff28ffffff5bfb88df8ef5009fcff2007ff",0.048],["A","00cff80000fffb0004ffff0006fdef300bf8bf600df58f801ffccfb04ffffff08ffffff5bf955cf8ff4009fcff0006ff",0.069],["A","00bffa0000fffe0004ffff2008fcef500bf9bf900ef68fc02ffceff16ffffff48ffffff8af900bfbdf5008ffed2002ff",0.063],["A","009ff70000effc0002ffff1005feef3008facf600bf7afa00ffccfd03ffffff26ffffff5afc88ef9df6009fcef3006fe",0.058],["A","009fe50000dffa0002fffd0006feff100af8df500df59f902ff8bfc04ffffff28ffffff5bfb88df8ef5009fcff2007ff",0.048],["A","00cff80000fffb0004ffff0006fdef300bf8bf600df58f801ffccfb04ffffff08ffffff5bf955cf8ff4009fcff0006ff",0.069],["A","00bffa0000fffe0004ffff2008fcef500bf9bf900ef68fc02ffceff14ffffff48ffffff8af900bfbdf5008ffef2002ff",0.063],["B","fffffe60fffffff4ffebeff9ffa04ffbffc49ff7ffffffb0ffffffe3ffc46ffdffa01fffffebdffefffffff8fffffe80",-0.234],["B","fffffc60fffffff3ffeaeffaffb06ffaffe9cff3ffffff90fffeffe4ffb05ffdffb04ffffffcfffcfffffff5efffea30",-0.255],["B","fffffd70fffffff4fff8cff8ffa05ff8ffc8cff4ffffff80fffadff5ffa00fffffa03ffffffffffcfffffff4cfffc830",-0.241],["B","dfffff82fffffff8fffacffcfff00ffcfff58ff8ffffffc0fffffff5fff03ffffff00dfffffffffffffffffacfffffa0",-0.223],["B","fffffd60fffffff4ffebeff8ff904ffaffc49ff6ffffffa0ffffffe3ffb46ffdffa01fffffebdffdfffffff8fffffe80",-0.234],["B","fffffd80fffffff7fffacffaffb04ffaffeacff5ffffff90fffefff5ffb03fffffb01ffffffcfffefffffff5efffea40",-0.255],["B","fffffd70fffffff4ffc8cff8ffa05ff8ffc8cff4ffffff80fffadff5ffa00fffffa03ffffffffffcfffffff4cfffc830",-0.241],["B","dfffff82fffffff8fffacffcfff00ffcfff58ff8ffffffc0fffffff5fff03ffffff00dfffffffffffffffffacfffffa0",-0.223],["C","018cdfc82effffff8ffffffbdffe2002fff80000fff60000fff70000fff90000bfff74577fffffff1cffffff017bffe8",-0.329],["C","029dffea0effffff6fffeaedbffa0000eff60000fff40000fff40000cff80000bffe30035fffffff0affffff005acfa7",-0.322],["C","02affffc0cffffff5fffffffaffd2003affa0000fffa0000dffa0000affa0000afff84883fffffff08ffffff004affc8",-0.288],["C","028dfff50cfffff83fffcac8affc0000aff50000fff50000fff50000aff50000affc20235ffffffb0affffff008ffff4",-0.266],["C","007dfff809fffffb6fffebebaffd1000cff80000eff40000eff40000cff80000affe20006ffffffe1cffffff018dfff9",-0.288],["C","029dfffa0effffff6fffeaedaffb0000eff80000fff40000fff50000bff80000affe30036fffffff0affffff005acfa8",-0.322],["C","02affffc0cffffff5fffffffaffd2003affa0000fffa0000dffa0000affa0000afff84883fffffff08ffffff004affc8",-0.288],["C","02cffff52ffffff8affffcf8dffa0000fff50000fff50000fff50000fff80000cfff87a85fffffff0afffffc0058ff84",-0.298],["D","efffea20ffffffe2ffebfff8ff602ffcff600cfeff600affff6009ffff600cfeff603ffcffebfff8ffffffd1efffda20",-0.158],["D","ffffea40fffffff3ffcafff9ff504ffeff400cffff400bffff400bffff400bffff604ffdfffffff8ffffffe1fffffb30",-0.167],["D","dfffda30fffffff0ffc8fff5ffa03ffaffa00cfaffa00affffa00afcffa00afaffa03ffafffffff5ffffffc0fffffa30",-0.118],["D","effffa30fffffff3ffdacff8ffa02fffffa00dffffa00affffa00affffa00cffffa04ffdfffffff8ffffffd2dffff800",-0.143],["G","02aeffe31dfffff68fffddf5cff80000fff13443fff0effffff0fffffff06dffeff509ff9fffbeff2effffff03afffe9",-0.182],["G","04aeffc33ffffff48fffbcf4dff30000ffc05554ffb0ffffffb0ffffffc04cffdff40bff9fffffff1effffff019afba5",-0.192],["G","02afffc00ffffff08ffffff0aff50000fff08888fff0fffffff0ffffcff00cffaff80aff5fffffff0affffff0058ca84",-0.197],["G","02afffd22ffffff56fffaaf3bff80000bff04553fff0ffffeff0ffffbff06fffbff50cff8fffffff1dffffff03affff5",-0.143],["G","019effe41dfffff66fffecf6bff80000eff13443fff0cffffff0cffffff06cffcff509ff8fffbeff2effffff02afffe9",-0.182],["G","04afffd33ffffff48fffbbf4cff30000ffc05554ffb0ffffffb0ffffffe04cffcff40bff8fffffff1effffff019afca5",-0.192],["G","03afffc03ffffff08ffffff0dff20000ffc08884ffa0ffffffa0fffffff00cffcff50cff7fffffff0cffffff0088f884",-0.197],["G","03afffd32ffffff59fffaad5bff30000fff05555ffa0ffffffa0fffffff05cffcff50aff9fffffff4fffffff03cffffa",-0.182],["H","ef900bfdffa00cffffa00cffffb00dffffffffffffffffffffffffffffb00dffffa00cffffa00cffffa00cffdf900bfd",-0.128],["H","df7008fbff900bffff900bffffb00cffffffffffffffffffffffffffffb44dffff900bffff900bffff900bffef800afe",-0.13],["H","ff800dffffa00fffffa00fffffc55fffffffffffffffffffffffffffffa00fffffa00fffffa00fffffa00fffdf800cfc",-0.113],["H","efb00dfdffb00fffffb00fffffc55fffffffffffffffffffffeaafffffb00fffffb00fffffb00fffffb00fffbf900cf8",-0.102],["H","ff600bfeff600cffff600cffff700cffffebbfffffffffffffffffffff801dffff600cffff600cffff600cffff500bfe",-0.134],["H","df7008fbff900bffff900bffffb00cffffffffffffffffffffffffffffb44dffff900bffff900bffff900bffef800afe",-0.13],["H","ff800dffffa00fffffa00fffffc55fffffffffffffffffffffffffffffa00fffffa00fffffa00fffffa00fffdf800cfc",-0.113],["H","efb00dfdffb00fffffb00fffffc55fffffffffffffffffffffeaafffffb00fffffb00fffffb00fffffb00fffbf900cf8",-0.102],["J","0008fffd000affff000affff000affff000affff000affff000affff000affff000affff357ffffbffffffc2effeb600",-0.885],["J","0008ffec000affff000affff000affff000affff000affff000affff000affff000affff468ffff9ffffffb0effca600",-0.907],["J","000fffff000fffff000fffff000fffff000fffff000fffff000fffff000fffff000fffff55affff0ffffff50ffffb400",-0.847],["J","000bffd9000fffff000fffff000fffff000fffff000fffff000fffff000fffff000ffffc449ffff8ffffffa0dffca500",-0.856],["K","ef703ffaff80bff2ff84ff90ff8cfe20fffff800fffff300fffff700ff9efd00ff88ff60ff82ffd0ff809ff6ef702efd",-0.11],["K","ff704ffaff80bff4ff83ffb0ff8cfe20fffff800fffff300fffff800ff8cff10ff85ff90ff80eff3ff807ffaef602efe",-0.163],["K","ff505ff8ff50cff3ff55ff80ff8dfd20fffff800fffff300fffff800ff5cff30ff58ff80ff50dff2ff508ff8cf300cfc",-0.154],["K","ff804ffdffa09ff5ffa2ffa0ffaaff30fffff800fffff000fffff800ffacff00ffa5ff80ffa0dff3ffa09ffaff802fff",-0.143],["K","ef603efbff609ff4ff61efa0ff88ff20ffeff800fffff300fffff600ff8cfe10ff64ff70ff60dfe1ff608ff7ef501efd",-0.134],["K","ef703ffaff80bff3ff81ffa0ff89ff10ffdff800fffff000fffff600ff9efc00ff86ff70ff80dfe1ff808ff6ff603ffe",-0.137],["K","ff505ffcff50cfc0ff55ff80ff5cff00ffcff700fffff000fffff500ff8ffc00ff58ff30ff50ffc0ff50aff4ff503fff",-0.16],["K","ef503ffdff509ff3ff52efa0ff58ff30ffdff700fffff000fffff700ff8cff00ff53ff80ff50dff0ff506ff8ff502fff",-0.143],["L","eff70000fff80000fff80000fff80000fff80000fff80000fff80000fff80000fffb4443fffffffeffffffffeffffffe",-0.446],["L","eff50000fff50000fff50000fff50000fff50000fff50000fff50000fff50000fff70000fffffffeffffffffeffffffa",-0.431],["L","dff80000fff80000fff80000fff80000fff80000fff80000fff80000fff80000fffb8884ffffffffffffffffcfffffff",-0.388],["L","fff00000fff00000fff00000fff00000fff00000fff00000fff00000fff00000fff30000ffffffffffffffffffffffff",-0.457],["L","eff80000fffb0000fffb0000fffb0000fffb0000fffb0000fffb0000fffb0000fffd4443ffffffffffffffffeffffffe",-0.446],["L","afe50000fffa0000fffa0000fffa0000fffa0000fffa0000fffa0000fffa0000fffc5552ffffffffffffffffcffffffd",-0.418],["L","fff30000fff80000fff80000fff80000fff80000fff80000fff80000fff80000fffb8880fffffffaffffffffcffffff8",-0.388],["L","fff80000fff80000fff80000fff80000fff80000fff80000fff80000fff80000fffcaaa8ffffffffffffffffcffffffb",-0.438],["M","eff55ffefff79ffffff9affffffbcffffffdefffffeffeffffaffbffff7ff8ffff5ff6ffff2fe4ffff0004ffee0002fe",0.095],["M","cff54efdfff88ffffffa9ffffffccffffffeefffffeffeffff9ff9ffff7ff5ffff3ff3ffff1ee0ffff0000ffde0000ff",0.093],["M","eff85ffffff98ffffffb9ffffffcbfffffffffffffffffffffbffbffff8ff8ffff8ff8ffff5ee4ffff4004ffdf2002fd",0.134],["M","fff46ffefff69ffffff8bffffffaeffffffdffffffeffeffff9ff9ffff8ff6ffff6ff5ffff3fd3ffff0003ffed0002fd",0.121],["M","eff55ffefff79ffffff9affffffbcffffffdefffffeffeffffaffbffff7ff8ffff5ff6ffff2fe4ffff0004ffee0002fe",0.095],["M","cff54efdfff88ffffffa9ffffffccffffffeefffffeffeffff9ff9ffff7ff5ffff3ff3ffff1ee0ffff0000ffde0000ff",0.093],["M","eff85ffffff98ffffffb9ffffffcbfffffffffffffffffffffbffbffff8ff8ffff8ff8ffff5ee4ffff4004ffdf2002fd",0.134],["M","fff46ffefff69ffffff8bffffffaeffffffdffffffeffeffff9ff9ffff8ff6ffff6ff5ffff3fd3ffff0003ffed0002fd",0.121],["R","ffffe910ffffffa0ffd8eff1ff605ff4ff605ff4ffc8dff2ffffffb0fffffe10ff8afe20ff62ffa0ff60aff5ff503ffc",-0.208],["R","effffa30ffffffe1ffe8cff4ff803ff8ff803ff8ffeacff4ffffffe0ffffff40ff97ff50ff80efe0ff808ff8ff801ffe",-0.198],["R","fffffd50fffffff0fff8fff5fff05ff5fff08ff5fffffff5ffffffa0ffffff00fff8ff80fff2dfd2fff08ffacfc03fff",-0.154],["R","fffffc30ffffffd0fff8dff5ffa08ff5ffa09ff5fffffff3ffffffa0ffffff00ffa7ff80ffa0fff3ffa09ffadf802fff",-0.176],["R","ffffea30ffffffe1ffebfff5ffc07ff6ffc07ff6ffebeff5ffffffd1ffffff20ffcaff80ffc3ffe2ffc0affaefa03eff",-0.198],["R","fffffa20ffffffc0ffa8cff0ff505ff4ff505ff5ffc8fff0ffffffa0ffffff30ff7aff20ff50ffa0ff508ff4ff503fff",-0.205],["R","fffffc30ffffffd0fff8dff5ffa08ff5ffa09ff5fffffff3ffffffa0ffffff00ffa7ff80ffa0fff3ffa09ffadf802fff",-0.176],["R","ffffea30ffffffe1ffebfff5ffc07ff6ffc07ff6ffebeff5ffffffd1ffffff20ffcaff80ffc3ffe2ffc0affaefa03eff",-0.198],["S","18dfffc29ffffff4effdbbe4fff00000fffd8300afffffb129fffff90005dffb00008ffceebcfffbfffffff5affffc50",-0.375],["S","1aefffe4affffff5ffffaef7fff40000fffff820affffff519dffffc0003dfff5300cffffffffffcfffffff59ffffb30",-0.393],["S","2afffff5affffff8fffffff8fff30000fffffa00affffff428cffffc0000bfff5400bffffffffffcfffffff48ffffa00",-0.388],["S","2affffd3cffffff8fffc88f4fff80000fffff8308fffffd305adfffc0000cfff8855dffffffffffbffffffd35affa800",-0.389],["S","06dfffd58ffffff8dffebbd8fff40000fffe85009fffffd318effffd0003bfff00005fffefbbfffefffffff89efffd80",-0.405],["S","1aefffe4affffff5ffffaef7fff40000fffff820affffff519dffffc0003dfff5300cffffffffffcfffffff59ffffb30",-0.393],["S","2afffff5affffff8fffffff8fff30000fffffa00affffff428cffffc0000bfff5400bffffffffffcfffffff48ffffa00",-0.388],["S","2affffd3cffffff8fffc88f4fff80000fffff8308fffffd305adfffc0000cfff8855dffffffffffbffffffd35affa800",-0.389],["W","f80000aff91fe0cedb2ff0dccc4ff2faad6ff4f89f7ff7f78f9af9f57fe8def35ff7bff23ff69ff02ff48fd01ff16fb0",0.303],["W","ea0330bedb1ff0dcbc2ff1ebbd4ff2f99e5ff5f87f7ff7f56fabdbf34feabef33ff8aff02ff69fd00ff46fc00ef36fa0",0.325],["W","f80430bfe90fc0cdca0fe0ebcc4ff0f99c4ff1f89f8ef8f66f8af8f46ff9cff24ff7cff03ff69fe02ff49fc00ff38fa0",0.315],["W","f80000afc90ff0cfcb2ff0ccac3ff3faae5ff3f98f6ff9f88fbae9f65ff9cff35ff7bff33ff69ff02ff47fe00ff36fc0",0.312],["Z","8ffffff89ffffff99ffffff90005fff4001dff90008ffd1004ffe3002eff8000afff4443efffffffffffffffeffffffe",-0.223],["Z","8ffffff8bffffffbbffffffa0006fff4002eff8000bffc0004fff4002eff8000bfff5554ffffffffffffffffffffffff",-0.248],["Z","affffff0affffff0affffff0000cffa0008fff0000cff8000affa0003fff3000cffc8884fffffffffffffffffffffffb",-0.197],["Z","bffffff8bffffffa9ffffff8000cffd2008fff3002dffa001dffc0006fff3000effdaaa8ffffffffffffffffdffffffc",-0.215],["a","00efffa100fffffa00fffffe00457fff00557fff3effffffcfffffffffe11fffffe58fffefffffff9fffffff1bff79aa",-0.054],["a","01bfea4004fffff504ffffff0298bfff00558fff4effffffcffffffffff88fffffe59fffefffffff8fffffff09ff6688",-0.095],["a","03cffa3005fffff005fffff80388aff80388afff3fffffffafffffffffc05ffffff8ffffafffffff3fffcffb05ff0000",-0.044],["a","03ffff8005fffff805ffffff00008fff08ffffff8ffffffffffffffffff05ffffff8ffffffffffff8fffffff08fa3888",-0.083],["a","03ffff8004fffff804fffffb00558ffe00558fff4fffffffdfffffffffc03fffffd59fffffffffffbfffffff2cfe59a9",-0.054],["a","01bfea4004fffff504fffffd02b8dfff01558fff4effffffcffffffffff89fffffe59fffefffffff8fffffff09fc4688",-0.095],["a","03cffa3005fffff005fffff80388aff80388afff3fffffffafffffffffc05ffffff8ffffafffffff3fffcffb05ff0000",-0.044],["a","03fffa3005fffff405fffffb0388afff00003fff3cffffffcfffffffffc88fffff803fffffffffffcfffffff3cff5afb",-0.087],["b","ff800000ff800000ff800000ff98ca50fffffff5ffd48ff9ff501ffcff400fffff601ffcffc48ffafffffff4bb6afd60",-0.34],["b","cfa00000bfb00000bfb00000bfb8aa50bffffff3bfe59ffabf800effbf800bffbf800dffbfe14ffabffffff5bf9cff60",-0.304],["b","ff800000ff800000ff800000ffbcff50fffffff5ffb08ffbff800fffff000fffff800fffffc58ffafffffff4ff8cff80",-0.323],["b","ff500000ff500000ff500000ff58c830ffffffd3ffd5aff8ff500fffff500fffff500fffffc58ff8ffffffd3ff5cfc30",-0.361],["c","028befba0effffff5fffffffafffa553bffc0000fff90000fffa0000bffc0000afffa8885fffffff0bffffff018cfff8",-0.296],["c","03affffa2fffffffafffffffdfff7353fffa0000fff70000fff70000fffc0000dfffa57a8fffffff2dffffff00affffb",-0.298],["c","0088bf840bffffff8fffffffffff8884fffb0000fff80000fff80000fffb0000ffff88888fffffff0bffffff00ffffff",-0.318],["c","008ffffb3fffffff8fffffffafffa888ffff0000fffb0000fff80000ffff0000afffa8888fffffff3fffffff048ffffb",-0.288],["d","00000efe00000fff00000fff06ceafff5fffffffbffaafffdff10efffff00cffeff10effbffaafff7fffffff08ee89ba",-0.325],["d","00000fff00000fff00000fff08bb8fff8fffffffeffaafffffd01fffffb00fffffc00fffeff88fff8fffffff09ff89aa",-0.35],["d","00000fff00000fff00000fff08dcafff8fffffffdffaafffffa00fffffa00fffffc00ffffffbafff8fffffff0aff5888",-0.343],["d","00000dff00000fff00000fff05ff5fff5fffffffdff78fffffa00dffffa00affffa00dfffff57fff8fffffff0cff8cff",-0.361],["d","00000ffe00000fff00000fff08ddafff7fffffffdffabfffffe01fffffc00fffffd01fffeffaafff7fffffff08ee8ab9",-0.325],["d","00000fff00000fff00000fff19ee9fff8fffffffdfe57fffffb00dffffb00bffffc00effcff9afff8fffffff08bb59a8",-0.327],["d","00000fff00000fff00000fff08dcafff8fffffffdffaafffffa00fffffa00fffffc00ffffffbafff8fffffff0aff5888",-0.343],["d","00000aff00000aff00000aff08ffddff8fffffffaffa8ffffff20cfffff00afffff20cffaffdcfff3fffffff05cf5588",-0.348],["e","04aceb503ffffff48ffffffacff41efeefe88efffffffffffffffffefff65550cff844858ffffff81efffff803cfff91",-0.08],["e","019efa301effffe26ffffff8bff62ffabff6afffefffffffeffffffcbff98000bffb58b35ffffff50bfffff3009ffd60",-0.063],["e","038ffb503ffffff48fffffffaff83ffffffaffffffffffffffffffffcff80034affffff85ffffff80afffff4000fff00",-0.091],["e","03aaca303ffffff38ffffffaaff83ffafff88ffafffffffcfffffff8cff50033afffaff55ffffff50cfffff5008ac850",-0.08],["e","04aceb403ffffff3affffff9dfe31ffbffe88ffefffffffffffffffcfff65540eff84485affffff83ffffff805cffe91",-0.08],["e","019efa301effffe26ffffff8bff62ffabff8afffcfffffffcffffffdbff98000bffc58b56ffffff50bfffff5009ffd60",-0.063],["e","038ac8303fffffc08ffffff8cff33ff8fff8affffffffffffffffffffff88880aff504848ffffff83ffffff405ffffa0",-0.047],["e","05cfff503ffffff4affffffbcff40cffffc88cfffffffffffffffffffff88830cff40084affffff83ffffff805ffffa4",-0.087],["f","0039cffc03fffffe08fff9208efffc50ffffffa0affffe600afff5000afff5000afff5000afff5000afff50009fff500",-0.712],["f","002acffd04fffffd0afffa008efffb50ffffffa0afffff700afff8000afff8000afff8000afff8000afff80008fff300",-0.74],["f","003aaffa03fffffa08fff4008cfffc30ffffff80acfffc3008fff00008fff00008fff00008fff00008fff00004fff000",-0.726],["f","003acffc00fffffc08fffa008fffff80fffffff0afffff8008fff80008fff80008fff80008fff80008fff80008fff800",-0.724],["f","0028cffc00effffa05fffc307efffe83fffffffa9efffeb506fffa0005fffa0005fffa0005fffa0005fffa0005fff800",-0.712],["f","0039bffd02effffd08ffff208dffff84fffffff8afffffc508fff90008fff80008fff80008fff80008fff80005fff500",-0.788],["f","005affff00ffffb805fffa00bffffff8ffffffff4bfffb8008fff80008fff80008fff80008fff80008fff80008fff800",-0.728],["f","003affff03ffffff08fffa008bffff88ffffffffacffffaa08fff80008fff80008fff80008fff80008fff80008fff800",-0.788],["h","efd00000fff00000fff00000fff7bb91fffffffbfffeeffffff14ffffff03ffffff03ffffff03ffffff03fffefe02ffe",-0.378],["h","efb00000ffb00000ffb00000ffd6bb70fffffff9fffeeffdffd15fffffb04fffffb04fffffb04fffffb04fffffb03ffd",-0.35],["h","dfa00000ffd00000fff00000ffc8aa80fffffff8fffccfffffd00ffffff00ffffff00ffffff00ffffff00fffcfa00fff",-0.343],["h","ffd00000fff00000fff00000fff8ffc2fffffff8fffccffafff03ffffff00ffffff00ffdfff00ffafff00fffcfc00ffa",-0.348],["h","efe00000fff00000fff00000fff5bb70fffffff8fffdeffbfff14ffefff03ffffff03ffffff03ffffff03fffdfe02ffc",-0.325],["h","efb00000ffb00000ffb00000ffd6bb70fffffff9fffeeffdffd15fffffb04fffffb04fffffb04fffffb04fffffb03ffd",-0.35],["h","dfa00000ffa00000ffa00000ffc8aa80fffffff8fffccffcffa02fffffa00fffffa00fffffa00fffffa00fffcfa00ffb",-0.343],["h","fff00000fff00000fff00000fff8ffc2fffffffcfffccffffff00ffffff00ffffff00ffffff00ffffff00fffcff00cfc",-0.348],["i","fffffffbffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",-1.126],["i","cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffbffffff8",-1.131],["i","8fffff80fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff00fffff00",-1.145],["i","fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0",-1.19],["i","9fffffd4ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcfffffc5",-1.025],["i","cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffbffffff8",-1.131],["i","ffffff80fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff00fffff00",-1.145],["i","fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0fffffff0",-1.19],["k","efb00000ffc00000ffc00000ffc03bb8ffc0dff5ffe7ffa0fffffe20fffffb00ffffff30ffe8ffb0ffc2eff4efb08ffc",-0.351],["k","ffb00000ffb00000ffb00000ffb03888ffb0cff8ffc7ffc0ffffff30fffffc00ffffff40ffeaffb0ffb0dff8ffb08fff",-0.383],["k","ffc00000fff00000fff00000fff07aaafff0fff4fffaffa0ffffff20fffffb00ffffff30fff8ffc0fff2fff5ffb0cfff",-0.389],["k","ffd00000fff00000fff00000fff07ff8ffd3fff3ffccff80fffffd20fffffa00ffffff30ffd8ffc0ffa2fff8cfa08fff",-0.391],["l","effffc00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffffa8cfffffff19bffffd",-1.08],["l","fffffd00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffffb8bfffffff05aaafaa",-1.145],["l","cfffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00afffffa58fffffff08ffffff",-1.065],["l","cfffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffffa58fffffff08bfffff",-1.012],["l","effffc00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffffa8cfffffff19bffffd",-1.08],["l","9ffffb00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff856fffffff08cfffff",-1.122],["l","fffff500ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00fffffff8cfffffff0888bf88",-1.131],["l","fffffa00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffffa5cfffffff088fffff",-1.194],["m","b9de6df6fffffffcfffffffffd2fe2effb0fd0bffb0fd0bffb0fd0bffb0fd0bffb0fd0bffb0fd0bffb0fd0bfea0ec0ae",0.405],["m","88ad3bd3fffffffbfffffffffe3fe3effc0ec0cffc0cc0cffc0cc0cffc0cc0cffc0cc0cffc0cc0cffc0cc0cfeb0cc0cf",0.416],["m","fbdf6df8fffffffdffbffdfffb0ff0bffb0dd0bffb0bb0bffb0bb0bffb0bb0bffb0bb0bffb0bb0bffb0bb0bffb0bb0bf",0.421],["m","869d2be2fffffff9fffffffdfd6ff4fffb0fc0cffb0fc0cffb0fc0cffb0fc0cffb0fc0cffb0fc0cffb0fc0cffb0fa0cf",0.405],["n","aba8efb1fffffffafffffffcfff89fffffd00fffffc00fffffc00fffffc00fffffc00fffffc00fffffc00fffcfc00efe",-0.051],["n","9a85cc60fffffff7fffffffafff9bfffffe04fffffb04fffffb04fffffb04fffffb04fffffb04fffffb04fffdfb02ffc",-0.063],["n","8885cfa0fffffffbfffffffffffaaffffff05ffffff05ffffff05ffffff05ffffff05ffffff05ffffff05ffffff00fff",-0.091],["n","cffafff5fffffffcfffffffffff53ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00fff8ff00afc",-0.041],["n","aba8efb1fffffffafffffffcfff89fffffd00fffffc00fffffc00fffffc00fffffc00fffffc00fffffc00fffcfc00efe",-0.051],["n","9a85cc60fffffff7fffffffafff9bfffffe04fffffb04fffffb04fffffb04fffffb04fffffb04fffffb04fffdfb02ffc",-0.063],["n","8858cf50fffffff4fffffff8fff8afffffa05fffffa00fffffa00fffffa00fffffa00fffffa00fffffa00fffafa00ff8",-0.044],["n","dffafff5fffffffcfffffffffff53ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00fffaff00cfc",-0.041],["o","05dffc303fffffe18ffffff6cff36ffbffe03fffffc00fffffd02fffeff03ffccff8affb7ffffff51cffffb0029fd810",-0.025],["o","03aefa301efffff36ffffffabff66ffdcff10ffffff00ffffff00fffbff00fffbff98ffc6ffffff90bffffe1009ff920",-0.031],["o","03aff8000fffffc08ffffff4aff38ff8cff05ffbfff05ffffff05fffaff05ff8affacff83fffffc008ffff30005ff000",0.0],["o","03acaa305ffffff3affffff8fff38ffcfff00ffffff00ffffff00ffffff03fffcffacffa8ffffff50cffffc0038cc800",-0.08],["o","04aeea302fffffe17ffffff9bff33ffbcfc00dffefc00cffffc00cffcfc00cffafe54ffc7ffffff61effffe104cffc20",-0.026],["o","019efa301efffff36ffffffabff64ffdbff30fffeff00bffeff00cffbff40fffaff96ffc6ffffff90bffffe1009ff920",-0.031],["o","05cffa303fffffc08ffffff8cff48fffffa00fffffa00fffffa00fffffc03fffaffbcffb5ffffff40affff8000aff500",-0.044],["o","05acaa306ffffff39ffffff8bff38ffadff00fffffa00fffffc00fffbff03ffcbffacffa8ffffff52fffffc0038ca800",-0.039],["p","ccbcfe80fffffff5ffe7affaffa03ffdff903fffffb03ffcffe8cffafffffff4ffebcc50ffc00000ffc00000efb00000",-0.325],["p","aba9dc80fffffff8fff78ffcffc00fffffb00fffffd01ffffff9bffbfffffff6fff9dc80fff00000fff00000cfc00000",-0.341],["p","aaaafd70fffffff5ffc48fffffa00fffffa00fffffa02ffffffacffafffffff4ffcaaa30ffa00000ffa00000cfa00000",-0.343],["p","efddffc0fffffff8ffd38ffdffa00fffffa00fffffa03ffffffacffafffffff3ffc8aa30ffa00000ffa000009f800000",-0.307],["p","ccbcfe80fffffff5ffe7affaffa03ffdff903fffffb03ffcffe8cffafffffff4ffebcc50ffc00000ffc00000efb00000",-0.325],["p","aba9dc80fffffff8fff78ffcffc00fffffb00fffffd01ffffff9bffbfffffff6fff9dc80fff00000fff00000cfc00000",-0.341],["p","aaaafd70fffffff5ffc48fffffa00fffffa00fffffa02ffffffacffafffffff4ffcaaa30ffa00000ffa00000cfa00000",-0.343],["p","efddffc0fffffff8ffd38ffdffa00fffffa00fffffa03ffffffacffafffffff3ffc8aa30ffa00000ffa000009f800000",-0.307],["r","abbb58eeffffffffffffffffffffffeafffff300ffffa000ffffa000ffffa000ffffa000ffffa000ffffa000cfff7000",-0.511],["r","8aaa35acfffffffffffffffffffffffffffff730ffffa000ffff8000ffff8000ffff8000ffff8000ffff8000ffff4000",-0.552],["r","888808bfffffffffffffffffffffffffffffb000ffff8000ffff8000ffff8000ffff8000ffff8000ffff80008fff0000",-0.571],["r","ffff5cfffffffffffffffffffffffb80ffff8000ffff4000ffff0000ffff0000ffff0000ffff0000ffff0000bfff0000",-0.511],["r","effe4bfdfffffffffffffffffffffd83ffffa000ffff5000ffff0000ffff0000ffff0000ffff0000ffff0000dfff0000",-0.502],["r","dfff8affffffffffffffffffffffffc8ffffd300ffffa000ffff5000ffff5000ffff5000ffff5000ffff5000cfff5000",-0.47],["r","ffff4ffffffffffffffffffffffff840ffff4000ffff0000ffff0000ffff0000ffff0000ffff0000ffff00008ff80000",-0.526],["r","bfff44ffffffbffffffffffffffffff8fffff400ffff8000ffff8000ffff8000ffff8000ffff8000ffff8000ffff8000",-0.539],["s","16befeb6affffffaeffffffafff80032efffb7309ffffff507cffffd0003dfff9876cffffffffffcfffffff39aefa920",-0.368],["s","28fffff5cffffff8fffffff8fffa0000fffff830afffffd305afffff0000cfffa855dffffffffffbffffffd3affffa30",-0.343],["s","08bfffb4bffffff8fffffff8ffff0084fffffb40bffffff804bfffff8000fffffffffffffffffff8ffffff80008f0000",-0.363],["s","08fffff88ffffffbcffffff8fff80000ffffb800affffff408ffffff0004ffff8844bffffffffffffffffff4affffb40",-0.345],["s","06acfeb56ffffff8bffffff5bffd0042bfffc8208ffffff507bffffc0003cfffa876dffffffffffaffffffe28acfaa30",-0.331],["s","07dffff57ffffff8affffff8affc0000affff8005fffffd303adfffc0000cfff8a55dffffffffff8ffffffd38ffffa30",-0.298],["s","0088ff844ffffff88ffffff88fff00008ffff8408ffffff808fffffb0004bfff8888bffffffffffbfffffff48fffff00",-0.318],["s","08fffff88ffffff8fffffff8fff80000ffffb800affffff438ffffff0004ffff8804fffffffffffffffffff4affffb40",-0.345],["t","06eff8000afffa00aeffffb8ffffffffafffffca0afffb000afffa000afffa000afffc0006ffffe601effffa0028add7",-0.672],["t","0dfffd000fffff00dffffffcffffffffbfffffb90fffff000fffff000fffff000fffff400afffff803fffff8003aafc5",-0.668],["t","08fff8000bfff800bffffff8ffffffff8cfffca508fff80008fff80008fff80008fffa3008fffff000fffff000088f80",-0.588],["t","0cfff8000ffff800ffffffffffffffffaffffcaa0ffff8000ffff8000ffff8000ffff8000cfffff504ffffff008ffff8",-0.659],["t","05fff90008fffa00bfffffbbffffffffafffffb908fffa0005fffa0005fffa0005fffa0005fffe8203fffff8003cfff8",-0.671],["t","08fffd000cffff00dffffffcffffffffdffffffc0cffff0008ffff0008ffff0008ffff0008fffff503fffff8005cfff8",-0.642],["t","08fff8000bfff800bffffff8ffffffff8cfffca508fff80008fff80008fff80008fffa3008fffff000fffff000088f80",-0.588],["t","0cfff3000ffff800cfffffc5ffffffffaffffca50ffff8000ffff8000ffff8000ffff80008ffffa004fffff0004bffb0",-0.659],["u","cfc00efefff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff01fffdffcdfffcfffffff6fffffff09fe58a9",-0.026],["u","cf900cfcffb00fffffb00fffffb00fffffb00fffffb00fffffb00fffffc03ffffffadfffffffffffafffffff2bfc4888",-0.065],["u","ffb05ffffff05ffffff05ffffff05ffffff05ffffff05ffffff05ffffff08fffffffffffffffffff8fffcfff0afa0000",-0.047],["u","dfd00dfdfff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff33fffffffffffafffffff8fffffff08fc5585",-0.041],["u","efd02ffefff03ffffff03ffffff03ffffff03ffffff03ffffff03ffffff14ffffffcefffdfffffff9fffffff1afd49a9",-0.053],["u","cf900cfcffb00fffffb00fffffb00fffffb00fffffb00fffffb00fffffc03ffffffadfffffffffffafffffff2bfc4888",-0.065],["u","ffb05ffffff05ffffff05ffffff05ffffff05ffffff05ffffff05ffffff08fffffffffffffffffff8fffcfff0afa0000",-0.047],["u","dfd00dfdfff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff33fffffffffffafffffff8fffffff08fc5585",-0.041],["v","efb00efdcff02ffa9ff24ff77ff47ff34ff78ff12ff9bfc00efddf900affff5007ffff2004fffe0001fffb0000cff700",0.127],["v","ffa00efedfe02ffaaff04ff88ff46ff46ff89ff02ff9bfc00efeef800bffff4008ffff1004fffd0001fff900009ff600",0.092],["v","cfc008ffaff30cfc8ff50ffa3ff83ff50ffa5ff30afaaff00affcfc005ffff8003ffff5000ffff0000affc00005ff500",0.087],["v","ffa00fffffc04ffabff06ff59ff38ff36ff59ff04ff8bfa00ffcff800cffff500affff0005fffa0003fff80000fff500",0.123],["w","fc1ff0eeee2ff1fecf4ff4fdbf6ff7fb9faff9f98fcffdf66ffffff54ffceff32ffbdff21ffabfe00ef9bfd00cf89fb0",0.447],["w","fc2fe2fffe4ff3fcdf5ff6fbcf7ff8f9bfaff9f89fcffdf66ffefff46ffcdff34ffadff02ffacfe01ff8bfc00ef8afa0",0.478],["w","fb3ff2ffff6ff4fdcf6ff8fbcf9ff9f89fcffaf89fcffff48ffffff46ffbfff23ff8fff03ff8dfb00ff8bfb00ff48f80",0.464],["w","cd0ee1eecf4ff4fdaf6ff6fb9f8ff8f98faffaf86feffef64ffffff43ffceff00ffccff00ff9cfc00cf9afc00af88f80",0.445],["w","fc1ff0eeee2ff1fecf4ff4fdbf6ff7fb9faff9f98fcffdf66ffffff54ffceff32ffbdff21ffabfe00ef9bfd00cf89fb0",0.447],["w","fc2fe2fffe4ff3fcdf5ff6fbcf7ff8f9bfaff9f89fcffdf66ffefff46ffcdff34ffadff02ffacfe01ff8bfc00ef8afa0",0.478],["w","fb3ff2ffff6ff4fdcf6ff8fbcf9ff9f89fcffaf89fcffff48ffffff46ffbfff23ff8fff03ff8dfb00ff8bfb00ff48f80",0.464],["w","cd0ee1eecf4ff4fdaf6ff6fb9f8ff8f98faffaf86feffef64ffffff43ffceff00ffccff00ff9cfc00cf9afc00af88f80",0.445],["y","ffb00dfecff23ffb8ff56ff73ffa9ff20efeefb009ffff7004ffff2000effd0000dff7003effe1005fff60003fd70000",-0.233],["y","efe00eff8ff22ffa5ff65ff51ffa9ff10bffefb006ffff6001ffff1000bffb0003bff8002ffff2003fff80001eb50000",-0.206],["y","ffd00dffaff33ffa7ff75ff73ffaaff30cfddfc008ffff8002ffff3000cffc0000cff8003ffff3005fff80000fc50000",-0.223],["y","efa00cfdcff24ffd9ff76ff84ffaaff20dffefc00affff8005ffff3000dffc0003cff7004fffe0004fff40002a830000",-0.268],["y","efb00dfebff12ffa6ff56ff52ff8aff10dfdefa008ffff5002ffff1000cffc0000bff8002effe2003fff80002fd70000",-0.209],["y","ffd00dffaff33ffa7ff75ff73ffaaff30cfddfc008ffff8002ffff3000cffc0000cff8003ffff3005fff80000fc50000",-0.223],["y","ef900cfdbfe03ffa8ff37ff53ff7afd00dfcff800affff5003fffe0000effa0002cff5004fffd0004ffd20002a800000",-0.231],["y","efb00dfebff12ffa6ff56ff52ff8aff10dfdefa008ffff5002ffff1000cffc0000bff8002effe2003fff80002fd70000",-0.209]]};
+var SR_NAMES = {"celia":{"r":"SSR","w":50,"h":16,"v":"00000000000000000000000000fffa000000000000000000000003bffffe5000000000000000fffa0000000000000000000000afffffffa000000000000000fffa000000000000000000000affffffffa000000000000000fffa000000000000000000006ffffea89b800039bbfcb81000fffa00388830000abbbbb6109ffff200000004ffffffffb000fffa005fff80000fffffffd2bfffb00000000afffffffff300fffa005fff80000ffffffffabfff900000000ffff505fff700fffa005fff800008aaaefffcffff800000005fffe889fffa00fffa005fff800003444affffbfff900000005ffffffffffa00fffa005fff8003efffffffffbfffb00000005ffffffffff800fffa005fff802dffffffffffaffff30000005ffff755553000fffc005fff805fffd55affff6fffffbbbba00ffff944489000ffff605fff805fffa44bffff0dfffffffff00afffffffff000fffff45fff805fffffffffff02dffffffff004fffffffff0008ffff45fff800dffffffffff0007bffffe700028dfffda500009afc15fff8002afffa3aaa8"},"marlena":{"r":"UR","w":83,"h":16,"v":"0000000000000000000000000000000000000000afff300000000000000000000000000000000000000cfffffa005fffffd300000000000000000000000bfff500000000000000000000000000000000000000fffffff00cffffff400000000000000000000000bfff500000000000000000000000000000000000000fffffff30fffffff400000000000000000000000bfff500000000000000000000000000000000000000fffffff74fffffff40002efffc920002aaa55c80bfff50004affffa3000aaaa39ffd8000006ffffc900fffffffa7fffffff40005fffffff5005fffeffa0bfff5006ffffffff500ffffffffff90000bffffffe3fffffffdafffffff40005ffffffff005ffffffa0bfff502fffffffffc00fffffffffff0000bfffffffaffffffffffffffff40002aaacffff005ffffff80bfff508fffc55cfff00ffffdacffff00006aaafffffffffaffffff9ffff40003688affff005ffff8200bfff50afffb8aefff00ffff600ffff10004888cffffffff0ffffff5ffff401cfffffffff005fffa0000bfff50fffffffffff00ffff500ffff504dfffffffffffff0cffffa5ffff409ffffffffff005fffa0000bfff50efffffffffe00ffff500ffff50bffffffffffffff09ffff85ffff40efff758ffff005fffa0000bfff50afffc55100000ffff500ffff50ffff55cffffffff06ffff45ffff40ffff85cffff005fffa0000bfffd48ffffa79afa00ffff500ffff50ffff78dffffffff01888805ffff40affffffffff005fffa0000affff81effffffffb00ffff500ffff50effffffffffffff00000005ffff404ffffffffff005fffa00004ffff802efffffffa00ffff500ffff308ffffffffffcffd00000000dfff3003affa37aa8002eff80000039aa40018bffca5000dfff300bffe0005bfd828aa8"},"shadow":{"r":"UR","w":82,"h":16,"v":"000000000000effe00000000000000000000000000000ffff400000000000000000000000000000000008affca5000ffff00000000000000000000000000000ffff5000000000000000000000000000000003efffffff000ffff00000000000000000000000000000ffff500000000000000000000000000000000bffffffff000ffff00000000000000000000000000000ffff500000000000000000000000000000000fffffacff000ffff07aaa5000007ffffa8100001acea8ffff50005afffea1001aaaa002aaaa202aaa8ffff00000000ffffffffff60000affffffc1003efffffffff5009fffffffe404ffff509ffff60affffffffd9300000fffffffffff0000afffffff700cffffffffff503fffffffffd00ffff80dffffa0cfffacffffffc2000fffffaeffff40007aaaffffa01ffffb5bffff50afffb23efff50afff90fffffd0ffff76fffffffe300ffff303ffff40004888dfffa04ffff301ffff50efff700bfff906fffc4ffffff4ffff1029ffffffa00ffff000ffff403effffffffa04ffff000ffff50ffff4008fffa02ffff7ffffff9fffc000004cfffa00ffff000ffff41efffffffffa04ffff000ffff50ffff5009fffa00bfffeffffffffff80420009fffa00ffff000ffff45ffff65bfffa04ffff301ffff50dfff800bfff7007ffffff8cffffff20fffffffffa00ffff000ffff45ffff68efffa03ffffb59ffff50afffe57ffff5002ffffff5affffff00fffffffff500ffff000ffff44ffffffffffa00bffffffffff503effffffffb0000efffff36fffffa00ffffffff5000ffff000ffff408fffffffffa002efffffffff5005fffffffc20000afffff03fffff8006afffea30000dffe000ffff3005cfe83aaa50003affc47aa8200038cffa71000006ffffb00effff300"},"arthur":{"r":"UR","w":67,"h":16,"v":"000000000000000000000000000000002ffff20000000000000000000000000000000002effff90000000000000025551004ffff40000000000000000000000000000000009fffffe100000000000008fffa004ffff4000000000000000000000000000000000fffffff70000000000000afffb004ffff4000000000000000000000000000000007fffffffc00003aaa56d86dfffea54ffff48aaa30005aaa1006aaa202aaa74dd000cfffeefff30007ffffffabffffffa4ffffefffff600efff700bfff505ffffeff003ffff5bfffa0008ffffffabffffffa4ffffffffffd00ffff800bfff505fffffff006fffd08fffd0008ffffff84dfffea54ffffeadffff00ffff800bfff505ffffffd00bfffa04ffff5008ffff7100afffb004ffff501ffff40ffff800bfff505ffff83002fffffffffff9008ffff0000afffb004ffff400ffff50ffff800bfff505ffff00008fffffffffffe008fffa0000afffb004ffff400ffff50ffff800bfff505ffff0000fffffffffffff308fffa0000afffb004ffff400ffff50ffff800cfff505ffff0003fffffffffffffa08fffa00007fffea24ffff400ffff50cfffeacffff505ffff0008ffff100009ffff18fffa00004fffff54ffff400ffff50affffffffff505ffff000efffa000004ffff88fffa00000bffff54ffff400ffff502dfffffffff505ffff000efff3000001dfff83fff80000007aaa21dfff100cffd2002affc55aaa202fffc000"},"cynthia":{"r":"UR","w":61,"h":16,"v":"0000131000000000000000000000000000000efe200000000000000000000019efffe20000000000000000000000abb200fff4000000000000000000002effffff60000000000000000000003fff300fff4000000000000000000008fffffff48883003887078837bb7009fffb50fff578830028840008bba820dffe40021fffd00bffd0ffffffff90fffffb0ffffffff506ffb000fffffe4fffb000009fff21fff60ffffffffe0effffa0ffffffffb06ffb000efffffbfff8000004fff66fff10fff806fff03fff400fff80affb06ffb000145effffffb000000dffa9ffb00fff404fff03fff300fff408ffb06ffb02cfffffffeffd1000007ffdeff600fff404fff03fff300fff408ffb06ffb0bffffffffafffc88b401efffff200fff404fff02fff810fff408ffb06ffb0fff82dfff5fffffff6009ffffb000fff404fff00ffff70fff408ffb06ffb0dffffffff09ffffff6003ffff6000fff404fff008fff80fff408ffb06ffb07fffffffe002689951024fffd1000799202998000366208992049960399600589526640000000000fffff50000000000000000000000000000000000000000000000000000000ffff900000000000000000000000000000000000000000000000000000000efc700000000000000000000000000000000000000000000000"},"harper":{"r":"UR","w":59,"h":16,"v":"cff90009ffc000000000000000000000000000000000000000000000000fffb000bfff000000000000000000000000000000000000000000000000fffb000bfff000188874000044414503442388500000378862000444056fffb000bfff0008fffffb103fffcff0bfffffffc0009fffffe404fffdffffffbbbffff0008ffffff704ffffff0bffffffff707fffffffe04fffffffffffffffff0003888fffb04ffffe80bffe55fffb0cffd45fff24ffffeafffffffffff0017abbfffb04fffa000bff900bffd0fffebefff44fff900fffe888efff01efffffffb04fff4000bff800bfff0fffffffff44fff400fffb000bfff07fffbbfffb04fff4000bff900bffd0ffffba88804fff400fffb000bfff08fff57fffb04fff4000bffd35effb0bfff868a904fff400fffb000bfff07ffffffffb04fff4000bffffffff705fffffffb04fff400fffb000bfff01bffffdffb04fff4000bfffffffc1008ffffff804fff4005884000588500048611442007882000bffc6887100001588420017881000000000000000000000000000000000bffb0000000000000000000000000000000000000000000000000000000bffb0000000000000000000000000000000000000000000000000000000affa000000000000000000000000"},"bella":{"r":"SSR","w":50,"h":16,"v":"00000000000000000000000000efff003fffa0000000000000fffffffea30000000000000000ffff004fffa0000000000000ffffffffff4000000000000000ffff004fffa0000000000000ffffffffffa000000000000000ffff004fffa0000000000000fffe88bfffd00005abeeb93000ffff004fffa00003bbbbb930fffb000fffe0008ffffffff300ffff004fffa00005fffffff5fffe007fffa002fffffffffc00ffff004fffa00005fffffffdffffffffff4007fff900cfff00ffff004fffa00002aaacfffffffffffffb100afff988cfff40ffff004fffa000014446ffffffffffffffb00affffffffff50ffff004fffa001cffffffffffffc002efff30affffffffff20ffff004fffa009fffffffffffffb000bfff50afffb55553000ffff004fffa00cfff757ffffffff889ffff408fffc54469600ffff814fffe40fffd446ffffffffffffffe002fffffffffa00cffff51fffff0bffffffffffffffffffff80008ffffffffa007ffff50cffff06ffffffffffffffffffa7000007affffb820007afc3008bfc008dffc76aaa"},"claire":{"r":"SSR","w":59,"h":16,"v":"0000000000005fff90000000000000000000000000000000000000000000008cffffc505fffa00000000000000000000000000000000000000000002dfffffffa05fffa0000000000000000000000000000000000000000000dffffffffa05fffa0000000000000000000000000000000000000000007ffffea8ab605fffa00004bbbbb8300008884006bbb28b60016bbfeb610bfffd20000005fffa0000afffffff3000fffa00bfffeff702dfffffffd2ffff700000005fffa0000afffffffc000fffa00bffffff50cfffffffff7ffff500000005fffa00003aaadffff000fffa00bfffffd31fffe302effaffff500000005fffa000014449ffff000fffa00bfffc1004fffd888efffffff500000005fffa001cfffffffff000fffa00bfff50004fffffffffffffff700000005fffa00affffffffff000fffa00bfff40004ffffffffffdbfffd20000005fffa00ffff657ffff000fffa00bfff40004fffe75555308ffffebbbb805fffc40ffff548ffff000fffa00bfff40001ffff94448a31dffffffffa05ffffa0effffffffff000fffa00bfff400008fffffffff502dfffffffa00dfffc09ffffffffff000fffa00bfff400002dffffffff50028cffffc50028bfa018dffa58aaa000fff8009fff40000008cfffea70"},"redlady":{"r":"UR","w":74,"h":16,"v":"23333200000000000000000002fff2000001332000000000000000000005ffb00000000000ffffffd6000000000000000003fff3000008ffb000000000000000000006ffc00000000000ffffffff400000000000000003fff3000008ffb000000000000000000006ffc00000000000fffdcfffa00069bb9400018b88fff3000008ffb0000003bbb86000038b89ffc07881002887fff608ffb009ffffff503efffffff3000008ffb0000008fffff8004effffffc0effa00bffdfff60affb04fffcdffc0afffbefff3000008ffb0000008ffffff00dfffbeffc08fff10eff8ffffffff908ffe49ffe0dff805fff3000008ffb0000000348fff00fff607ffc03fff54fff3fffffffe208ffffffff0fff402fff3000008ffb000007effffff04fff403ffc00bff98ffc0fffefff5008ffffdccb0fff502fff3000008ffb00002ffffffff04fff404ffc005ffeeff50fff7dffd007fff524750dffa06fff3000008fff88868ffd16fff00fff808ffc000dffffe00fff65fff801fffffff90affffffff3000008fffffff6ffffffff00cfffffffc0009ffff800fff60afff408ffffff802efffffff3000008fffffff1dfffffff005fffffffc0005ffff4008992028995003699641002798256510000049999998017982565000389726640016fffc00000000000000000000000000000000000000000000000000000000000000000000dffff500000000000000000000000000000000000000000000000000000000000000000000ffff9000000000000000000000000000000000000000000000000000000000000000000000cfb600000"},"louis":{"r":"UR","w":56,"h":16,"v":"dfff5000000000000000000000000000000000000000000000000000ffffa000000000000000000000000000000000000000000000000000ffffa000000000000000000000000000000000000000000000000000ffffa000000003adfffc820002aaa70008aaa4005aaa20008cffffd3ffffa00000005ffffffffd2005ffff000ffff800ffff800dfffffff5ffffa0000002ffffffffffc005ffff000ffff800ffffa04ffffffff5ffffa0000008ffffc5cffff305ffff000ffff800ffffa05ffff87ac3ffffa000000cffff204ffff805ffff000ffff800ffffa06ffffc5000ffffa000000ffffb001ffffa05ffff000ffff800ffffa03fffffffa1ffffa000000ffffa000ffffa05ffff000ffff800ffffa005fffffffaffffa000000ffffc001ffffa05ffff000ffff800ffffa00005afffffffffd555540cffff205ffff805ffff305ffff800ffffa015200cffffffffffffff07ffffdaeffff205fffffffffff800ffffa08ffffffffdffffffffff02dfffffffffa002fffffffffff800ffffa08ffffffff8ffffffffff005dfffffffa2000affffffffff800ffffa08fffffffa0effffffffe00027affea50000007cffa35aaa400dfff5017aaaa8300"},"lucius":{"r":"SSR","w":70,"h":16,"v":"dfff800000000000000000000000000000000000000000000000000000000000000000ffffa00000000000000000000000000000000000000000000000000000000000000000ffffa00000000000000000000000000000000000000000000000000000000000000000ffffa00000003555200055552000038affaa200355300055550002555300003aaffca2ffffa0000000afffa000ffff5000afffffff500ffff003ffff0005ffff0007fffffff5ffffa0000000afffa000ffff5003ffffffff500ffff005ffff0005ffff000ffffffff5ffffa0000000afffa000ffff500cffffdaaa200ffff005ffff0005ffff005ffff555a2ffffa0000000afffa000ffff500ffffa0000000ffff005ffff0005ffff005ffff83000ffffa0000000afffa000ffff502ffff50000000ffff005ffff0005ffff000ffffffd70ffffa0000000afffa000ffff505ffff00000000ffff005ffff0005ffff0005fffffff7ffffa0000000afffa000ffff503ffff50000000ffff005ffff0005ffff000027cffffaffffa0000000afffa002ffff500ffffa0000000ffff005ffff3008ffff00000007ffffffffffffff30affff75cffff500dffffcaaa300ffff003ffffd57fffff003daa7cfffaffffffffff50afffffffffff5007ffffffff500ffff000ffffffffffff005ffffffff8ffffffffff502fffffffffff5000afffffff500ffff0008fffffffffff005fffffffd2dfffffffff5005cfffc28dfc300007affffc200ffff00008dffd83affa002aacfca700"},"hastar":{"r":"SSR","w":74,"h":16,"v":"ffff500008fffd0000000000000000000000000000028aa300000000000000000000000000ffff50000affff00000000000000000000000000000afffa00000000000000000000000000ffff50000affff00000000000000000000000000000afffa00000000000000000000000000ffff50000affff000007aaaaa720000007adffa8008dffffa500008aaaaa5000005aaa22a8ffff50000affff00000afffffff50000cfffffff00ffffffff0000fffffffd2000afffcdffffffc5555dffff00000afffffffd0005ffffffff00ffffffff0000ffffffffa000afffffffffffffffffffff000008ffffffff500afffc5578008fffffc80000dffffffff000affffffdffffffffffffff0000000005ffff500afffd5000000afffc00000000008ffff000affffc52ffffffffffffff000038aaadffff5007ffffffc2000afffa000005aaaafffff000afffd000ffffd5557dffff000affffffffff5000affffffd200afffa0002dffffffffff000afffa000ffff50000affff007fffffffffff5000038dffff500afffa000cfffffffffff000afffa000ffff50000affff00afffc202ffff50000000cfff500afffc000ffffa007ffff000afffa000ffff50000affff00afffd55affff5008ca88dfff5008ffff820ffffa55dffff000afffa000ffff50000affff008fffffffffff500affffffff3005fffffa0dfffffffffff000afffa000ffff50000affff002dffffffffff500afffffffa0000dffffa05fffffffffff000afffa000ffff300008fffd0002afffa38aaa3005aadfaa30000028add7005cfff85aaaa0008fff7000"},"bestar":{"r":"SSR","w":71,"h":16,"v":"ffffffffd820000000000000000000000000000028a8300000000000000000000000000ffffffffffd200000000000000000000000000008fffa00000000000000000000000000fffffffffff80000000000000000000000000000afffa00000000000000000000000000ffffcacffffd000007aafda70000007acffa8008dffffa700008aaaaa5000005aaa228affff200cffff0002dfffffffd2000cfffffff00ffffffff0000fffffffd2000afffadffffff200cfffc000dfffffffff8005ffffffff00ffffffff0000ffffffffc000afffffffffffcadffff5005ffff857ffff00afffc5578008fffffc80000dffffffff000affffffdffffffffff7000afffa000cfff30afffd5200000afffc00000000008ffff000affffc52ffffffffffd200afffffffffff505ffffffc3000afffa000005aaaafffff000afffd000ffffcaaffffd00afffffffffff500afffffff200afffa0002dffffffffff000afffa000ffff2007ffff50afffffffffda200038dffff500afffa000afffffffffff000afffa000ffff3007ffff50affff20000000000000cfff700afffc000ffff8007ffff000afffa000ffffcaafffff505ffffc5558c8008ca87dfff5005ffff820ffffa55dffff000afffa000ffffffffffff000dfffffffffa00affffffff3005fffffa0cfffffffffff000afffa000fffffffffff50005fffffffffa00afffffffa0000dffffa05fffffffffff000afffa000fffffffffa30000028dffffa82005aadfaa30000028afd5005cfffa3aaaa0008fff8000"},"annie":{"r":"UR","w":65,"h":16,"v":"00000cfffff60000000000000000000000000000000000000000000000000000000007fffffff000000000000000000000000000000000000000000000000000000000cfffffff500000000000000000000000000000000000000000000000000000002ffffffffa00002aaaa57cffc50004aaa83adfd820007aa800002affffc8000007fffffffff20005fffffffffff5008ffffffffffc000ffff0005ffffffffc0000dffff5ffff70005fffffffffffc008fffffffffff500ffff002ffffffffff8003ffffa3ffffc0005ffffffffffff008fffffffffff700ffff008ffffaadfffc008ffff50cffff2005ffffc00dffff008ffff502ffffa00ffff00cfffa028ffff00effffa8cffff9005ffff800affff008ffff000ffffa00ffff00ffffffffffff07ffffffffffffd005ffffa00affff008ffff000ffffa00ffff00ffffffffffff0cfffffffffffff505ffffa00affff008ffff000ffffa00ffff00fffffffcaaa81ffffffffffffffa05ffffa00affff008ffff000ffffa00ffff00affff20002525ffffdaaaaafffff15ffffa00affff008ffff000ffffa00ffff008fffffdcfff5affff300000cffff45ffffa00affff008ffff000ffffa00ffff002dfffffffff5effff0000007ffff95ffffa00affff008ffff000ffffa00ffff0003dffffffff5ffff50000002dfffa2dfff5007fffd006fffd000bfff500dffd000028cffda830"},"ash":{"r":"SSR","w":39,"h":16,"v":"0000000000000000000000000004fff8000000000003fffffa00000000000000005fff800000000000cfffffe00000000000000005fff800000000001fffffff30000000000000005fff800000000006fffffffb0000018bcfeb7005fff838bb830000afff8ffff20000affffffa005ffffffffff3000ffff1afff70000fffffff8005ffffffffffa005fffc05fffc0000fffd0033005ffffaadffff00bfff600ffff4000ffffc830005fff8003ffff02ffffdacffffa000bffffff8005fff8000ffff08ffffffffffff00018cffffc005fff8000ffff0dffffffffffff4000003cfff005fff8000ffff4ffffcbbbbefff903a866dfff005fff8000ffff9fffa000006fffe05fffffffb005fff8000ffffcfff3000003ffff35fffffff4005fff8000fffffffe0000000dfff50aadfaa30003fff8000fffd"},"stellar":{"r":"SSR","w":67,"h":16,"v":"000000000000000000000000000000000fffe005fff900000000000000000000000028efffe800028aa30000000000000000ffff005fffa000000000000000000000004ffffffff0005fffa0000000000000000ffff005fffa00000000000000000000000affffffff0005fffa0000000000000000ffff005fffa00000000000000000000000effe9888b005efffeb50018bbfdb81000ffff005fffa00006bbbbb820002bbb54bafffb00000008ffffff802dfffffffb000ffff005fffa0000bffffffe0004fffefffffffc7200008ffffff808fffffffff300ffff005fffa0000afffffff7004fffffffcffffffa2003dfffd530ffff504fff800ffff005fffa00004aaaefffa004ffffff85effffffe3005fffa004fffe888fffa00ffff005fffa000024449fffa004fffe500007bfffffa005fffa005ffffffffffa00ffff005fffa003cffffffffa004fffb00000002cfffa005fffa005ffffffffff800ffff005fffa00dfffffffffa004fff8000000005fffc005fffa005ffff755553000ffff005fffa05fffd759fffa004fff8000ab989efffa005fffe610ffff944489000ffff505fffc35fffc449fffa004fff8000fffffffff7002fffff408fffffffff000fffff05ffffb3ffffffffffa004fff8000ffffffffa0000affff400affffffff000affff00efffb0cfffffffffa004fff80008dffffd80000008afd30008dffffa500018afb003acf6008effa4aaa7003fff8000"},"griffith":{"r":"SSR","w":70,"h":16,"v":"00000000000000000000000000000005bdfe2018bff6000000000000004bbb8000000000037aaaa9300000000000000000006fffff40affff7000000015510005fffa0000000008fffffffd0000000000000000000bffffa12ffffe30000000bffe0005fffa00000001bfffffffff0000000000000000000effd0005fffb000000000bfff0005fffa00000006fffffcadfd0002aaa15a403553037fffe704dfffd500555108ffffa805fffa15a9500bffff500000000afffbff80dffd0affffff0fffffff35fff43fffffff05fffdeffffd2efff8000000000affffff60ffff0affffff0fffffff55fff44fffffff05ffffffffff9ffff50cffffd00afffffd30ffff05cffff808dfffda05fff405ffff7305ffffbadfffcffff50ffffff00afffe2000ffff000fffb0007fffa005fff400bfff0005fffc005ffffffff50efffff00afff60000ffff000fffb0005fffa005fff400bfff0005fffa001ffffffff5047ffff00afff40000ffff000fffb0005fffa005fff400bfff0005fffa000ffffefffc000ffff00afff40000ffff000fffb0005fffa005fff400bfff0005fffa000ffff9ffffc89ffff00afff40000ffff000fffb0005fffa005fff400bfff9105fffa000ffff3fffffffffff00afff40000ffff000fffb0005fffa005fff400affffa05fffa000ffff05ffffffffff00afff40000ffff000fffb0005fffa005fff4005ffffa05fffa000ffff0029dffffea5008fff40000dffd000effb0005fff7003fff40007acd705fffa000fffd"},"zoya":{"r":"UR","w":42,"h":16,"v":"6ffffffff7000000000000000000000000000000008ffffffff8000000000000000000000000000000008ffffffff80002688730004440000444000588841024448ffff4006efffffa04fff9008fff400fffffe50001cfff7002ffffffff80effd00cffe100ffffffe000bfff90008fff52dffc08fff32fff9000788dfff008fffb00009fff008fff02fff85fff40058bbdfff06fffe10000bfff008fff00bffd9ffd008ffffffff3ffff3000008fff009fff006ffffff800fffdbdfffcffffbbbba07fff75effc001efffff203fff85cfffffffffffff01efffffff60009ffffc000effffffffffffffffff003dfffff800004ffff60006ffffdfff6888888887000047851000027fffe100002783034300000000000000000000000fffff8000000000000000000000000000000000000ffff90000000000000000000000000000000000000efc6000000000000000"},"joker":{"r":"UR","w":61,"h":16,"v":"0008afffffa830000000000000000000000007adffffca300005aaaa82adc03fffffffffff30000000000000000000000bffffffffff8000afffffcfff0dfffffffffffd3000000000000000000008fffffffffffd000afffffffff5fffffffffffff800000000000000000000fffffffffffff800afffffffff8fffff505dfffff20000000000000000008fffff855affffc00affffffffcaffffa000afffff5000000000000000000ffffff004cfffff00affffff830fffffa0005fffff5000000000000000000fffffffffffffff00afffff7000fffffa0005fffff5000000000000000000fffffffffffffff00afffff0000fffffa0005fffff5000000000000000000fffffffffffffff00afffff0000fffffa0008fffff5000000000000000000fffffffffa8888400afffff0000affffc000cfffff3000000000000000000cfffffa0000055000afffff00008fffffb8bffffff00000000000000000008fffffffbcffff000afffff00002fffffffffffff500000000000000000000dffffffffffff000afffff000008fffffffffffa0000000000000000000008ffffffffffff000afffff0000008fffffffffa200000000000000000000005dfffffffffa000afffff0000000088fffa800000000000000000000000000048fffc88000003ffffb0000"},"grenwald":{"r":"SSR","w":102,"h":16,"v":"000000000000000000000000000000000000000000000000000000000000000000000000000000000004fffa0000000004ffff0005bfffffa2000000000000000000000000000000000000000000000000000000000000000000000005fffa0000000004ffff02cffffffff5000000000000000000000000000000000000000000000000000000000000000000000005fffa0000000004ffff0dfffffffff5000000000000000000000000000000000000000000000000000000000000000000000005fffa0000000004ffff6ffffeb88bb4000abb61aa0004abceba60001abb85abbb800088881006888500588850005bbbbb830005fffa00006abb98ffffbfffe2000000000ffffdff005ffffffffa005ffffffffff700cfffa02ffffd00dfff90008fffffff3005fffa000affffffffffefff90000000000fffffff00dfffffffff305ffffffffffc008fffa05fffff00ffff50008fffffff9005fffa007fffffffffffffff80afffff300ffffffa05fffd20afff605ffffc5cffff003ffff08fffff53ffff30004aaacfffb005fffa00afffd22bffffffff80afffff400ffff8100afffb88bfff805fffb001ffff000efff2bfffff65fffe000024449fffb005fffa00ffff4005ffffffff80afffff400fffd0000affffffffff805fffa000ffff000bfff4ffffffc8fff8002cffffffffb005fffa00ffff0003ffffffff8035cfff400fffa0000affffffffff605fffa000ffff0008fffcfffefffcfff500dfffffffffb005fffa00ffff0003ffffbfffc000bfff400fffa0000afffd555552005fffa000ffff0005fffffff6fffffff003fffd759fffb005fffa00ffff2004ffff8ffffc88efff400fffa00005fffe64458a005fffa000ffff0001ffffffc2ffffffb005fffc449fffb005ffff50bfffb33affff1fffffffffff400fffa00000dfffffffff005fffa000ffff0000cfffffa0ffffff5003ffffffffffb000fffff07fffffffffff05dfffffffff400fffa000003effffffff005fffa000ffff00008fffff50cfffff2000afffffffffb000affff00dffffffffff0028cfffffa8000fffa0000003affffda3003fffa000dffd00003fffff308ffffd000008effc4aaa800009cfc0028fffa3afda"},"kafa":{"r":"SR","w":46,"h":16,"v":"000000000000000000000000000004bfff700000000000cffb0003dfff50000000000000002fffff800000000000fffb000afffc00000000000000005fffd5100000000000fffb003ffff40000000000000000afff30000000000000fffb01cfff9000006bbbba610018efff980003bbbba610fffe0afffc000000affffffe004fffffff0005ffffffd2ffffcfffd2000000afffffff504fffffff0005fffffffaffffffff700000003556dfff8018dfffc80002555cfffcffffffff6000000004449fffa000afff0000003446ffffffffdfffd200002affffffffa000afff00028ffffffffffffc0dfffa0000cfffffffffa000afff000cfffffffffffffb03ffff5002fffd558fffa000afff001fffe555fffffffb00afffe105fffb13afffa000afff004fffa136fffffffb000efff900ffffffffffa000afff001ffffffffffffffb0008ffff208fffffffffa000afff0008ffffffffffcffa0001dfff7008cfd908aa50008fff00007afc826aa7"},"sivir":{"r":"SSR","w":50,"h":16,"v":"007dffffd800000000000000000000000000000000000000002dffffffff00000000000000000000000000000000000000008fffffffff0000000000000000000000000000000000000000dffffaaacf000055520355550000255550055530008aa805a8ffff5000000005fffa08ffff50008ffff20ffff000ffffafffffffc300000005fffa05ffffa000dfffc00ffff000ffffffffdffffffa300005fffa00dfffd003ffff700ffff000fffffffc7ffffffffa0005fffa008ffff208ffff000ffff000fffff83007dfffffff7005fffa003ffff70cfffc000ffff000ffff700000058dffffa005fffa000dfffa2ffff5000ffff000ffff3000000000dfffa005fffa0008ffff8ffff0000ffff000ffff0000000000cfffa005fffa0002ffffffff80000ffff000ffff0000dfdaadffffa005fffa0000cfffffff30000ffff000ffff0000ffffffffff5005fffa00007ffffffd00000ffff000ffff0000fffffffffa0005fffa00002ffffff800000ffff000ffff00007cfffffc700005fffa00000afffff200000ffff000dfff0000"},"kesso":{"r":"SSR","w":65,"h":16,"v":"dfff80003ffffd000000000000000000000000000000000000000000000000000ffffa000dffff5000000000000000000000000000000000000000000000000000ffffa008ffff80000000000000000000000000000000000000000000000000000ffffa03ffffd0000007aafca70000007acffa8000028affda5000027adfca7000ffffa0dffff300002dfffffffd2000cfffffff0005fffffffa0005dfffffffd20ffffdcffff700000dfffffffffa005ffffffff000cfffffffa000dfffffffffd0fffffffffc000005ffff857ffff00afffc5578000ffff75585007ffff85affff8fffffffff500000afffa000cfff30afffd7200000ffffa300000afffc000dfffcfffffffffc00000afffffffffff505ffffffc3000cfffffd8000afffa000affffffffdcffff70000afffffffffff500affffffd2003dffffff800ffffa000affffffffa2fffff2000affffffffffa200038dffff500005afffff00dfffa000affffffffa07ffffc000affff20000000000000cfff80000002ffff00afffa000cffffffffa00dffff5005ffffc5558c7008ca88dfff500daa7affff007ffff757ffff8ffffa005ffffd202dfffffffffa00affffffff300ffffffffc002ffffffffffd0ffffa000cffffa005fffffffffa00afffffffa000ffffffff30005fffffffff50dfff80002dffff2002adffffa82005aadfaa300008acfda82000003adfffd8200"},"durant":{"r":"SR","w":77,"h":16,"v":"efffffffa72000000000000000000000000000000000000000000000000000000000000555300ffffffffffd500000000000000000000000000000000000000000000000000000000000ffff00ffffffffffff20000000000000000000000000000000000000000000000000000000002ffff00ffffcacfffffa0003555000055530003555028500008aaaa83000002555207aaa50002cffff75ffff0002dffff000ffff0003fffd000afff7dfa0000fffffffc0000afffddfffffa00afffffffffff00007ffff200ffff0005ffff000affffffa0000ffffffff8000afffffffffff20afffffffffff00005ffff500ffff0005ffff000affffff80000aaacffffc000affffcacffff505dffffc8ffff00000ffff500ffff0005ffff000affff720000000007ffff000afffc000dfff5003ffff00ffff00000ffff500ffff0005ffff000afff700000037aaadffff000afffa000afff5000ffff00ffff00003ffff500ffff0005ffff000afff500002cffffffffff000afffa000afff5000ffff00ffff00007ffff200ffff0005ffff000afff500008fffffffffff000afffa000afff5000ffff00ffff0003dffff000ffff3005ffff000afff50000dfff7005ffff000afffa000afff5000ffff00ffffcacfffff8000ffffd55dffff000afff50000ffff805cffff000afffa000afff5000ffff72fffffffffffd2000cfffffffffff000afff50000afffffffffff000afffa000afff5000fffffaffffffffffd200007fffffffffff000afff500003fffffffffff000afffa000afff50008ffffaeffffffca700000005affc708aa80008fff3000003adfc808aa80007fff80008fff300003aaa7"},"william":{"r":"SR","w":79,"h":16,"v":"0000000000000000000000000001fffa000fff90000000000000000000000000000000000000000fffb000000000005fffa00000004fffb000fffa0000000000000000000000000000000000000000ffff0005aaaa0008fffa00000004fffb000fffa0000000000000000000000000000000000000000cfff000bffff500afff800000004fffb000fffa0000000000000000000000000000000000000000afff500dffff600cfff401888004fffb000fffa00188800000abbbb830000488836bbb614abba508fff800fffffa00ffff105fff504fffb000fffa005fff00000fffffff7000affffffffffffffff75fffa05fffffc02fffd005fff504fffb000fffa005fff00000ffffffff000affffffffffffffffd4fffd07ffffff05fffa005fff504fffb000fffa005fff000005558ffff500afffd59ffffc58ffff0ffff0aff9fff49fff5005fff504fffb000fffa005fff000000444cfff500afff500ffff000cfff0afff5fff0cff7afff2005fff504fffb000fffa005fff0007dffffffff500afff500ffff000bfff0affffffc08ffffffd0005fff504fffb000fffa005fff005ffffffffff500afff500ffff000bfff05ffffff805ffffffa0005fff504fffb000fffa005fff008fff955cfff500afff500ffff000bfff01ffffff501ffffff60005fff501fffd400fffc205fff009fff615cfff500afff500ffff000bfff00dfffff200cfffff20005fff500fffff00ffffb05fff008ffffffffff500afff500ffff000bfff00affffe000bfffff00005fff5008ffff00bfffb05fff003ffffffffff500afff500ffff000bfff007ffffa0008ffff800003fff30007aaa0018aa803fff0002adfa52aaa3008fff300cffe000affd"},"robin":{"r":"SR","w":59,"h":16,"v":"0000000000000000000000000008fff4000000000000000000000000000fffffffb50000000000000000008fff4000000000000000000000000000fffffffffa000000000000000008fff4000000000000000000000000000ffffffffff800000000000000008fff4000000000000000000000000000fffc449fffc000029bbbb9500008fff56ab950000588400388835abb940fff8000efff0003ffffffff80008fffffffffa000fffa008ffffffffff3fff8000efff000dfffffffff2008ffffffffff500fffa008ffffffffffafffa005ffff003fffc00afff7008fff900afff800fffa008fffe75afffaffffffffff9006fff6001fffa008fff2001fffa00fffa008fff8001fffcfffffffffc000afff5000fffa008fff0000ffff00fffa008fff8000ffffffffffffc0000afff5000fffa008fff0000ffff00fffa008fff8000fffffffa3fffd20007fff5002fffa008fff3002fffa00fffa008fff8000fffffff806fffc1004fffc31afff8008fff8019fff900fffa008fff8000fffffff800cfffa000cffffffffe0008ffffffffff300fffa008fff8000fffffff8002ffff5002efffffff80008fffffffffa000fffa008fff8000fffffff6000afff900018adfaa300005aaa1adfc70000dff8005fff6000eff8"}};
+/* Screenshot reader: reads Last Asylum hero screens (Stats, Stars and Skill tabs) on the device.
+   Needs SRC (core), SRL (layout), SR_TPL and SR_NAMES (templates). Nothing leaves the device. */
+var SR = (function(){
+  'use strict';
+  var C = SRC, Lay = SRL, N = C.GW * C.GH;
+  function deq(t){ var f = new Float32Array(N + 1); for (var i = 0; i < N; i++) f[i] = parseInt(t[1].charAt(i), 16) / 15; f[N] = t[2]; return {c: t[0], f: f}; }
+  var SETS = {}; Object.keys(SR_TPL).forEach(function(k){ SETS[k] = SR_TPL[k].map(deq); });
+  SETS.panelx = SETS.panel.concat(SETS.label, SETS.bold.filter(function(t){ return /[0-9]/.test(t.c); }));
+  var NAMES = {}; Object.keys(SR_NAMES).forEach(function(k){ var n = SR_NAMES[k], v = new Float32Array(n.v.length); for (var i = 0; i < n.v.length; i++) v[i] = parseInt(n.v.charAt(i), 16) / 15; NAMES[k] = {r: n.r, w: n.w, h: n.h, v: v}; });
+
+  function classify(f, set){
+    var best = null, bd = 1e9, d2 = 1e9;
+    for (var i = 0; i < set.length; i++){
+      var d = C.dist(f, set[i].f);
+      if (d < bd){ if (best !== null && set[i].c !== best) d2 = bd; else if (best === null) d2 = 1e9; bd = d; best = set[i].c; }
+      else if (set[i].c !== best && d < d2) d2 = d;
+    }
+    return {c: best, d: bd, d2: d2};
+  }
+  function glyphsOf(cs, line, set){
+    return line.glyphs.map(function(c){ var r = classify(C.feat(cs, c), set); r.comp = c; return r; });
+  }
+  function abs(mk, c){ return [c.x0 + mk.x0, c.y0 + mk.y0, c.x1 + mk.x0, c.y1 + mk.y0]; }
+  function isD(ch){ return ch >= '0' && ch <= '9'; }
+
+  // ---------- might: big gold digits with commas, under the hero ----------
+  function parseMight(r, line){
+    var g = glyphsOf(r.cs, line, SETS.bold);
+    while (g.length && !isD(g[0].c)) g.shift();
+    while (g.length && !isD(g[g.length - 1].c)) g.pop();
+    if (g.length < 4 || g.length > 9) return null;
+    for (var i = 0; i < g.length; i++) if (!isD(g[i].c)) return null;
+    var digits = g.map(function(x){ return x.c; }).join(''), worst = Math.max.apply(null, g.map(function(x){ return x.d; }));
+    // commas: small marks low on the line, between digits
+    var pos = [];
+    line.marks.forEach(function(m){
+      var cx = (m.x0 + m.x1) / 2; if (m.y1 < line.cy) return;
+      var k = 0; for (var j = 0; j < g.length; j++) if ((g[j].comp.x0 + g[j].comp.x1) / 2 < cx) k++;
+      if (k > 0 && k < g.length && pos.indexOf(k) < 0) pos.push(k);
+    });
+    pos.sort(function(a, b){ return a - b; });
+    var want = []; for (var p = digits.length - 3; p > 0; p -= 3) want.unshift(p);
+    var commaOK = pos.length === want.length && pos.every(function(v, i){ return v === want[i]; });
+    return {value: +digits, digits: digits, worst: worst, commaOK: commaOK, h: line.h, box: [line.x0 + r.mk.x0, line.y0 + r.mk.y0, line.x1 + r.mk.x0, line.y1 + r.mk.y0]};
+  }
+  function findMight(img, tab){
+    var W = img.w, H = img.h;
+    var r = Lay.textLines(img, 0, H * 0.3, W, tab.y0 - W * 0.02, 'warm', {minH: W * 0.02, maxH: W * 0.075, gap: 1.0, maxAsp: 1.6, minArea: 12});
+    var best = null;
+    r.lines.forEach(function(L){
+      if (L.glyphs.length < 4) return;
+      var m = parseMight(r, L); if (!m) return;
+      var score = m.h * (m.commaOK ? 1.2 : 1) - m.worst * 200;
+      if (!best || score > best.score){ m.score = score; best = m; }
+    });
+    return best;
+  }
+
+  // "Lv" then digits, skipping stray bits the background adds
+  function parseLv(g, marks){
+    var i = 0; while (i < g.length && g[i].c !== 'L') i++;
+    if (i >= g.length) return null;
+    var j = i + 1; while (j < g.length && j <= i + 2 && g[j].c !== 'v') j++;
+    if (j >= g.length || g[j].c !== 'v') return null;
+    var k = j + 1, s = '', worst = Math.max(g[i].d, g[j].d), skipped = 0;
+    // the dot after "Lv" marks where the number starts; anything before it is the icon's art showing through
+    if (marks && marks.length){
+      var v = g[j].comp, dot = null;
+      marks.forEach(function(m){ var cx = (m.x0 + m.x1) / 2; if (cx > v.x1 - 3 && cx < v.x1 + v.h * 1.2 && m.y1 >= v.y1 - v.h * 0.4 && (!dot || m.x0 < dot.x0)) dot = m; });
+      if (dot) while (k < g.length && g[k].comp.x0 < dot.x1 - 1) k++;
+    }
+    // digits share the top and bottom of the "L"; the icon's art showing through doesn't
+    var Lc = g[i].comp, tol = Lc.h * 0.16;
+    function aligned(c){ return Math.abs(c.y0 - Lc.y0) <= tol && Math.abs(c.y1 - Lc.y1) <= tol; }
+    // bits of the icon's art can sit between the digits: skip anything that doesn't share the "L"'s top and bottom,
+    // and stop at the first real letter or a wide gap
+    var lastX = g[j].comp.x1;
+    while (k < g.length){
+      var ck = g[k].comp;
+      if (ck.x0 - lastX > Lc.h * 1.3) break;
+      if (!aligned(ck)){ if (skipped < 3){ skipped++; k++; continue; } break; }
+      if (!isD(g[k].c)) break;
+      s += g[k].c; worst = Math.max(worst, g[k].d); lastX = ck.x1;
+      k++;
+    }
+    if (!s || s.length > 3) return null;
+    var lastC = null; for (var q = k - 1; q > j; q--) if (isD(g[q].c) && aligned(g[q].comp)){ lastC = g[q].comp; break; }
+    return {value: +s, worst: worst, first: g[i].comp, last: lastC || g[k - 1].comp};
+  }
+
+  // ---------- level on the Stats tab: "Lv.115" in orange under the might ----------
+  function findLevel(img, might){
+    var W = img.w, r = Lay.textLines(img, W * 0.15, might.box[3], W * 0.85, might.box[3] + W * 0.3, 'warm', {minH: W * 0.02, maxH: W * 0.075, gap: 1.0, maxAsp: 1.6, minArea: 12});
+    var best = null;
+    r.lines.forEach(function(L){
+      var p = parseLv(glyphsOf(r.cs, L, SETS.bold), L.marks); if (!p) return;
+      if (!best || p.worst < best.worst) best = {value: p.value, worst: p.worst, box: [L.x0 + r.mk.x0, L.y0 + r.mk.y0, L.x1 + r.mk.x0, L.y1 + r.mk.y0]};
+    });
+    return best;
+  }
+
+  // white "Lv.N" labels on the icons at the sides (gear on Stats, skills on Skill)
+  function sideLabels(img, x0, x1, y0, y1){
+    var W = img.w, r = Lay.textLines(img, x0, y0, x1, y1, 'white', {minH: W * 0.007, maxH: W * 0.04, gap: 1.0, maxAsp: 1.6, minArea: 6});
+    var out = [];
+    r.lines.forEach(function(L){
+      var p = parseLv(glyphsOf(r.cs, L, SETS.label), L.marks); if (!p) return;
+      var hs = L.glyphs.filter(function(c){ return c !== p.first; }).map(function(c){ return c.h; });
+      out.push({value: p.value, worst: p.worst, box: [p.first.x0 + r.mk.x0, L.y0 + r.mk.y0, p.last.x1 + r.mk.x0, L.y1 + r.mk.y0], h: p.first.h, cy: L.cy + r.mk.y0});
+    });
+    out.sort(function(a, b){ return a.box[1] - b.box[1]; });
+    return out;
+  }
+
+  // ---------- gear on the Stats tab ----------
+  function rarityAt(img, x0, y0, x1, y1){
+    var d = img.d, W = img.w, n = 0, cnt = {UR: 0, SSR: 0, SR: 0, R: 0};
+    x0 = Math.max(0, Math.round(x0)); x1 = Math.min(W, Math.round(x1)); y0 = Math.max(0, Math.round(y0)); y1 = Math.min(img.h, Math.round(y1));
+    for (var y = y0; y < y1; y += 2) for (var x = x0; x < x1; x += 2){
+      var p = (y * W + x) * 4, r = d[p], g = d[p + 1], b = d[p + 2]; n++;
+      if (r >= 175 && g >= 70 && g <= 185 && b <= 95 && r - b >= 110) cnt.UR++;
+      else if (r >= 110 && r <= 235 && g <= 120 && b >= 150 && b - g >= 70) cnt.SSR++;
+      else if (r <= 110 && g >= 90 && g <= 200 && b >= 170 && b - r >= 90) cnt.SR++;
+      else if (g >= 140 && r <= 150 && b <= 130 && g - r >= 40 && g - b >= 40) cnt.R++;
+    }
+    var best = 'UR'; ['SSR', 'SR', 'R'].forEach(function(k){ if (cnt[k] > cnt[best]) best = k; });
+    return {rarity: best, frac: n ? cnt[best] / n : 0, cnt: cnt, n: n};
+  }
+  function gearStars(img, box){
+    var size = box[2] - box[0], d = img.d, W = img.w, out = 0, lit = [];
+    var y0 = Math.round(box[1] + size * 0.76), y1 = Math.round(box[1] + size * 0.97);
+    for (var k = 0; k < 5; k++){
+      var xa = Math.round(box[0] + size * (0.06 + 0.175 * k)), xb = Math.round(box[0] + size * (0.06 + 0.175 * (k + 1))), g = 0, dk = 0, n = 0;
+      for (var y = y0; y < y1; y++) for (var x = xa; x < xb; x++){
+        var p = (y * W + x) * 4, r = d[p], gg = d[p + 1], b = d[p + 2]; n++;
+        if (r >= 220 && gg >= 165 && b <= 130) g++;
+        else if (r <= 120 && r >= 40 && gg <= 100 && b <= 80 && r - b >= 10) dk++;
+      }
+      lit.push({gold: g / n, dark: dk / n});
+    }
+    // lit stars run from the left; a star counts when it's mostly gold
+    for (var k2 = 0; k2 < 5; k2++){ if (lit[k2].gold >= 0.06) out = k2 + 1; else break; }   // lit cells measure 0.15+, unlit ones under 0.01
+    var row = lit.some(function(s){ return s.dark >= 0.08; }) || out > 0;
+    return {stars: out, row: row, cells: lit};
+  }
+  function readGear(img, might, name){
+    var W = img.w, H = img.h;
+    // start below the name and below any banner text under it
+    var yA = Math.max(name ? name.box[3] + W * 0.02 : 0, H * 0.12), yB = might.box[1] - W * 0.02;
+    var L = sideLabels(img, 0, W * 0.3, yA, yB), R = sideLabels(img, W * 0.7, W, yA, yB);
+    var all = L.concat(R), hRef = all.length ? all.map(function(l){ return l.h; }).sort(function(a, b){ return a - b; })[all.length >> 1] : W * 0.0144;
+    var size = hRef * 10, dy = size * 1.99;
+    var tops = all.map(function(l){ return l.box[1]; }).sort(function(a, b){ return a - b; });
+    var topY = tops.length ? tops[0] : null;
+    if (topY !== null){ var lowest = tops[tops.length - 1]; if (lowest - topY < dy * 0.5 && lowest > might.box[1] - W * 0.6) topY = lowest - dy; }
+    if (topY === null) topY = might.box[1] - W * 0.804;
+    function place(labels, cxDefault){
+      var slots = [null, null];
+      labels.forEach(function(l){ var k = Math.abs(l.box[1] - topY) <= dy * 0.4 ? 0 : (Math.abs(l.box[1] - (topY + dy)) <= dy * 0.4 ? 1 : -1); if (k >= 0 && !slots[k]) slots[k] = l; });
+      var cx = labels.length ? (labels[0].box[0] + labels[0].box[2]) / 2 : cxDefault;
+      return slots.map(function(l, k){
+        var lcx = l ? (l.box[0] + l.box[2]) / 2 : cx, ly = l ? l.box[1] : topY + k * dy;
+        var box = [lcx - size / 2, ly - hRef * 0.85, lcx + size / 2, ly - hRef * 0.85 + size];
+        return {label: l, box: box};
+      });
+    }
+    var left = place(L, W * 0.119), right = place(R, W - W * 0.119);
+    var slots = [['weapon', left[0]], ['gloves', left[1]], ['armour', right[0]], ['boots', right[1]]];
+    return slots.map(function(s){
+      var o = {slot: s[0], box: s[1].box.map(Math.round)}, b = s[1].box, size2 = b[2] - b[0];
+      var rr = rarityAt(img, b[0] + size2 * 0.1, b[1] + size2 * 0.22, b[2] - size2 * 0.1, b[1] + size2 * 0.74);
+      o.rarityFrac = Math.round(rr.frac * 100) / 100;
+      if (s[1].label && rr.frac >= 0.08){
+        o.state = 'piece'; o.level = s[1].label.value; o.worst = s[1].label.worst; o.rarity = rr.rarity;
+      } else if (s[1].label || rr.frac >= 0.12){ o.state = 'unknown'; o.rarity = rr.frac >= 0.12 ? rr.rarity : null; }   // a label without a gear frame round it isn't gear
+      else o.state = 'empty';
+      // Only orange gear has stars, and each star needs 10 more levels first (Lv 10 for the 1st, 60 for the 5th: lastasylum.gg gear tables),
+      // so below Lv 10 there is no star row and the gold at the bottom of the icon is the gear itself.
+      if (o.state === 'piece' && o.rarity === 'UR' && o.level >= 10){
+        var st = gearStars(img, b), cap = o.level >= 60 ? 5 : Math.min(4, Math.floor(o.level / 10));
+        o.stars = st.stars; o.starRow = st.row;
+        if (o.stars > cap){ o.stars = cap; o.starsCheck = true; }
+      } else if (o.state === 'piece') o.stars = 0;
+      return o;
+    });
+  }
+
+  // ---------- stars on the Stars tab ----------
+  // Full stars are big red (6-10) or gold (1-5) stars. The part-filled star after them is five pieces, lit from the top
+  // (top, upper-left, lower-left, lower-right); its unlit pieces are near-black. Steps = how much of that star is lit,
+  // measured by area, so pieces that blur together on a small or squashed screenshot still count right.
+  function readStars(img, might){
+    var W = img.w, y0 = might.box[3] + W * 0.02, y1 = might.box[3] + W * 0.32, minA = Math.max(4, Math.round(W * W * 0.00002));
+    function compsOf(fn, xa, ya, xb, yb){
+      var mk = C.mask(img, xa, ya, xb, yb, fn), cs = C.comps(mk, minA);
+      return cs.list.map(function(c){ return {x0: c.x0 + mk.x0, y0: c.y0 + mk.y0, x1: c.x1 + mk.x0, y1: c.y1 + mk.y0, w: c.w, h: c.h, n: c.n}; });
+    }
+    function RED(r, g, b){ return r >= 190 && g >= 50 && g <= 170 && b <= 120 && r - g >= 70; }
+    function GOLD(r, g, b){ return r >= 215 && g >= 160 && b <= 110 && r - b >= 120 && g - b >= 70; }
+    function DARK(r, g, b){ return r <= 40 && g <= 40 && b <= 46; }
+    var res = null;
+    [['red', RED], ['gold', GOLD]].some(function(m){
+      var cs = compsOf(m[1], W * 0.15, y0, W * 0.85, y1); if (!cs.length) return false;
+      var big = cs.filter(function(c){ return c.w >= W * 0.04 && c.w <= W * 0.075 && c.h >= W * 0.04 && c.h <= W * 0.075 && c.w / c.h > 0.8 && c.w / c.h < 1.25; });
+      var size = big.length ? big.map(function(c){ return c.w; }).sort(function(a, b){ return a - b; })[big.length >> 1] : W * 0.057;
+      // full stars sit in one row: drop look-alikes off that row
+      if (big.length > 1){ var ry = big.map(function(c){ return c.y0; }).sort(function(a, b){ return a - b; })[big.length >> 1]; big = big.filter(function(c){ return Math.abs(c.y0 - ry) <= size * 0.25; }); }
+      if (big.length){   // a full star whose edge blurred into two pieces still spans a star's width and height
+        var bw = size;
+        cs.forEach(function(c){ if (big.indexOf(c) < 0 && c.w >= bw * 0.85 && c.w <= bw * 1.2 && c.h >= bw * 0.85 && c.h <= bw * 1.2 && c.n >= bw * bw * 0.3) big.push(c); });
+      }
+      var rowY = big.length ? Math.min.apply(null, big.map(function(c){ return c.y0; })) : null;
+      var rest = cs.filter(function(c){ return big.indexOf(c) < 0 && c.n >= size * size * 0.015 && Math.max(c.w, c.h) <= size * 1.05; });
+      if (rowY !== null){
+        var maxX = Math.max.apply(null, big.map(function(c){ return c.x1; }));
+        rest = rest.filter(function(c){ return c.y0 >= rowY - size * 0.1 && c.y1 <= rowY + size * 1.15 && c.x0 >= maxX - size * 0.05 && c.x1 <= maxX + size * 1.35; });
+      } else if (rest.length){   // no full star: keep the highest cluster (the text under the stars is lower)
+        var top = Math.min.apply(null, rest.map(function(c){ return c.y0; }));
+        rest = rest.filter(function(c){ return c.y0 <= top + size * 0.75; });
+        var lx = Math.min.apply(null, rest.map(function(c){ return c.x0; }));
+        rest = rest.filter(function(c){ return c.x1 <= lx + size * 1.2; });
+      }
+      if (!big.length && !rest.length) return false;
+      var steps = 0, how = 'none';
+      if (rest.length){
+        var lit = 0, U = {x0: 1e9, y0: 1e9, x1: -1, y1: -1};
+        rest.forEach(function(c){ lit += c.n; U.x0 = Math.min(U.x0, c.x0); U.y0 = Math.min(U.y0, c.y0); U.x1 = Math.max(U.x1, c.x1); U.y1 = Math.max(U.y1, c.y1); });
+        var est = big.length ? size : Math.max(U.x1 - U.x0, U.y1 - U.y0, size * 0.5) * 1.25;
+        var pad = est * 0.15, dark = 0;
+        // unlit pieces touch the lit ones (only thin lines between pieces)
+        var t = Math.max(2, est * 0.06);
+        compsOf(DARK, U.x0 - est * 0.7, U.y0 - est * 0.25, U.x1 + est * 0.7, U.y1 + est * 0.75).forEach(function(d){
+          if (d.w > est * 1.1 || d.h > est * 1.1) return;                       // a shadow bigger than a star isn't part of it
+          if (big.length && d.x0 < maxX - size * 0.05) return;
+          var touch = rest.some(function(c){ return d.x0 <= c.x1 + t && d.x1 >= c.x0 - t && d.y0 <= c.y1 + t && d.y1 >= c.y0 - t; });
+          if (touch) dark += d.n;
+        });
+        var extraFull = false;
+        if (dark >= lit * 0.08){ steps = Math.round(5 * lit / (lit + dark)); how = 'area'; }
+        else if (big.length && U.x1 - U.x0 >= size * 0.8 && U.y1 - U.y0 >= size * 0.8){ extraFull = true; how = 'whole'; }   // a full star that blurred into pieces
+        else { steps = rest.length; how = 'pieces'; }
+        if (extraFull){ big.push(U); steps = 0; }
+        else steps = Math.max(1, Math.min(4, steps));
+        res = {lit: lit, dark: dark};
+      }
+      var whole = m[0] === 'red' ? 5 + big.length : big.length;
+      res = {mode: m[0], whole: whole, steps: steps, value: whole + steps / 5, full: big.length, how: how, lit: res && res.lit, dark: res && res.dark};
+      return true;
+    });
+    return res;
+  }
+
+  // ---------- skills on the Skill tab ----------
+  function readSkills(img, might, name, rarity){
+    var W = img.w, H = img.h, yA = Math.max(name ? name.box[3] + W * 0.02 : 0, H * 0.12), yB = might.box[1] - W * 0.02;
+    var L = sideLabels(img, 0, W * 0.3, yA, yB), R = sideLabels(img, W * 0.7, W, yA, yB);
+    var all = L.concat(R); if (!all.length) return null;
+    var top = Math.min.apply(null, all.map(function(l){ return l.box[1]; }));
+    var dyL = L.length >= 2 ? L[1].box[1] - L[0].box[1] : (R.length >= 2 ? R[1].box[1] - R[0].box[1] : null);
+    var dy = dyL && dyL > W * 0.08 ? dyL : W * 0.173;
+    function row(l){ return Math.round((l.box[1] - top) / dy); }
+    // SR heroes have two icons on the right (Ultimate, then XX Tenacity); UR and SSR have three (Ultimate, Passive, Tenacity)
+    var rRows = R.map(row), sr = rRows.indexOf(2) >= 0 ? false : (rarity === 'SR');
+    var out = {};
+    L.forEach(function(l){ var k = row(l); if (k === 0) out.auto = l.value; else if (k === 1) out.act = l.value; });
+    R.forEach(function(l){ var k = row(l); if (k === 0) out.ult = l.value; else if (k === 1){ if (sr) out.ten = l.value; else out.pas = l.value; } else if (k === 2 && !sr) out.ten = l.value; });
+    out.worst = Math.max.apply(null, all.map(function(l){ return l.worst; }));
+    out.n = all.length;
+    return out;
+  }
+  // the open skill's cap: "Name:Lv.12/20" in the panel (green level, white cap)
+  function readCap(img, might){
+    var W = img.w, y0 = might.box[3], y1 = might.box[3] + W * 0.25;
+    var g = Lay.textLines(img, W * 0.03, y0, W * 0.97, y1, 'green', {minH: W * 0.012, maxH: W * 0.04, gap: 1.0, maxAsp: 1.8, minArea: 6});
+    var gl = g.lines.filter(function(L){ return L.glyphs.length >= 1; });
+    if (!gl.length) return null;
+    // the first row of the panel holds the level; green numbers further down are the skill's damage
+    var topY = Math.min.apply(null, gl.map(function(L){ return L.y0; }));
+    gl = gl.filter(function(L){ return L.y0 <= topY + L.h * 0.6; });
+    var gEnd = Math.max.apply(null, gl.map(function(L){ return L.x1 + g.mk.x0; })), gY = gl[0].cy + g.mk.y0, gh = gl[0].h;
+    var w = Lay.textLines(img, gEnd - W * 0.005, gY - gh, Math.min(W, gEnd + W * 0.2), gY + gh, 'white', {minH: W * 0.012, maxH: W * 0.045, gap: 1.0, maxAsp: 1.8, minArea: 6});
+    var best = null;
+    w.lines.forEach(function(L){
+      if (L.x0 + w.mk.x0 - gEnd > W * 0.05) return;
+      var res = glyphsOf(w.cs, L, SETS.panelx); if (!res.length || res[0].c !== '/') return;
+      var s = ''; for (var i = 1; i < res.length && isD(res[i].c); i++) s += res[i].c;
+      if (s && (!best)) best = {value: +s, worst: Math.max.apply(null, res.slice(0, s.length + 1).map(function(x){ return x.d; }))};
+    });
+    return best;
+  }
+
+  // ---------- hero name ----------
+  function matchName(nm, hint){
+    var res = [];
+    Object.keys(NAMES).forEach(function(k){
+      var t = NAMES[k]; if (t.r !== nm.rarity) return;
+      if (Math.abs(nm.word.w / t.w - 1) > 0.15) return;
+      res.push({key: k, s: C.wordSim(nm.word, t)});
+    });
+    res.sort(function(a, b){ return b.s - a.s; });
+    if (!res.length) return {key: null, rarity: nm.rarity};
+    var top = res[0], second = res[1] ? res[1].s : 0;
+    if (top.s >= 0.9 && top.s - second >= 0.04) return {key: top.key, score: top.s, rarity: nm.rarity};
+    return {key: null, rarity: nm.rarity, guess: top.key, score: top.s};
+  }
+
+  // ---------- hero name, letter by letter ----------
+  // Each letter is matched to the game font's letters, then the text is matched to the app's hero names allowing a
+  // couple of misses, so heroes whose names weren't in the sample screenshots still read.
+  function lev(a, b){
+    var m = a.length, n = b.length, D = [], j;
+    for (j = 0; j <= n; j++) D[j] = j;
+    for (var i = 1; i <= m; i++){
+      var prev = D[0]; D[0] = i;
+      for (j = 1; j <= n; j++){
+        var cur2 = D[j], c = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : (a.charAt(i - 1).toLowerCase() === b.charAt(j - 1).toLowerCase() ? 0.5 : 1);
+        D[j] = Math.min(D[j] + 1, D[j - 1] + 1, prev + c); prev = cur2;
+      }
+    }
+    return D[n];
+  }
+  function matchLetters(nm, names){
+    var g = nm.line.glyphs.map(function(c){ return classify(C.feat(nm.cs, c), SETS.name); });
+    var text = g.map(function(x){ return x.c; }).join(''), L = Math.max(1, text.length), best = {};
+    if (!names || !names.length) return {key: null, text: text};
+    names.forEach(function(n){
+      if (n.rarity !== nm.rarity) return;
+      var full = String(n.name).replace(/\s+/g, ''), first = String(n.name).split(' ')[0];
+      var d = Math.min(lev(text, full), first !== n.name ? lev(text, first) : 99);
+      if (best[n.key] == null || d < best[n.key]) best[n.key] = d;
+    });
+    var list = Object.keys(best).map(function(k){ return {key: k, d: best[k]}; }).sort(function(a, b){ return a.d - b.d; });
+    if (!list.length) return {key: null, text: text};
+    var top = list[0], second = list[1] ? list[1].d : 99;
+    if (top.d <= Math.max(1, 0.3 * L) && second - top.d >= 1) return {key: top.key, text: text, d: top.d, how: 'letters'};
+    return {key: null, text: text, guess: top.key, d: top.d, margin: second - top.d, L: L};
+  }
+  function cropImg(img, x0, y0, w, h){
+    var d = new Uint8ClampedArray(w * h * 4), W = img.w;
+    for (var y = 0; y < h; y++) d.set(img.d.subarray(((y + y0) * W + x0) * 4, ((y + y0) * W + x0 + w) * 4), y * w * 4);
+    return {w: w, h: h, d: d};
+  }
+  // A screen wider than a phone's (16:9 phones, tablets) may show the game's layout in the middle with space at the
+  // sides: if the whole picture doesn't read, try the middle at phone shapes.
+  // Small pictures (old phones, or a screenshot that was shrunk) are enlarged first: the gear labels are only a few
+  // pixels tall there, and smoothing them up keeps 0 from reading as 9.
+  function grow(img, minW){
+    if (img.w >= minW || typeof document === 'undefined') return img;
+    var k = minW / img.w, w = Math.round(img.w * k), h = Math.round(img.h * k);
+    var a = document.createElement('canvas'); a.width = img.w; a.height = img.h;
+    a.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.d.buffer, img.d.byteOffset, img.d.length), img.w, img.h), 0, 0);
+    var b = document.createElement('canvas'); b.width = w; b.height = h; var x = b.getContext('2d', {willReadFrequently: true});
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, w, h);
+    return {w: w, h: h, d: x.getImageData(0, 0, w, h).data, scaled: k};
+  }
+  function read(img, opts){
+    var r = read1(grow(img, 1000), opts);
+    if (r.kind === 'hero' || img.w / img.h <= 0.5) return r;
+    [0.4615, 0.5, 0.5625].some(function(asp){
+      if (img.w / img.h <= asp + 0.02) return false;
+      var cw = Math.round(img.h * asp), cx = Math.round((img.w - cw) / 2), r2 = read1(grow(cropImg(img, cx, 0, cw, img.h), 1000), opts);
+      if (r2.kind === 'hero'){ r2.crop = {x: cx, w: cw, asp: asp}; r = r2; return true; }
+      return false;
+    });
+    return r;
+  }
+  function read1(img, opts){
+    var W = img.w, H = img.h, out = {w: W, h: H, issues: []};
+    if (W > H){ out.kind = 'other'; out.why = 'landscape'; return out; }
+    if (W < 360){ out.kind = 'other'; out.why = 'small'; return out; }
+    var tab = Lay.findTab(img);
+    if (!tab){ out.kind = 'other'; out.why = 'notab'; return out; }
+    out.kind = 'hero'; out.tab = tab.tab;
+    var nm = Lay.findName(img);
+    if (nm){
+      var byL = matchLetters(nm, opts && opts.names), byW = matchName(nm);
+      out.name = byL.key ? {key: byL.key, rarity: nm.rarity, how: 'letters', text: byL.text}
+        : byW.key ? {key: byW.key, rarity: nm.rarity, how: 'word', score: byW.score, text: byL.text}
+        : {key: null, rarity: nm.rarity, text: byL.text,
+           // only a near miss counts as a guess; a name under a banner reads as noise, so it never guesses there
+           guess: !nm.dim && byL.guess && byL.d <= Math.max(1.5, 0.45 * byL.L) && byL.margin >= 1 ? byL.guess : null};
+      if (nm.dim) out.name.dim = true;
+    } else out.name = null;
+    if (nm) out.nameBox = nm.box;
+    var mt = findMight(img, tab);
+    out.might = mt ? {value: mt.value, commaOK: mt.commaOK, worst: Math.round(mt.worst * 1000) / 1000, box: mt.box} : null;
+    if (!mt){ out.issues.push('might'); return out; }
+    var rarity = out.name ? out.name.rarity : null;
+    if (tab.tab === 'stats'){
+      var lv = findLevel(img, mt); out.level = lv ? {value: lv.value, worst: Math.round(lv.worst * 1000) / 1000} : null;
+      out.gear = readGear(img, mt, nm);
+    } else if (tab.tab === 'stars'){
+      out.stars = readStars(img, mt);
+    } else {
+      out.skills = readSkills(img, mt, nm, rarity);
+      out.cap = readCap(img, mt);
+    }
+    return out;
+  }
+  return {read: read, classify: classify, SETS: SETS, NAMES: NAMES};
+})();
+return {read: SR.read, load: SRC.loadImage};
+})();
+
 const S = {pics:{}, crop:null, profiles:{}, order:[], activeId:null, tab:'squads', heroF:'all', gearF:'all', sheet:null, draft:null, draftNew:false, confirm:null, pickQ:'', newP:null, restore:'', store:'local', sync:'', loading:true, memo:{}};
 // Storage keys never change between versions, so updates can't orphan anyone's saves.
-const APP_VERSION = 22;
+const APP_VERSION = 23;
 // Update notes: add an entry for EVERY release — what changed, and what (if anything) players need to do.
 const CHANGES = [
+  {v:23, date:'1 Dec', items:['Fill from screenshots: on the Heroes tab, or in a hero’s editor, pick screenshots of heroes’ Stats, Stars and Skill screens, as many heroes as you like. The app reads level, might, gear (rarity, level and stars), stars and skill levels, shows old → new for each, and saves only what you tick. Undo puts it all back.', 'A might read from a screenshot is saved with the gear the hero wears in it, so the gear’s might is kept apart from the hero’s own, and gear levelled up later adds on top.', 'Orange gear might now comes from per-level and per-star tables (lastasylum.gg, matching the wiki’s set totals), so might after upgrades is closer. Purple, blue and green gear are still estimates.', 'Screenshots are read on your phone. Nothing is uploaded.'], you:'Try it on one hero first: screenshot their Stats, Stars and Skill screens and pick all three.'},
   {v:22, date:'30 Nov', items:['Might after upgrades: change a hero’s level, stars or skills, or their gear, and the hero editor estimates their new might from your last real might. Curios, skins and the gear they wear stay counted. Tap Save, or type the exact number. Hero cards show the estimate with ≈ until you do.', 'The Raven gets the same: level it up and it estimates the new might, learned from the Raven might you’ve saved at different levels.', 'Squad ratings on the Squads tab now include your Raven’s might.', 'New in Upgrades: Gear to craft, which orange pieces to make next for your main squad, by role. Add your Tempered Steel and Gear Workshop level under What you have.', 'SSR heroes no longer get badges, antitoxin or star advice, except Claire, who can turn into UR Claire (Advanced) at 10★. SSR universal shards get their own list: Claire, Ash and Stellar to 10★, then your main faction’s SSRs, then Hall of Honor levels.'], you:'Nothing to do.'},
   {v:21, date:'30 Nov', items:['More drawings by Blue: gear now has a different look for each rarity, plus new faction and role badges, a new Raven, its 8 gear pieces and its Fireworks skill.'], you:'Nothing to do.'},
   {v:20, date:'30 Nov', items:['New hero portraits, drawn by Blue, for every hero apart from Bell, Billy and Nicole (they keep their initials for now). Everyone sees them, even if you’ve never added a photo.', 'Prefer your own photos? Open any hero and tap My photos. Your photos are kept either way.'], you:'Nothing to do.'},
@@ -1686,10 +2396,11 @@ function viewHeroes(p){
   const pl = getPlan(p, p.mode); const f = S.heroF;
   const list = p.heroes.filter(h => f === 'all' || meta(h).faction === f).slice().sort((a, b) => heroPower(b) - heroPower(a));
   const cnt = k => p.heroes.filter(h => meta(h).faction === k).length;
-  return '<div class="vh"><h1>Heroes</h1><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add hero</button></div>' + ravenCard(p) +
-    '<p class="muted sub">Tap a hero to add their photo or update level, stars, skills and power. Squad badges show the ' + MODE_N[p.mode] + ' plan.</p>' +
+  return '<div class="vh"><h1>Heroes</h1><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add hero</button></div>' +
+    '<div class="shopen"><button class="btn sm" data-act="shot-open">' + svg('camera') + 'From screenshots</button><span class="muted small">Fill heroes in from the game’s hero screens.</span></div>' + ravenCard(p) +
+    '<p class="muted sub">Tap a hero to update level, stars, skills and might, or fill heroes in from game screenshots. Squad badges show the ' + MODE_N[p.mode] + ' plan.</p>' +
     '<div class="seg"><button class="sg ' + (f === 'all' ? 'on' : '') + '" data-act="hf" data-v="all">All ' + p.heroes.length + '</button>' + F.map(x => '<button class="sg ' + (f === x ? 'on' : '') + '" style="--fc:' + FC[x] + '" data-act="hf" data-v="' + x + '">' + art(x) + x + ' ' + cnt(x) + '</button>').join('') + '</div>' +
-    (list.length ? '<div class="hgrid">' + list.map(h => heroCard(h, pl)).join('') + '</div>' : '<section class="card"><p class="muted">No heroes here yet.</p><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add hero</button></section>');
+    (list.length ? '<div class="hgrid">' + list.map(h => heroCard(h, pl)).join('') + '</div>' : '<section class="card"><p class="muted">No heroes here yet.</p><div class="btnrow"><button class="btn" data-act="shot-open">' + svg('camera') + 'From screenshots</button></div><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add hero</button></section>');
 }
 
 /* ================= Gear view ================= */
@@ -1852,6 +2563,7 @@ function viewGuide(){
   const antiRows = [[10,1500],[20,8700],[30,19900],[45,137900],[60,1550000],[90,20800000],[100,34600000],[120,72200000],[130,96500000],[150,176000000]].map(([l, v]) => '<tr><td>Lv ' + l + '</td><td class="n">' + comma(v) + '</td></tr>').join('');
   return '<h1>Guide</h1><p class="muted sub">The rules the builder uses, checked against community wikis and your own screenshots.</p>' +
   '<section class="card"><details class="gl" style="margin:0;border:0"><summary style="padding-top:0">Update log' + svg('down') + '</summary>' + notesHTML(CHANGES) + '</details></section>' +
+  '<section class="card"><h2>Fill from screenshots</h2><div class="gtext"><p>On the Heroes tab tap <b>From screenshots</b>, or use the button in a hero’s editor. Pick screenshots of heroes’ <b>Stats</b> (level, might, gear), <b>Stars</b> (stars and steps) and <b>Skill</b> (skill levels) screens, as many heroes as you like.</p><p>Every change shows old → new and only ticked ones are saved. Numbers that look off (lower than saved, above a cap, a big jump) come unticked with a note, and Undo puts everything back.</p><p>The might is saved together with the gear the hero wears on the Stats screen, so the gear’s own might stays separate and later gear upgrades add on top. If a name doesn’t read, for example under a banner or with the game in another language, you pick the hero. Use whole screenshots. They’re read on your phone and never uploaded.</p></div></section>' +
   '<section class="card"><h2>Keeping your save safe</h2><div class="gtext"><p>Your save lives in the app or browser you use, not on a server. Opening the link somewhere else starts a fresh copy.</p><p><b>Use the app’s own address: blueberryj4m.github.io/battle-builder.</b> There it saves by itself on any phone. On iPhone and iPad, add it to your Home Screen (Share, then Add to Home Screen) and your save is kept for good.</p><p><b>Inside the Claude link, iPhones and iPads forget your save when the app fully closes.</b> Apple keeps pages that run inside another site (like Claude’s page) in memory only. Tap <b>Move my save</b> there and it comes across to the app’s own address.</p><p>Moving to a new phone? Tap your save name at the top, then <b>Copy backup code</b>, and paste it on the start screen of the new phone. Photos come too.</p></div></section>' +
   '<section class="card"><h2>Factions and counters</h2>' + tri + '<div class="gtext"><p>From the in-game hint: <b>Rangers take 20% less damage from Warriors</b>, <b>Warriors take 20% less from Warlocks</b> and <b>Warlocks take 20% less from Rangers</b>.</p><p>The Demon King follows the same circle: the Warrior Blight takes extra damage from Rangers, the Ranger Blight from Warlocks and the Warlock Blight from Warriors.</p></div></section>' +
   '<section class="card"><h2>Squad faction bonus</h2><p class="muted">Applies to HP, ATK and DEF for the whole squad.</p><div class="bars">' + bars + '</div><p class="muted small">Faction research and Raven epigraphs only boost their own faction, which is another reason to stay pure.</p></section>' +
@@ -1936,6 +2648,7 @@ function sheetHero(){
     picRow + '</div></div>' +
     '<input type="file" accept="image/*" id="picin" data-chg="pic-file" hidden>' +
     (picTip ? '<p class="muted small">' + picTip + '</p>' : '') +
+    '<div class="shbtn"><button class="btn sm" data-act="shot-open" data-id="' + esc(d.id) + '">' + svg('camera') + 'Fill from screenshots</button><span class="muted small">Reads level, might, gear, stars and skills from the game’s hero screens.</span></div>' +
     (m.db && (m.db.note || m.db.alias) ? '<p class="hint">' + esc(m.db.note) + (m.db.alias ? ' Some sites call this hero ' + esc(m.db.alias) + '.' : '') + '</p>' : '') + custom +
     '<div class="blk"><div class="lbl">Hero level</div>' + stepper('d-lv', 'd-lvset', d.level, [-5, -1, 1, 5], ' min="1" max="150" aria-label="Hero level"') + '<span class="muted small">Your cap is ' + lvCap + (p.sanct ? ' (Sanctuary ' + p.sanct + ')' : '') + '.</span></div>' +
     '<div class="blk"><div class="lbl">Stars · ' + fmtStars(d.stars) + ' · skill cap ' + cap + '</div><div class="spick">' + starsH + '</div><div class="pips"><span class="muted small">Steps into the next star:</span>' + pips + '</div></div>' + hall +
@@ -2063,7 +2776,7 @@ function sheetFights(){
 function sheetHTML(){
   const t = S.sheet.type;
   if (t === 'hero') return sheetHero(); if (t === 'pick') return sheetPick(); if (t === 'gear') return sheetGear(); if (t === 'gres') return sheetGearResult();
-  if (t === 'hview') return sheetHeroView(); if (t === 'barracks') return sheetBarracks(); if (t === 'prof') return sheetProfiles(); if (t === 'fights') return sheetFights(); if (t === 'raven') return sheetRaven(); return '';
+  if (t === 'hview') return sheetHeroView(); if (t === 'barracks') return sheetBarracks(); if (t === 'prof') return sheetProfiles(); if (t === 'fights') return sheetFights(); if (t === 'raven') return sheetRaven(); if (t === 'shots') return sheetShots(); return '';
 }
 
 /* ================= render ================= */
@@ -2098,6 +2811,7 @@ function render(){
       ? '<span><b>Now tap Share</b> (the square with the arrow), then <b>Add to Home Screen</b>. Open the app from there from now on. Your save comes with it. Don’t see it? Open this page in Safari first.</span><button class="btn sm" data-act="home-x">Done</button>'
       : '<span><b>Add the app to your Home Screen.</b> Safari can clear sites you haven’t opened for a while. On the Home Screen your save stays for good.</span><button class="btn sm pri" data-act="home-prep">Add to Home Screen</button><button class="icob" data-act="home-x" aria-label="Not now">' + svg('x') + '</button>') + '</div>' + html;
   }
+  if (p){ const ub = undoBarHTML(p); if (ub) html = ub + html; }
   const seen = p && !p.example ? seenOf(p) : APP_VERSION;
   if (p && !S.newsOff && seen < APP_VERSION){
     const list = CHANGES.filter(c => c.v > seen && c.v <= APP_VERSION).slice(0, 3);
@@ -2120,7 +2834,7 @@ function renderSheet(){
   if (S.crop) drawCrop();
 }
 function openSheet(s){ S.confirm = null; S.sheet = s; renderSheet(); }
-function closeSheet(){ if (S.crop && S.crop.url) try { URL.revokeObjectURL(S.crop.url); } catch (e) {} S.crop = null; S.sheet = null; S.draft = null; S.confirm = null; renderSheet(); }
+function closeSheet(){ shotFree(); if (S.crop && S.crop.url) try { URL.revokeObjectURL(S.crop.url); } catch (e) {} S.crop = null; S.sheet = null; S.draft = null; S.confirm = null; renderSheet(); }
 let toastT = null;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; requestAnimationFrame(() => t.classList.add('show')); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show'); setTimeout(() => { t.hidden = true; }, 250); }, 2800); }
 
@@ -2195,7 +2909,7 @@ A['d-star'] = t => { const v = +t.dataset.v; const f = fullStars(S.draft.stars);
 A['d-step'] = t => { const f = fullStars(S.draft.stars); if (f >= 10) return; S.draft.stars = Math.round((f + (+t.dataset.v) / 5) * 5) / 5; renderSheet(); };
 A['d-sk'] = t => { const k = t.dataset.k; const v = S.draft.sk[k]; S.draft.sk[k] = clamp((v == null ? 0 : v) + (+t.dataset.d), 1, 40); renderSheet(); };
 C['d-skset'] = t => { const v = String(t.value).trim(); S.draft.sk[t.dataset.k] = v === '' ? null : clamp(Math.round(num(v)) || 1, 1, 40); renderSheet(); };
-function snapWithGear(h){ const s = statSnap(h); s.gear = gearOnMight(cur(), h.id); return s; }
+function snapWithGear(h){ const s = statSnap(h); s.gear = gearOnMight(cur(), h.id); s.gv = 2; return s; }
 C['d-pow'] = t => { S.draft.power = Math.round(num(t.value)); S.draft.powerAt = S.draft.power > 0 ? snapWithGear(S.draft) : null; renderSheet(); };
 A['d-usemight'] = () => { const e = mightFull(cur(), S.draft); if (!e) return; S.draft.power = e.now; S.draft.powerAt = snapWithGear(S.draft); renderSheet(); toast('Might saved: ' + fmt(e.now)); };
 C['d-name'] = t => { S.draft.name = String(t.value).slice(0, 40); };
@@ -2239,7 +2953,7 @@ if (HAS_DOM){
 }
 // Hero and gear edits save the moment they change (no Save button to forget).
 function liveHero(){ const p = cur(); if (!p || !S.draft) return; const h = normHero(S.draft); const i = p.heroes.findIndex(x => x.id === h.id); if (i >= 0) p.heroes[i] = h; else p.heroes.push(h); S.draftLive = true; commit(p, true); }
-function gearBase(p){ const b = S.gearMightBefore; if (!b) return; S.gearMightBefore = null; for (const h of p.heroes) if (h.powerAt && h.powerAt.gear == null && b[h.id] != null) h.powerAt.gear = b[h.id]; }
+function gearBase(p){ const b = S.gearMightBefore; if (!b) return; S.gearMightBefore = null; for (const h of p.heroes) if (h.powerAt && h.powerAt.gear == null && b[h.id] != null) { h.powerAt.gear = b[h.id]; h.powerAt.gv = 2; } }
 function gearBaseStart(p){ S.gearMightBefore = {}; for (const h of p.heroes) if (h.power > 0 && h.powerAt && h.powerAt.gear == null) S.gearMightBefore[h.id] = gearOnMight(p, h.id); }
 function liveGear(){ const p = cur(); if (!p || !S.draft) return; gearBase(p); const g = normGear(S.draft); if (!g) return; const i = p.gear.findIndex(x => x.id === g.id); if (i >= 0) p.gear[i] = g; else p.gear.push(g); S.draftLive = true; commit(p, true); }
 A['hero-done'] = () => { if (!S.draft) { closeSheet(); render(); return; } const added = !S.draftLive; if (added) liveHero(); const nm = meta(S.draft).name; closeSheet(); render(); toast(added ? nm + ' added' : 'Saved'); };
@@ -2294,6 +3008,323 @@ A['gear-del'] = () => {
   if (S.confirm !== 'gear'){ S.confirm = 'gear'; renderSheet(); return; }
   const p = cur(); p.gear = p.gear.filter(g => g.id !== S.draft.id); closeSheet(); commit(p); toast('Gear deleted');
 };
+/* ================= fill from screenshots (v23) ================= */
+// Blue (1 Dec 2026): "it is a good way to upload things easier", "with heroes it would be multiple screenshots", and "if
+// they send you a pic of their hero with gear on... subtract the might of the gear, its level and stars". Players pick
+// screenshots of heroes' Stats, Stars and Skill tabs, any number of heroes at once. SHOT reads them on the phone (nothing is
+// uploaded). The app groups them by hero, checks every number and shows old → new before anything changes. A might read
+// from a screenshot is saved with the gear that screenshot shows on the hero (its rarity, level and stars), so the gear's
+// might stays apart from the hero's own and later gear changes are added or taken off correctly.
+const SHOT_MAX = 40;
+const SHOT_WHY = {landscape:'Sideways picture', small:'Too small to read', notab:'Not a hero’s Stats, Stars or Skill screen', open:'Couldn’t open this picture', might:'Couldn’t find the hero’s might on it', cropped:'Looks cropped: use the whole screenshot'};
+const SHOT_TAB = {stats:'Stats', stars:'Stars', skill:'Skill'};
+function shotNames(){ return DBL.map(o => ({key: o.key, name: o.name, rarity: o.rarity})); }
+function shotUniq(a){ return a.filter((v, i) => a.indexOf(v) === i); }
+function shotFree(){ const sh = S.shot; if (!sh) return; sh.stop = true; (sh.results || []).forEach(r => { if (r.url) try { URL.revokeObjectURL(r.url); } catch (e) {} }); S.shot = null; }
+A['shot-open'] = t => {
+  const p = cur(); if (!p) return;
+  if (S.sheet && S.sheet.type === 'hero' && S.draft && !S.draftLive) liveHero();   // a hero being added is kept first
+  const forId = (t && t.dataset && t.dataset.id) || (S.sheet && S.sheet.type === 'hero' && S.draft ? S.draft.id : '');
+  shotFree(); S.draft = null; S.confirm = null;
+  S.shot = {for: forId && heroById(p, forId) ? forId : '', phase: 'intro', results: [], seen: {}, pick: {}, tog: {}, done: 0, total: 0, stop: false, note: ''};
+  openSheet({type: 'shots', k: 'shots'});
+};
+A['shot-pick'] = () => { const i = document.getElementById('shotin'); if (i){ i.value = ''; i.click(); } };
+C['shot-files'] = t => { const fs = t.files ? Array.from(t.files) : []; if (fs.length) shotRun(fs); };
+A['shot-stop'] = () => { if (S.shot) S.shot.stop = true; };
+async function shotRun(files){
+  const sh = S.shot; if (!sh || sh.phase === 'reading') return;
+  let list = files.filter(f => !f.type || /^image\//.test(f.type));
+  const notPic = files.length - list.length;
+  list = list.filter(f => { const k = (f.name || '') + '|' + f.size + '|' + (f.lastModified || 0); if (sh.seen[k]) return false; sh.seen[k] = 1; return true; });
+  const room = Math.max(0, SHOT_MAX - sh.results.length), over = Math.max(0, list.length - room); list = list.slice(0, room);
+  sh.note = (notPic ? notPic + (notPic > 1 ? ' files weren’t pictures. ' : ' file wasn’t a picture. ') : '') + (over ? over + ' left out: up to ' + SHOT_MAX + ' pictures at a time. ' : '');
+  if (!list.length){ sh.phase = sh.results.length ? 'review' : 'intro'; renderSheet(); if (sh.note) toast(sh.note.trim()); return; }
+  sh.phase = 'reading'; sh.total = list.length; sh.done = 0; sh.stop = false; renderSheet();
+  const names = shotNames();
+  for (const f of list){
+    if (S.shot !== sh || sh.stop) break;
+    let r;
+    try { const img = await SHOT.load(f); r = SHOT.read(img, {names}); }
+    catch (e) { r = {kind: 'other', why: 'open'}; }
+    if (r.kind === 'other' && r.why === 'notab' && r.h && r.w && r.h / r.w < 1.6) r.why = 'cropped';
+    r.at = f.lastModified || 0; r.n = sh.results.length;
+    try { r.url = URL.createObjectURL(f); } catch (e) { r.url = ''; }
+    sh.results.push(r); sh.done++;
+    if (S.shot === sh) renderSheet();
+    await new Promise(res => setTimeout(res, 16));
+  }
+  if (S.shot !== sh) return;
+  sh.phase = 'review'; renderSheet();
+}
+// Which hero each picture belongs to. A name that reads is used as it is. A screen whose name doesn't read joins the
+// pictures with exactly the same might (same hero, same moment), else the hero the import was opened from, else its own
+// group, where the player picks the hero (with the closest name preselected).
+function shotRefOfKey(p, key){ const h = p.heroes.find(x => x.key === key); return h ? 'h:' + h.id : 'k:' + key; }
+function shotGroups(sh, p){
+  const hero = sh.results.filter(r => r.kind === 'hero' && r.might && r.might.value);
+  const raw = [];
+  const find = ref => raw.find(g => g.ref0 === ref);
+  for (const r of hero){ const k = r.name && r.name.key; if (!k) continue; const ref = shotRefOfKey(p, k); let g = find(ref); if (!g){ g = {id: 'g' + raw.length, ref0: ref, shots: []}; raw.push(g); } g.shots.push(r); }
+  for (const r of hero){
+    if (r.name && r.name.key) continue;
+    const mv = r.might.value; let g = raw.find(x => x.shots.some(s => s.might.value === mv));
+    if (!g && sh.for){ const ref = 'h:' + sh.for; g = find(ref); if (!g){ g = {id: 'g' + raw.length, ref0: ref, shots: []}; raw.push(g); } g.assumed = true; }
+    if (!g){ const gs = r.name && r.name.guess; g = {id: 'g' + raw.length, ref0: '', guess: gs ? shotRefOfKey(p, gs) : '', shots: []}; raw.push(g); }
+    g.shots.push(r);
+  }
+  // the player's choice wins; groups that end up on the same hero are read together
+  const out = [];
+  for (const g of raw){
+    const ref = sh.pick[g.id] != null ? sh.pick[g.id] : (g.ref0 || g.guess || '');
+    const same = ref && out.find(x => x.ref === ref);
+    if (same){ same.shots = same.shots.concat(g.shots); same.ids.push(g.id); continue; }
+    out.push({id: g.id, ids: [g.id], ref, ref0: g.ref0, guess: !g.ref0 && !!g.guess && sh.pick[g.id] == null, unknown: !g.ref0, assumed: !!g.assumed, shots: g.shots.slice()});
+  }
+  return out;
+}
+function shotFields(shots){
+  const F = {tabs: {}, mights: [], levels: [], stars: [], caps: [], sk: {}, gear: null, rar: null};
+  let gs = null;
+  for (const r of shots){
+    F.tabs[r.tab] = (F.tabs[r.tab] || 0) + 1;
+    F.mights.push(r.might);
+    if (r.tab === 'stats' && r.level && r.level.value) F.levels.push(r.level.value);
+    if (r.tab === 'stats' && r.gear && (!gs || r.might.value > gs.might.value)) gs = r;   // the newest Stats screen (might only grows)
+    if (r.tab === 'stars' && r.stars && r.stars.value != null) F.stars.push(r.stars.value);
+    if (r.tab === 'skill' && r.skills){ for (const k of SK) if (r.skills[k] != null) (F.sk[k] = F.sk[k] || []).push(r.skills[k]); if (r.cap && r.cap.value) F.caps.push(r.cap.value); }
+    if (r.name && r.name.rarity) F.rar = r.name.rarity;
+  }
+  F.gear = gs ? gs.gear : null;
+  return F;
+}
+// The gear piece in the save that a piece read from a screenshot is: the one the app already has on this hero, a spare one
+// with the same level and stars, a spare one it could have been levelled up from, the only one like it that the app has on
+// another hero, else a new piece. Gear never loses levels, so a spare piece above the read level is a different piece.
+function shotMatch(p, hid, slot, rd, used){
+  const pcs = p.gear.filter(g => g.slot === slot && g.rarity === rd.rarity && !used.has(g.id));
+  const sameLS = g => (g.level || 0) === rd.level && (g.stars || 0) === rd.stars;
+  let g = pcs.find(x => x.worn === hid && (x.level || 0) <= rd.level);
+  if (g) return {g, how: sameLS(g) ? 'kept' : 'worn'};
+  g = pcs.find(x => !x.worn && sameLS(x)); if (g) return {g, how: 'spare'};
+  const up = pcs.filter(x => !x.worn && (x.level || 0) <= rd.level && (x.stars || 0) <= rd.stars).sort((a, b) => (b.level || 0) - (a.level || 0));
+  if (up.length) return {g: up[0], how: 'spare'};
+  // one look-alike on another hero is probably this piece, moved; unlevelled pieces and several look-alikes are too common to tell
+  const others = pcs.filter(x => x.worn && x.worn !== hid && sameLS(x));
+  if (others.length === 1 && rd.level > 0) return {g: others[0], how: 'move'};
+  return {g: null, how: 'new'};
+}
+function shotRead(sh, p, grp, used){
+  const isNew = !grp.ref || grp.ref.indexOf('k:') === 0;
+  const h0 = grp.ref && grp.ref.indexOf('h:') === 0 ? heroById(p, grp.ref.slice(2)) : null;
+  const h = h0 || (grp.ref ? newHeroDraft(grp.ref.slice(2)) : null);
+  const V = {h, m: h ? meta(h) : null, isNew: isNew && !!grp.ref, rows: [], notes: [], F: shotFields(grp.shots)};
+  if (!h) return V;
+  const F = V.F, m = V.m, rows = V.rows, notes = V.notes;
+  const R = o => { o.key = grp.ref + '|' + o.k; o.on = sh.tog[o.key] != null ? sh.tog[o.key] : o.def; rows.push(o); return o; };
+  if (V.isNew) R({k: 'new', label: 'Add ' + m.name, to: 'New hero', def: true, info: 'Not in this save yet.'});
+  if (grp.unknown && !grp.ref) return V;
+  if (grp.unknown && grp.guess) notes.push('The name didn’t read for sure, so this is a best guess. Check it’s right.');
+  if (grp.assumed) notes.push('A name didn’t read, so ' + (grp.shots.length > 1 ? 'these were' : 'this was') + ' taken as ' + m.name + '.');
+  const rar = F.rar && m.rarity !== F.rar;
+  if (rar) notes.push('The name’s colour says ' + F.rar + ', but ' + m.name + ' is ' + m.rarity + '. Check it’s the right hero.');
+  // level
+  if (F.levels.length){
+    const lv = Math.max.apply(null, F.levels);
+    if (shotUniq(F.levels).length > 1) notes.push('The Stats screens show different levels (' + shotUniq(F.levels).join(', ') + '). Using the highest.');
+    if (lv >= 1 && lv <= 150 && (V.isNew || lv !== h.level)){
+      const down = !V.isNew && lv < h.level, cap = p.sanct ? Math.min(150, p.sanct * 5) : 150;
+      R({k: 'level', label: 'Level', from: V.isNew ? '' : 'Lv ' + h.level, to: 'Lv ' + lv, v: lv, def: !down, down,
+        warn: down ? 'Lower than your saved level. Tick it if the game really shows this.' : '', info: lv > cap ? 'Above your Sanctuary cap of Lv ' + cap + '. Update your Sanctuary level on the Upgrades tab if it’s grown.' : ''});
+    }
+  }
+  // stars: the Stars tab, or the skill cap on the Skill tab (it gives the full stars, not the steps)
+  let st = F.stars.length ? Math.max.apply(null, F.stars) : null, stCap = false;
+  if (st == null && F.caps.length){ const fi = CAPS.indexOf(Math.max.apply(null, F.caps)); if (fi >= 4 && fi !== fullStars(h.stars)){ st = fi; stCap = true; } }
+  if (F.stars.length && F.caps.length){ const fi = CAPS.indexOf(Math.max.apply(null, F.caps)); if (fi >= 4 && fi !== fullStars(st)) notes.push('The skill cap (' + Math.max.apply(null, F.caps) + ') belongs to ' + fi + '★, but the Stars screen reads ' + fmtStars(st) + '. Check the stars.'); }
+  let starsAfter = h.stars;
+  if (st != null && st >= 0 && st <= 10 && (V.isNew || Math.abs(st - h.stars) > 1e-6)){
+    const down = !V.isNew && st < h.stars;
+    const r = R({k: 'stars', label: 'Stars', from: V.isNew ? '' : fmtStars(h.stars), to: fmtStars(st), v: st, def: !down, down,
+      warn: down ? 'Lower than your saved stars. Tick it if the game really shows this.' : '', info: stCap ? 'From the skill cap on the Skill screen, which shows full stars only. Add the Stars screen for the steps.' : ''});
+    if (r.on) starsAfter = st;
+  }
+  // skills
+  const ks = skOf(m), sk = {};
+  for (const k of ks) if (F.sk[k]) sk[k] = Math.max.apply(null, F.sk[k]);
+  if (Object.keys(sk).length){
+    const missing = ks.filter(k => sk[k] == null);
+    const changed = ks.some(k => sk[k] != null && sk[k] !== h.sk[k]);
+    if (changed || V.isNew){
+      const cap = skillCap(starsAfter), wild = ks.some(k => sk[k] != null && (sk[k] < 1 || sk[k] > 30)), down = !V.isNew && ks.some(k => sk[k] != null && h.sk[k] != null && sk[k] < h.sk[k]);
+      const over = ks.some(k => sk[k] != null && sk[k] > cap);
+      const show = o => ks.map(k => o[k] == null ? '?' : o[k]).join(' / ');
+      R({k: 'skills', label: 'Skills', from: V.isNew ? '' : show(h.sk), to: show(sk), v: sk, def: !wild && !down, down,
+        warn: wild ? 'One of these looks misread. Check the Skill screen.' : down ? 'Lower than your saved skill levels. Tick it if the game really shows this.' : over ? 'Above the ' + fullStars(starsAfter) + '★ skill cap of ' + cap + '. Are the stars up to date?' : '',
+        info: (missing.length ? 'Couldn’t read: ' + missing.map(k => SK_N[k]).join(', ') + '. Those stay as they are. ' : '') + 'In screen order: ' + ks.map(k => SK_N[k]).join(', ') + '.'});
+    }
+  }
+  // gear: the Stats screen shows the 4 pieces this hero wears
+  let gearAfter = null;
+  if (F.gear){
+    gearAfter = 0;
+    for (const gs of F.gear){
+      const slot = gs.slot, cur0 = p.gear.find(g => g.slot === slot && g.worn === h.id);
+      if (gs.state === 'piece'){
+        const rd = {slot, rarity: gs.rarity, level: gs.level, stars: gs.rarity === 'UR' ? (gs.stars || 0) : 0};
+        const max = gearMax(rd);
+        if (rd.level > max){ notes.push('The ' + SLOT_N[slot].toLowerCase() + ' reads as Lv ' + rd.level + ', but ' + GR_N[rd.rarity].toLowerCase() + ' gear stops at Lv ' + max + (rd.rarity === 'UR' ? ' at ' + rd.stars + '★' : '') + ', so it was left out. Check the Stats screen.'); if (cur0) gearAfter += gearMight(cur0); continue; }
+        const mt = shotMatch(p, h.id, slot, rd, used); if (mt.g) used.add(mt.g.id);
+        gearAfter += gearMight(rd);
+        if (mt.how === 'kept') continue;   // already right in the app
+        const info = mt.how === 'worn' ? 'Updates the ' + gearLabel(mt.g) + ' the app has on ' + m.name + '.' : mt.how === 'spare' ? 'Your spare ' + gearLabel(mt.g) + (sameGear(mt.g, rd) ? '' : ', levelled up') + ', now marked as worn by ' + m.name + '.' : mt.how === 'move' ? 'The app had a ' + gearLabel(mt.g) + ' on ' + nameOf(p, mt.g.worn) + ', so it moves to ' + m.name + '. Untick if ' + nameOf(p, mt.g.worn) + ' has one of their own.' : 'Not in your gear yet, so it’s added.';
+        R({k: 'gear:' + slot, label: SLOT_N[slot], from: cur0 && cur0 !== mt.g ? gearLabel(cur0) : (mt.g && mt.how !== 'new' ? gearLabel(mt.g) : 'nothing'), to: gearLabel(rd), def: true, info: info + (cur0 && cur0 !== mt.g ? ' The ' + gearLabel(cur0) + ' comes off.' : ''), gear: {rd, pid: mt.g ? mt.g.id : '', how: mt.how}});
+      } else if (gs.state === 'empty'){
+        if (cur0) R({k: 'gear:' + slot, label: SLOT_N[slot], from: gearLabel(cur0), to: 'nothing', def: true, info: 'Nothing in this slot in the game, so the app takes it off ' + m.name + '.', gear: {empty: true}});
+      } else {
+        notes.push('Couldn’t read the ' + SLOT_N[slot].toLowerCase() + ' on the Stats screen. It stays as it is.');
+        if (cur0) gearAfter += gearMight(cur0);
+      }
+    }
+  }
+  // Lower than the save anywhere: these screens are older than the save, or from another account. Nothing is ticked then.
+  if (rows.some(r => r.down)){
+    notes.push('Some numbers are lower than in your save, so these screens look older than your save, or from another account. Nothing is ticked: tick only what’s right.');
+    V.stale = true;
+  }
+  // might, with the gear on the hero kept apart
+  const ms = F.mights, vals = shotUniq(ms.map(x => x.value)), mv = Math.max.apply(null, vals), best = ms.find(x => x.value === mv);
+  if (vals.length > 1) notes.push('The screens show different might (' + vals.map(comma).join(', ') + '), so they were taken at different times. Using the highest, the newest.');
+  if (mv > 0 && (V.isNew || mv !== h.power)){
+    let warn = '', def = true;
+    if (best.commaOK === false){ warn = 'The commas don’t line up, so a digit may be misread. Check the number.'; def = false; }
+    else if (best.worst > 0.05){ warn = 'Hard to read. Check the number.'; def = false; }
+    else if (h.power > 0 && !V.isNew){ const q = mv / h.power; if (q < 0.8 || q > 1.6){ warn = 'A big change from your saved ' + comma(h.power) + '. Check the number.'; def = false; } }
+    else { const e = estPower(Object.assign({}, h, {level: (rows.find(r => r.k === 'level' && r.on) || {}).v || h.level, stars: starsAfter}), m), q = mv / e; if (q < 0.4 || q > 2.5){ warn = 'Far from what this hero’s level and stars suggest (≈' + fmt(e) + '). Check the number.'; def = false; } }
+    const g = gearAfter != null ? gearAfter : (h0 ? gearOnMight(p, h.id) : 0);
+    const gtxt = gearAfter != null ? (g ? 'Includes ≈' + fmt(g) + ' might from the gear on the Stats screen, kept apart from the hero’s own.' : 'No gear on in the Stats screen.') : (g ? 'Includes ≈' + fmt(g) + ' might from the gear the app has on ' + m.name + '. Add the Stats screen to read the gear exactly.' : 'Add the Stats screen too if ' + m.name + ' wears gear, so its might is kept apart.');
+    const fromApp = !F.tabs.stats || !F.tabs.skill ? ' Level and skills not in these screens come from the app.' : '';
+    R({k: 'might', label: 'Might', from: !V.isNew && h.power > 0 ? comma(h.power) : '', to: comma(mv), v: mv, def, warn, info: gtxt + fromApp});
+  }
+  if (V.stale) rows.forEach(r => { if (r.k !== 'new'){ r.def = false; r.on = sh.tog[r.key] != null ? sh.tog[r.key] : false; } });
+  return V;
+}
+function sameGear(a, b){ return (a.level || 0) === (b.level || 0) && (a.stars || 0) === (b.stars || 0); }
+function shotPlan(sh, p){
+  const used = new Set();
+  return shotGroups(sh, p).map(grp => Object.assign(grp, {V: shotRead(sh, p, grp, used)}));
+}
+function shotSkipped(sh){
+  return sh.results.filter(r => r.kind !== 'hero' || !r.might || !r.might.value).map(r => ({r, why: SHOT_WHY[r.kind === 'hero' ? 'might' : r.why] || SHOT_WHY.notab}));
+}
+C['shot-tog'] = t => { const sh = S.shot; if (!sh) return; sh.tog[t.dataset.k] = !!t.checked; renderSheet(); };
+C['shot-hero'] = t => { const sh = S.shot; if (!sh) return; sh.pick[t.dataset.g] = t.value; renderSheet(); };
+A['shot-more'] = () => A['shot-pick']();
+A['shot-cancel'] = () => { const id = S.shot && S.shot.for; shotFree(); if (id && heroById(cur(), id)) shotBackTo(id); else { closeSheet(); render(); } };
+function shotBackTo(id){ const p = cur(), h = heroById(p, id); if (!h){ closeSheet(); render(); return; } S.draft = clone(h); S.draftNew = false; S.draftLive = true; S.confirm = null; S.sheet = {type: 'hero', k: 'hero:' + id}; render(); renderSheet(); }
+A['shot-apply'] = () => {
+  const sh = S.shot, p = cur(); if (!sh || !p || sh.phase !== 'review') return;
+  const plan = shotPlan(sh, p).filter(g => g.ref && g.V.h && g.V.rows.some(r => r.on && r.k !== 'new') && (!g.V.isNew || g.V.rows.some(r => r.k === 'new' && r.on)));
+  if (!plan.length){ toast('Nothing ticked to update'); return; }
+  const before = JSON.stringify(p), hadMarks = p.gear.some(g => g.worn), gearHeroes = new Set(), done = [];
+  for (const grp of plan){
+    const V = grp.V, on = k => V.rows.some(r => r.k === k && r.on), row = k => V.rows.find(r => r.k === k);
+    if (V.isNew && !on('new')) continue;
+    let h = V.isNew ? null : heroById(p, V.h.id);
+    if (!h){ h = normHero(newHeroDraft(grp.ref.slice(2))); p.heroes.push(h); }
+    if (on('level')) h.level = clamp(row('level').v, 1, 150);
+    if (on('stars')) h.stars = clamp(Math.round(row('stars').v * 5) / 5, 0, 10);
+    if (on('skills')){ const v = row('skills').v; for (const k in v) h.sk[k] = clamp(Math.round(v[k]), 1, 40); }
+    for (const r of V.rows){
+      if (!r.on || r.k.indexOf('gear:') !== 0 || !r.gear) continue;
+      const slot = r.k.slice(5);
+      if (r.gear.empty){ p.gear.forEach(g => { if (g.slot === slot && g.worn === h.id) g.worn = ''; }); gearHeroes.add(h.id); continue; }
+      let g = r.gear.pid ? p.gear.find(x => x.id === r.gear.pid) : null;
+      if (!g){ g = normGear({id: uid('g'), slot, rarity: r.gear.rd.rarity, level: 0, stars: 0}); p.gear.push(g); }
+      g.stars = r.gear.rd.stars; g.level = clamp(r.gear.rd.level, 0, gearMax(g));
+      p.gear.forEach(x => { if (x !== g && x.slot === slot && x.worn === h.id) x.worn = ''; });
+      g.worn = h.id; gearHeroes.add(h.id);
+    }
+    done.push({h, might: on('might') ? row('might').v : 0});
+  }
+  // might last, once the gear is in place: saved with the level, stars, skills and the gear's own might at that moment
+  p.rev = (p.rev || 0) + 1;
+  for (const d of done){ if (!d.might) continue; d.h.power = d.might; d.h.powerAt = Object.assign(statSnap(d.h), {gear: gearOnMight(p, d.h.id), gv: 2}); }
+  // The first gear marked as worn switches the app to "worn gear only": other heroes' saved might then keeps the gear it
+  // had inside the hero's own part, so nothing jumps.
+  if (!hadMarks && p.gear.some(g => g.worn)) p.heroes.forEach(h => { if (!gearHeroes.has(h.id) && h.powerAt && h.powerAt.gear > 0 && !done.some(d => d.h === h && d.might)){ h.powerAt.gear = 0; h.powerAt.gv = 2; } });
+  const forId = sh.for; shotFree();
+  commit(p, true);
+  S.undo = {pid: p.id, json: before, rev: p.rev, at: Date.now(), n: done.length};
+  const msg = 'Updated ' + done.length + (done.length === 1 ? ' hero' : ' heroes') + ' from screenshots';
+  if (forId && heroById(p, forId)) shotBackTo(forId); else { closeSheet(); render(); }
+  toast(msg);
+};
+function undoBarHTML(p){
+  const u = S.undo;
+  if (!u || !p || u.pid !== p.id || u.rev !== p.rev || Date.now() - u.at > 10 * 60 * 1000) return '';
+  return '<div class="banner undo">' + svg('check') + '<span><b>Updated ' + u.n + (u.n === 1 ? ' hero' : ' heroes') + ' from screenshots.</b> Not right? Undo puts everything back.</span><button class="btn sm" data-act="shot-undo">Undo</button><button class="icob" data-act="undo-x" aria-label="Hide">' + svg('x') + '</button></div>';
+}
+A['shot-undo'] = () => {
+  const u = S.undo, p = cur(); if (!u || !p || u.pid !== p.id) return;
+  const back = normProfile(JSON.parse(u.json)); back.rev = (p.rev || 0) + 1;
+  S.profiles[u.pid] = back; S.memo = {}; S.undo = null; closeSheet(); commit(back); toast('Screenshot update undone');
+};
+A['undo-x'] = () => { S.undo = null; render(); };
+function shotHeroOptions(p, ref){
+  const own = p.heroes.map(h => ({v: 'h:' + h.id, t: meta(h).name})).sort((a, b) => a.t.localeCompare(b.t));
+  const have = new Set(p.heroes.map(h => h.key).filter(Boolean));
+  const add = DBL.filter(o => !have.has(o.key)).map(o => ({v: 'k:' + o.key, t: 'Add ' + o.name})).sort((a, b) => a.t.localeCompare(b.t));
+  return '<option value=""' + (ref ? '' : ' selected') + '>Which hero is this?</option><optgroup label="Your heroes">' + own.map(o => '<option value="' + o.v + '"' + (o.v === ref ? ' selected' : '') + '>' + esc(o.t) + '</option>').join('') + '</optgroup>' +
+    (add.length ? '<optgroup label="Not in this save yet">' + add.map(o => '<option value="' + o.v + '"' + (o.v === ref ? ' selected' : '') + '>' + esc(o.t) + '</option>').join('') + '</optgroup>' : '');
+}
+function shotRowHTML(r){
+  return '<label class="shrow' + (r.warn ? ' w' : '') + '"><input type="checkbox" data-chg="shot-tog" data-k="' + esc(r.key) + '"' + (r.on ? ' checked' : '') + '><span class="t">' + esc(r.label) + '</span>' +
+    '<span class="v">' + (r.from ? '<s>' + esc(r.from) + '</s> → ' : '') + esc(r.to) + '</span>' +
+    (r.warn ? '<small class="w">' + esc(r.warn) + '</small>' : '') + (r.info ? '<small>' + esc(r.info) + '</small>' : '') + '</label>';
+}
+function sheetShots(){
+  const sh = S.shot, p = cur(); if (!sh || !p) return '';
+  const T = sh.for ? heroById(p, sh.for) : null, title = T ? 'Fill ' + meta(T).name + ' from screenshots' : 'Fill from screenshots';
+  const input = '<input type="file" accept="image/*" multiple id="shotin" data-chg="shot-files" hidden>';
+  if (sh.phase === 'intro'){
+    const body = input + '<p>Take screenshots of a hero’s screens in the game, then pick them here. The app reads them and shows you every change before anything is saved.</p>' +
+      '<div class="shtabs"><div><b>Stats</b><span>Level, might and the gear they wear</span></div><div><b>Stars</b><span>Stars and steps</span></div><div><b>Skill</b><span>Skill levels</span></div></div>' +
+      '<ul class="shtips"><li>Pick any of the three. All three gives the best result.</li>' +
+      '<li>' + (T ? 'Pick ' + esc(meta(T).name) + '’s screens. Other heroes’ screens are fine too: each hero gets their own update.' : 'Pick as many heroes as you like, up to ' + SHOT_MAX + ' pictures at a time.') + '</li>' +
+      '<li>Use the whole screenshot, not a cropped one, and close pop-ups first if you can.</li>' +
+      '<li>Pictures are read on this phone. They aren’t uploaded or kept.</li></ul>';
+    return sheetWrap(title, body, '<button class="btn pri wide" data-act="shot-pick">' + svg('camera') + 'Choose screenshots</button>');
+  }
+  if (sh.phase === 'reading'){
+    const pct = sh.total ? Math.round(sh.done / sh.total * 100) : 0;
+    const body = input + '<div class="shprog" role="status"><b>Reading picture ' + Math.min(sh.done + 1, sh.total) + ' of ' + sh.total + '…</b><div class="bar"><i style="width:' + pct + '%"></i></div><span class="muted small">Read on this phone. Nothing is uploaded.</span></div>';
+    return sheetWrap(title, body, '<button class="btn wide" data-act="shot-stop">Stop</button>');
+  }
+  const plan = shotPlan(sh, p), skipped = shotSkipped(sh);
+  let n = 0;
+  const cards = plan.map(grp => {
+    const V = grp.V, h = V.h;
+    const tabs = Object.keys(V.F.tabs).sort((a, b) => ['stats','stars','skill'].indexOf(a) - ['stats','stars','skill'].indexOf(b)).map(t => '<span class="pill">' + SHOT_TAB[t] + (V.F.tabs[t] > 1 ? ' ×' + V.F.tabs[t] : '') + '</span>').join('');
+    const missing = ['stats','stars','skill'].filter(t => !V.F.tabs[t]).map(t => SHOT_TAB[t]);
+    const thumbs = '<div class="shths">' + grp.shots.map(r => r.url ? '<img class="shth" src="' + esc(r.url) + '" alt="' + SHOT_TAB[r.tab] + ' screenshot">' : '').join('') + '</div>';
+    const pick = '<select class="shsel" data-chg="shot-hero" data-g="' + grp.id + '" aria-label="Which hero">' + shotHeroOptions(p, grp.ref) + '</select>';
+    const on = V.rows.filter(r => r.on && r.k !== 'new').length;
+    if (grp.ref && h && on && (!V.isNew || V.rows.some(r => r.k === 'new' && r.on))) n++;
+    const head = '<div class="shg-h">' + (h ? avatar(h, V.m, 'sm') : '<span class="shq">?</span>') + '<div class="grow1 stack" style="gap:6px">' + pick + '<div class="row" style="gap:5px">' + tabs + '</div></div></div>';
+    const body = !grp.ref ? '<p class="shnote">Couldn’t read the hero’s name. Pick the hero above to see what changes.</p>'
+      : (V.rows.length ? V.rows.map(shotRowHTML).join('') : '<p class="okline small">' + svg('check') + ' Already up to date.</p>');
+    const notes = V.notes.map(t => '<p class="shnote">' + esc(t) + '</p>').join('') + (grp.ref && missing.length && missing.length < 3 ? '<p class="muted small">Not in these pictures: ' + missing.join(', ') + '.</p>' : '');
+    return '<section class="shg">' + head + thumbs + notes + body + '</section>';
+  }).join('');
+  const skip = skipped.length ? '<section class="shg skip"><h3>' + skipped.length + (skipped.length === 1 ? ' picture' : ' pictures') + ' skipped</h3>' + skipped.map(x => '<div class="shskip">' + (x.r.url ? '<img class="shth" src="' + esc(x.r.url) + '" alt="">' : '') + '<span>' + esc(x.why) + '</span></div>').join('') + '</section>' : '';
+  const body = input + (sh.note ? '<p class="shnote">' + esc(sh.note) + '</p>' : '') +
+    (plan.length ? '<p class="muted small">Untick anything that’s wrong. Only ticked changes are saved, and you can undo it afterwards.</p>' + cards : '<p class="muted">No hero screens found in these pictures.</p>') + skip +
+    '<button class="btn sm" data-act="shot-more">' + svg('plus') + 'Add more screenshots</button>';
+  const foot = '<button class="btn" data-act="shot-cancel">Cancel</button><button class="btn pri wide" data-act="shot-apply"' + (n ? '' : ' disabled') + '>' + svg('check') + (n ? 'Update ' + n + (n === 1 ? ' hero' : ' heroes') : 'Nothing to update') + '</button>';
+  return sheetWrap(title, body, foot);
+}
+
 // profiles
 A['prof-open'] = () => openSheet({type:'prof', k:'prof', view:'list'});
 A['prof-first'] = () => { S.newP = {name:'', server:'', focus:'', squads:4}; openSheet({type:'prof', k:'prof-new', view:'new'}); };
@@ -2473,7 +3504,7 @@ if (HAS_DOM){
   if (hot && typeof hot.ready === 'function'){ try { hot.ready(start); } catch (e) {} setTimeout(() => start((hot && hot.data) || {}), 2500); }
   else start((hot && hot.data) || {});
 }
-else if (typeof globalThis !== 'undefined') globalThis.__SF = {makePlan, normProfile, normHero, mainPlan, evalSet, pre, normRaven, ravenStars, ravenNextStar, ravenNextSkin, epiCheck, planFor, assignGear, badgePlan, shardPlan, antiPlan, gearPlan, antiRange, estPower, meta, hallBonus, hofRange, hofUnits, hofStacks, hofNext, cur, getPlan, fmt, heroPower, mightFull, gearOnMight, gearMight, ravenMight, ravenEst, ssrShardOptions, craftPlan, ssrOut};
+else if (typeof globalThis !== 'undefined') globalThis.__SF = {makePlan, normProfile, normHero, mainPlan, evalSet, pre, normRaven, ravenStars, ravenNextStar, ravenNextSkin, epiCheck, planFor, assignGear, badgePlan, shardPlan, antiPlan, gearPlan, antiRange, estPower, meta, hallBonus, hofRange, hofUnits, hofStacks, hofNext, cur, getPlan, fmt, heroPower, mightFull, gearOnMight, gearMight, ravenMight, ravenEst, ssrShardOptions, craftPlan, ssrOut, SHOT, shotNames, shotSkipped, shotGroups, shotPlan, shotFields, shotMatch, shotRead, gearMightV1, GEAR_PW, GEAR_ST, normGear, statSnap, heroById};
 })();
 </script>
 
