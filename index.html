@@ -84,19 +84,30 @@ body.kb .view{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .where.ok{color:var(--good)} .where.bad{color:var(--bad)}
 .lnk{display:inline;color:var(--amber-2);font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .rcard{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin:4px 0 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-align:left;color:var(--bone)}
-.rcard>.ic{width:30px;height:30px;flex:none;color:#b9a8ff}
 .rcard>.ic:last-child{width:18px;height:18px;color:var(--faint)}
 .rcard>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.rcard>.rvpic{flex:none;width:64px;height:64px}
 .rcard b{font:700 16px/1.2 var(--f-display);letter-spacing:.03em}
 .rcard small{font-size:13px;color:var(--muted)}
 .rcard.empty b{color:var(--amber-2)}
-.rgrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
-.rgs{display:inline-flex;gap:3px}
-.rgs i{font:700 12px/1 var(--f-display);font-style:normal;min-width:20px;padding:4px 0;text-align:center;border-radius:6px;background:var(--ink-2);border:1px solid var(--line-2);color:var(--bone)}
-.rgs i.mid{border-color:#5d4ba8;color:#cfc4ff}
-.rgside{display:grid;grid-template-columns:1fr 1fr 1fr auto 1fr;gap:6px;align-items:end;margin-bottom:8px}
+.rgrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.rgs{display:inline-flex;gap:4px}
+.rgt{position:relative;display:block;width:28px;height:28px;font-style:normal}
+.rgt svg{display:block;width:100%;height:100%}
+.rgt b{position:absolute;right:-3px;bottom:-4px;min-width:14px;padding:1px 3px;border-radius:6px;background:#0d1218;border:1px solid var(--line-2);font:700 10.5px/1.1 var(--f-display);color:var(--bone);text-align:center}
+.rgt.mid{outline:1.5px solid #8f7cff;outline-offset:1px;border-radius:7px}
+.rvpic{display:block;flex:none;width:56px;height:56px}
+.rvpic svg,.rgpic svg{display:block;width:100%;height:100%}
+.rvpic.lg{width:96px;height:96px}
+.rvpic.xs{width:30px;height:30px;display:inline-block;vertical-align:middle;margin-right:8px}
+.rvh{display:flex;align-items:center}
+.rvhead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.rvin{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.rgin{position:relative}
+.rgpic{display:block;width:40px;height:40px;margin-bottom:2px}
+.rgside{display:grid;grid-template-columns:1fr 1fr 1fr auto 1fr;gap:6px;align-items:start;margin-bottom:10px}
 .rgside small{font-size:10.5px;line-height:1.2;text-transform:none;letter-spacing:0}
-.rgarrow{color:var(--faint);padding-bottom:30px;font-weight:700}
+.rgarrow{color:var(--faint);font-weight:700;align-self:center}
 .field-in.sm span{font-size:11px}
 .field-in.sm input{min-width:0}
 .shh{font:700 15px/1.2 var(--f-display);letter-spacing:.05em;text-transform:uppercase;margin:18px 0 6px;color:var(--bone)}
@@ -438,6 +449,7 @@ body.kb .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 <header class="topbar" id="topbar"></header>
 <main class="wrap view" id="view"></main>
 <nav class="nav" id="nav" aria-label="Sections"></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="rgTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b35a"/><stop offset=".55" stop-color="#e0822e"/><stop offset="1" stop-color="#b85a1c"/></linearGradient><radialGradient id="rgGlow" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient><linearGradient id="rgInk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b3f8f"/><stop offset=".55" stop-color="#2a2257"/><stop offset="1" stop-color="#15112e"/></linearGradient><linearGradient id="rgInk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5bc4"/><stop offset="1" stop-color="#2b2360"/></linearGradient><linearGradient id="rgBone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3e6d6"/><stop offset=".6" stop-color="#cdb7a4"/><stop offset="1" stop-color="#8e7768"/></linearGradient><linearGradient id="rgGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".5" stop-color="#e2a93c"/><stop offset="1" stop-color="#9a6316"/></linearGradient><radialGradient id="rgOrb" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#9d8cff"/><stop offset=".45" stop-color="#4c3aa6"/><stop offset="1" stop-color="#1a1240"/></radialGradient><radialGradient id="rgSky" cx=".55" cy=".35" r=".85"><stop offset="0" stop-color="#3a4f7a"/><stop offset=".6" stop-color="#1c2740"/><stop offset="1" stop-color="#0e1424"/></radialGradient><linearGradient id="rgPlume" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b4670"/><stop offset=".5" stop-color="#1d2340"/><stop offset="1" stop-color="#0c0f1f"/></linearGradient><radialGradient id="rgIris" cx=".4" cy=".4" r=".6"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#d08a1a"/></radialGradient></defs></svg>
 <div id="sheet"></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <style id="picstyle"></style>
@@ -548,6 +560,16 @@ const RAVEN_SKINS = [[50, 'Oath’s Eye', 'Raven ATK +5,100'], [100, 'Embers of 
 const RGEAR = [['heart','Heart','Raven HP'], ['feather','Feather','Hero HP'], ['beak','Beak','Hero DEF'], ['mask','Mask','Raven HP, Hero HP, Hero DEF'],
   ['tail','Tail','Raven DEF'], ['claw','Claw','Raven ATK'], ['eye','Eye','Hero ATK, hero damage dealt'], ['cloak','Cloak','Raven ATK, Hero ATK, Raven DEF']];
 const RG_SIDES = [['mask', ['heart','feather','beak']], ['cloak', ['tail','claw','eye']]];
+// Original artwork for the Raven and its gear (drawn for this app in the game's spirit, not copied from it).
+const RAVEN_ART = "<svg class=\"rvart\" viewBox=\"0 0 120 120\" aria-hidden=\"true\"><rect width=\"120\" height=\"120\" rx=\"22\" fill=\"url(#rgSky)\"/><circle cx=\"88\" cy=\"26\" r=\"16\" fill=\"#cfd8ff\" fill-opacity=\".08\"/><path d=\"M78 84 L104 112 L92 113 L70 92 Z\" fill=\"#141a33\" stroke=\"#06080f\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><path d=\"M50 40 C62 34 78 40 84 56 C90 72 86 88 74 96 C64 102 50 100 44 90 C38 80 38 62 42 52 Z\" fill=\"url(#rgPlume)\" stroke=\"#06080f\" stroke-width=\"1.6\"/><path d=\"M58 50 C72 48 86 58 90 74 C93 86 92 96 98 106 C86 104 76 98 70 90 C62 80 56 66 58 50 Z\" fill=\"#1a2140\" stroke=\"#06080f\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M64 58 C74 60 82 68 85 80 M62 66 C70 70 76 78 79 88 M61 74 C66 79 70 86 72 93\" fill=\"none\" stroke=\"#4e5d9a\" stroke-opacity=\".7\" stroke-width=\"1.5\" stroke-linecap=\"round\"/><path d=\"M45 58 C47 70 52 80 60 88 M43 68 C46 76 50 83 56 90\" fill=\"none\" stroke=\"#56659f\" stroke-opacity=\".45\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M38 30 C40 18 54 12 64 18 C72 22 74 32 70 40 C66 48 56 52 47 50 C40 48 36 40 38 30 Z\" fill=\"url(#rgPlume)\" stroke=\"#06080f\" stroke-width=\"1.6\"/><path d=\"M52 14 C55 9 61 7 66 8 C63 10 61 13 60 16 Z\" fill=\"#1d2444\" stroke=\"#06080f\" stroke-width=\"1.1\"/><path d=\"M40 38 L44 44 L41 45 L46 49 L44 51.5 L50 52 C47 46.5 44 42 40 38 Z\" fill=\"#1d2444\" stroke=\"#06080f\" stroke-width=\"1.1\" stroke-linejoin=\"round\"/><path d=\"M41 25.5 C33 25.5 25 28.5 18 34.5 C16.4 36 17 37.6 19 37.2 C26 35.8 33 35.3 41 35.8 Z\" fill=\"url(#rgBone)\" stroke=\"#3a2c24\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><path d=\"M41 35.8 C34 36 27.5 37 21.5 38.8 C27.5 41.8 34 42.3 41 40.8 Z\" fill=\"#a99282\" stroke=\"#3a2c24\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M23 31.5 C29 28.8 34 27.6 39 27.5\" fill=\"none\" stroke=\"#fff4e6\" stroke-opacity=\".85\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><circle cx=\"51\" cy=\"28\" r=\"5.6\" fill=\"#0d0a05\"/><circle cx=\"51\" cy=\"28\" r=\"4.4\" fill=\"url(#rgIris)\"/><circle cx=\"51.6\" cy=\"28.3\" r=\"2\" fill=\"#0b0703\"/><circle cx=\"49.6\" cy=\"26.5\" r=\"1.1\" fill=\"#fff\"/><path d=\"M44 21 C50 17 58 17 64 20\" fill=\"none\" stroke=\"#8494d6\" stroke-opacity=\".55\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><path d=\"M4 104 C30 98 70 98 116 102\" fill=\"none\" stroke=\"#3a2a1e\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M4 104 C30 98 70 98 116 102\" fill=\"none\" stroke=\"#6b4f38\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-opacity=\".7\"/><path d=\"M56 96 L54 101 M60 97 L60 102 M64 96 L66 101\" stroke=\"#14100c\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>";
+const RG_ART = {heart:"<svg class=\"rgart\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgTile)\"/><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgGlow)\"/><rect x=\"2.5\" y=\"2.5\" width=\"59\" height=\"59\" rx=\"10\" fill=\"none\" stroke=\"#ffe1b0\" stroke-opacity=\".45\"/><path d=\"M32 51 15 33c-6-6-4-16 4-18 5-1.5 9.5 1 13 5 3.5-4 8-6.5 13-5 8 2 10 12 4 18z\" fill=\"url(#rgInk)\" stroke=\"#120e28\" stroke-width=\"1.6\"/><path d=\"M32 20v31M22 17l10 11 10-11M15 29l17-1 17 1M20 40l12-12 12 12\" fill=\"none\" stroke=\"#8c7ff0\" stroke-opacity=\".55\" stroke-width=\"1.1\"/><path d=\"M20 19c3-1.6 6-.6 8 1.6\" fill=\"none\" stroke=\"#d9d2ff\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-opacity=\".8\"/></svg>",
+  feather:"<svg class=\"rgart\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgTile)\"/><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgGlow)\"/><rect x=\"2.5\" y=\"2.5\" width=\"59\" height=\"59\" rx=\"10\" fill=\"none\" stroke=\"#ffe1b0\" stroke-opacity=\".45\"/><path d=\"M46 9C30 14 18 28 17 47l4 2C30 40 41 27 46 9z\" fill=\"url(#rgInk)\" stroke=\"#120e28\" stroke-width=\"1.5\"/><path d=\"M46 9 19 50\" stroke=\"#e9dccb\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M19 50l-4 6\" stroke=\"#e9dccb\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><path d=\"M40 17l-9 1M36 23l-10 2M32 29l-10 3M28 35l-8 4M24 41l-6 4M42 20l-4 7M37 27l-4 8\" stroke=\"#7d70e0\" stroke-opacity=\".6\" stroke-width=\"1.1\" stroke-linecap=\"round\"/></svg>",
+  beak:"<svg class=\"rgart\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgTile)\"/><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgGlow)\"/><rect x=\"2.5\" y=\"2.5\" width=\"59\" height=\"59\" rx=\"10\" fill=\"none\" stroke=\"#ffe1b0\" stroke-opacity=\".45\"/><path d=\"M12 27c8-9 26-11 38-5 3 1.5 4 4 2 5.5-3 2-7 4-12 7-9 5.5-18 7-26 4.5-4-1.5-5-8-2-12z\" fill=\"url(#rgBone)\" stroke=\"#4a3a30\" stroke-width=\"1.6\"/><path d=\"M14 33c10 1.5 22-1 37-6.5\" fill=\"none\" stroke=\"#5c4a3e\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><path d=\"M44 22.5c4 1 7 2.5 8 4.5-2 1.5-5 2.8-8 3.8z\" fill=\"#3a2f2a\"/><path d=\"M18 26c6-4 14-5.5 21-4.5\" fill=\"none\" stroke=\"#fff6ea\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-opacity=\".9\"/></svg>",
+  tail:"<svg class=\"rgart\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgTile)\"/><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgGlow)\"/><rect x=\"2.5\" y=\"2.5\" width=\"59\" height=\"59\" rx=\"10\" fill=\"none\" stroke=\"#ffe1b0\" stroke-opacity=\".45\"/><path d=\"M32 50 13 22c3-5 8-8 12-8z\" fill=\"url(#rgInk2)\" stroke=\"#120e28\" stroke-width=\"1.4\"/><path d=\"M32 50 51 22c-3-5-8-8-12-8z\" fill=\"url(#rgInk2)\" stroke=\"#120e28\" stroke-width=\"1.4\"/><path d=\"M32 50 24 13c3-2.5 6-3 8-3s5 .5 8 3z\" fill=\"url(#rgInk)\" stroke=\"#120e28\" stroke-width=\"1.4\"/><path d=\"M32 50V12M32 50 19 19M32 50l13-31\" stroke=\"#9a8cf5\" stroke-opacity=\".55\" stroke-width=\"1\"/><rect x=\"25\" y=\"45\" width=\"14\" height=\"7\" rx=\"2.5\" fill=\"url(#rgGold)\" stroke=\"#5c3a0c\" stroke-width=\"1.2\"/></svg>",
+  claw:"<svg class=\"rgart\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgTile)\"/><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgGlow)\"/><rect x=\"2.5\" y=\"2.5\" width=\"59\" height=\"59\" rx=\"10\" fill=\"none\" stroke=\"#ffe1b0\" stroke-opacity=\".45\"/><path d=\"M30 10c4 0 6 3 5.5 8L34 30c4 2 9 6 11 12l4 2c-1 2-3 3-6 2l-2-2c-2-4-5-7-8-8l-1 9 3 6c-2 2-4 2-6 0l-1-6-2-9c-3 2-6 5-8 9l-1 4c-2 1-4 0-5-2l4-3c2-6 6-10 11-13l-2-11c-.5-5 1.5-8 5-8z\" fill=\"url(#rgInk)\" stroke=\"#120e28\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M49 44l3 4M30 52l1 4M15 49l-3 3\" stroke=\"#e9dccb\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><path d=\"M30 13c2 0 3 1.5 3 4\" fill=\"none\" stroke=\"#a99cf8\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></svg>",
+  eye:"<svg class=\"rgart\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgTile)\"/><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgGlow)\"/><rect x=\"2.5\" y=\"2.5\" width=\"59\" height=\"59\" rx=\"10\" fill=\"none\" stroke=\"#ffe1b0\" stroke-opacity=\".45\"/><circle cx=\"32\" cy=\"32\" r=\"19\" fill=\"url(#rgOrb)\" stroke=\"#120e28\" stroke-width=\"1.6\"/><ellipse cx=\"32\" cy=\"32\" rx=\"12\" ry=\"9\" fill=\"#2a1f66\" stroke=\"#8a7af2\" stroke-opacity=\".7\" stroke-width=\"1.2\"/><ellipse cx=\"32\" cy=\"32\" rx=\"2.6\" ry=\"8\" fill=\"#0b0819\"/><ellipse cx=\"25\" cy=\"24\" rx=\"5\" ry=\"3\" fill=\"#ffffff\" fill-opacity=\".55\" transform=\"rotate(-30 25 24)\"/></svg>",
+  mask:"<svg class=\"rgart\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgTile)\"/><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgGlow)\"/><rect x=\"2.5\" y=\"2.5\" width=\"59\" height=\"59\" rx=\"10\" fill=\"none\" stroke=\"#ffe1b0\" stroke-opacity=\".45\"/><path d=\"M10 30c4-6 11-9 17-7 2 .7 3.5 2 5 2s3-1.3 5-2c6-2 13 1 17 7-1 7-6 12-13 12-4 0-7-2-9-5-2 3-5 5-9 5-7 0-12-5-13-12z\" fill=\"url(#rgInk)\" stroke=\"#120e28\" stroke-width=\"1.5\"/><path d=\"M10 30c4-6 11-9 17-7 2 .7 3.5 2 5 2s3-1.3 5-2c6-2 13 1 17 7\" fill=\"none\" stroke=\"url(#rgGold)\" stroke-width=\"2\"/><ellipse cx=\"22\" cy=\"32\" rx=\"5\" ry=\"3.2\" fill=\"#0b0819\"/><ellipse cx=\"42\" cy=\"32\" rx=\"5\" ry=\"3.2\" fill=\"#0b0819\"/><path d=\"M38 22c2-7 8-11 14-11-3 3-5 7-6 12zM34 22c-1-6 1-11 5-14 0 4 0 8-1 13z\" fill=\"url(#rgInk2)\" stroke=\"#120e28\" stroke-width=\"1.2\"/><circle cx=\"32\" cy=\"27.5\" r=\"2.2\" fill=\"url(#rgGold)\" stroke=\"#5c3a0c\" stroke-width=\".8\"/></svg>",
+  cloak:"<svg class=\"rgart\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgTile)\"/><rect x=\"1.5\" y=\"1.5\" width=\"61\" height=\"61\" rx=\"11\" fill=\"url(#rgGlow)\"/><rect x=\"2.5\" y=\"2.5\" width=\"59\" height=\"59\" rx=\"10\" fill=\"none\" stroke=\"#ffe1b0\" stroke-opacity=\".45\"/><path d=\"M32 14c-8 0-14 4-17 10l-4 22c5 3 10 4 14 2l7 6 7-6c4 2 9 1 14-2l-4-22c-3-6-9-10-17-10z\" fill=\"url(#rgInk)\" stroke=\"#120e28\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M15 26l3 18M22 22l2 24M42 22l-2 24M49 26l-3 18\" stroke=\"#8c7ff0\" stroke-opacity=\".5\" stroke-width=\"1.1\"/><path d=\"M20 21c4-3 8-4 12-4s8 1 12 4l-12 9z\" fill=\"url(#rgInk2)\" stroke=\"#120e28\" stroke-width=\"1.2\"/><circle cx=\"32\" cy=\"27\" r=\"3.4\" fill=\"url(#rgGold)\" stroke=\"#5c3a0c\" stroke-width=\"1\"/><circle cx=\"32\" cy=\"27\" r=\"1.2\" fill=\"#7b2fd0\"/></svg>"};
 const EPI_T = [['init','Initiative','Guard of Nature'], ['atk','Attack','Frenzied Flock'], ['sup','Support','Reversal Power'], ['def','Defense','Protective Charm']];
 const EPI_R = ['R','SR','SSR','UR']; const EPI_MAXST = {R:0, SR:0, SSR:5, UR:6};
 const EPI_PLAN_EV = [10, 150, 300, 450];
@@ -1077,6 +1099,7 @@ function normProfile(raw){
     mode: MODES.includes(p.mode) ? p.mode : 'pvp', focusBoost: p.focusBoost !== false, setup: !!p.setup, example: !!p.example,
     squadCount: clamp(Math.round(+p.squadCount || 4), 1, 4),
     raven: normRaven(p.raven),
+    seenVer: clamp(Math.round(+p.seenVer || 0), 0, 9999),
     fights: (Array.isArray(p.fights) ? p.fights : []).filter(f => f && +f.ratio > 0).slice(-300).map(f => ({id: f.id || uid('f'), at: +f.at || Date.now(), mode: MODES.includes(f.mode) ? f.mode : 'enemy', ratio: +f.ratio, win: !!f.win, mine: +f.mine || 0, theirs: +f.theirs || 0, label: String(f.label || '').slice(0, 40)})),
     rev: +p.rev || 1, updatedAt: +p.updatedAt || Date.now(), createdAt: +p.createdAt || Date.now()};
   const ids = new Set(o.heroes.map(h => h.id));
@@ -1096,9 +1119,10 @@ function exampleProfile(){
 /* ================= state + storage ================= */
 const S = {pics:{}, crop:null, profiles:{}, order:[], activeId:null, tab:'squads', heroF:'all', gearF:'all', sheet:null, draft:null, draftNew:false, confirm:null, pickQ:'', newP:null, restore:'', store:'local', sync:'', loading:true, memo:{}};
 // Storage keys never change between versions, so updates can't orphan anyone's saves.
-const APP_VERSION = 17;
+const APP_VERSION = 18;
 // Update notes: add an entry for EVERY release — what changed, and what (if anything) players need to do.
 const CHANGES = [
+  {v:18, date:'30 Nov', items:['Pictures: the Raven and its 8 gear pieces now have their own artwork, on the Heroes tab, in the Raven editor and on Upgrades.', 'The update log now shows on iPhone too, and stays until you close it. Your save remembers that you’ve read it, so it only comes back for the next update. The full log is in Guide → Update log.'], you:'Nothing to do.'},
   {v:17, date:'30 Nov', items:['New: your Raven. Add its level, might, gear and epigraphs at the top of the Heroes tab.', 'The game counts the Raven’s might in squad power, so win checks now add it to Squad 1. Enemy checks have a box for their Raven too.', 'Upgrades shows what to do with your Raven and on which Duel day: Raven Fruit and Essence on Monday, gear chests on Wednesday.', 'Squads flag epigraphs that don’t match the squad’s heroes.'], you:'Add your Raven on the Heroes tab: tap “Add your Raven”.'},
   {v:16, date:'30 Nov', items:['The app’s own address is now blueberryj4m.github.io/battle-builder. Move my save and the Guide point there.'], you:'Use blueberryj4m.github.io/battle-builder from now on.'},
   {v:15, date:'29 Nov', items:['Blue’s Battle Builder now has its own address: blueberryj4m.github.io/battle-builder. It saves by itself on any phone, with no backup codes and no sign-in.', 'On iPhone and iPad, the Claude link now has a Move my save button that takes your save to the new address in one tap.', 'On the new address, iPhone and iPad can add the app to the Home Screen so your save is kept for good.'], you:'On iPhone or iPad? Tap Move my save, then add the app to your Home Screen. Use that from now on.'},
@@ -1136,7 +1160,7 @@ const SITE_URL = 'https://blueberryj4m.github.io/battle-builder/';
 const ON_SITE = HAS_DOM && location.hostname === 'blueberryj4m.github.io';
 const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && HAS_DOM && 'ontouchend' in document);
 const STANDALONE = HAS_DOM && (navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches));
-const MOVED_KEY = 'squadforge.moved', HOME_KEY = 'squadforge.hometip';
+const MOVED_KEY = 'squadforge.moved', HOME_KEY = 'squadforge.hometip', SEEN_KEY = 'squadforge.seen';
 const LS_KEY = 'squadforge.v1';
 const PREV_KEY = 'squadforge.prev';
 function lsGet(){ try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { return null; } }
@@ -1460,12 +1484,12 @@ function heroCard(h, pl){
 /* ================= Raven ================= */
 function ravenCard(p){
   const r = p.raven;
-  if (!r.level && !r.power) return '<button class="rcard empty" data-act="raven-open">' + svg('raven') + '<span><b>Add your Raven</b><small>Level, might, gear and epigraphs. The game counts its might in every squad’s power.</small></span>' + svg('chev') + '</button>';
+  if (!r.level && !r.power) return '<button class="rcard empty" data-act="raven-open"><span class="rvpic">' + RAVEN_ART + '</span><span><b>Add your Raven</b><small>Level, might, gear and epigraphs. The game counts its might in every squad’s power.</small></span>' + svg('chev') + '</button>';
   const st = ravenStars(r.level);
-  const gear = RG_SIDES.map(([mid, side]) => '<span class="rgs">' + side.concat([mid]).map(k => '<i class="' + (k === mid ? 'mid' : '') + '" title="' + esc(RGEAR.find(x => x[0] === k)[1]) + '">' + (r.gear[k] || '–') + '</i>').join('') + '</span>').join('');
+  const gear = RG_SIDES.map(([mid, side]) => '<span class="rgs">' + side.concat([mid]).map(k => '<i class="rgt' + (k === mid ? ' mid' : '') + '" title="' + esc(RGEAR.find(x => x[0] === k)[1]) + ' Lv ' + (r.gear[k] || '–') + '">' + RG_ART[k] + '<b>' + (r.gear[k] || '–') + '</b></i>').join('') + '</span>').join('');
   const plans = r.plans.filter(pl => EPI_T.some(([k]) => pl[k].r));
-  return '<button class="rcard" data-act="raven-open">' + svg('raven') + '<span class="rmain"><b>Raven · Lv ' + r.level + '</b><small>' + (r.power ? fmt(r.power) + ' might · ' : '') + 'Fireworks ' + st + '★' +
-    (plans.length ? ' · ' + plans.length + ' epigraph plan' + (plans.length > 1 ? 's' : '') : '') + '</small><span class="rgrow">Gear ' + gear + '</span></span>' + svg('chev') + '</button>';
+  return '<button class="rcard" data-act="raven-open"><span class="rvpic">' + RAVEN_ART + '</span><span class="rmain"><b>Raven · Lv ' + r.level + '</b><small>' + (r.power ? fmt(r.power) + ' might · ' : '') + 'Fireworks ' + st + '★' +
+    (plans.length ? ' · ' + plans.length + ' epigraph plan' + (plans.length > 1 ? 's' : '') : '') + '</small><span class="rgrow">' + gear + '</span></span>' + svg('chev') + '</button>';
 }
 function ravenEpiRow(pi, k, lbl, nm, sl){
   const rs = ['', ...EPI_R].map(x => '<button class="sg ' + (sl.r === x ? 'on' : '') + '" data-act="epi-r" data-pi="' + pi + '" data-k="' + k + '" data-v="' + x + '">' + (x || 'None') + '</button>').join('');
@@ -1477,11 +1501,11 @@ function sheetRaven(){
   const p = cur(); const r = p.raven; const pl = getPlan(p, 'pvp');
   const nin = (chg, v, ph) => '<input type="number" inputmode="numeric" min="0" value="' + (v || '') + '" data-chg="' + chg + '" placeholder="' + ph + '">';
   const st = ravenStars(r.level); const ns = ravenNextStar(r.level); const sk = ravenNextSkin(r.level);
-  const top = '<div class="inrow"><label class="field-in"><span>Raven level</span>' + nin('rv-level', r.level, 'Lv on the Raven screen') + '</label><label class="field-in"><span>Raven might</span>' + nin('rv-power', r.power, 'Under the Raven') + '</label></div>' +
+  const top = '<div class="rvhead"><span class="rvpic lg">' + RAVEN_ART + '</span><div class="rvin"><label class="field-in"><span>Raven level</span>' + nin('rv-level', r.level, 'Lv on the Raven screen') + '</label><label class="field-in"><span>Raven might</span>' + nin('rv-power', r.power, 'Under the Raven') + '</label></div></div>' +
     '<p class="muted small">The game counts this might in every squad’s power, so it’s added to Squad 1 in win checks.</p>' +
     '<div class="facts"><div class="fact"><b>Fireworks ' + st + '★</b>Hits the 2 enemies with the highest HP.' + (ns ? ' Next star at Lv ' + ns + '.' : ' All 5 stars.') + '</div>' +
     (sk ? '<div class="fact"><b>Lv ' + sk[0] + ' skin</b>' + esc(sk[1]) + ': ' + esc(sk[2]) + '</div>' : '') + '</div>';
-  const gin = k => { const g = RGEAR.find(x => x[0] === k); return '<label class="field-in sm"><span>' + g[1] + '</span><input type="number" inputmode="numeric" min="0" max="99" value="' + (r.gear[k] || '') + '" data-chg="rv-gear" data-k="' + k + '" placeholder="Lv"><small class="muted">' + g[2] + '</small></label>'; };
+  const gin = k => { const g = RGEAR.find(x => x[0] === k); return '<label class="field-in sm rgin"><span class="rgpic">' + RG_ART[k] + '</span><span>' + g[1] + '</span><input type="number" inputmode="numeric" min="0" max="99" value="' + (r.gear[k] || '') + '" data-chg="rv-gear" data-k="' + k + '" placeholder="Lv"><small class="muted">' + g[2] + '</small></label>'; };
   const gear = '<h3 class="shh">Raven gear</h3><p class="muted small">Levels from the Raven Gear tab. The three pieces on each side feed the middle one.</p>' +
     RG_SIDES.map(([mid, side]) => '<div class="rgside">' + side.map(gin).join('') + '<span class="rgarrow">→</span>' + gin(mid) + '</div>').join('') +
     '<p class="muted small">Open Raven gear chests on Tech day (Wednesday) for Duel points.</p>';
@@ -1500,7 +1524,7 @@ function sheetRaven(){
 }
 function ravenGrowCard(p){
   const r = p.raven; const d = sDay();
-  if (!r.level && !r.power) return '<section class="card"><h3>' + svg('raven') + 'Raven</h3><p class="muted">Add your Raven to see what to do with it.</p><button class="btn" data-act="raven-open">' + svg('plus') + 'Add your Raven</button></section>';
+  if (!r.level && !r.power) return '<section class="card"><h3 class="rvh"><span class="rvpic xs">' + RAVEN_ART + '</span>Raven</h3><p class="muted">Add your Raven to see what to do with it.</p><button class="btn" data-act="raven-open">' + svg('plus') + 'Add your Raven</button></section>';
   const ns = ravenNextStar(r.level); const sk = ravenNextSkin(r.level);
   const lows = RGEAR.filter(([k]) => r.gear[k]).sort((a, b) => r.gear[a[0]] - r.gear[b[0]]); const lowLv = lows.length ? r.gear[lows[0][0]] : 0;
   const low = lows.filter(([k]) => r.gear[k] === lowLv).map(x => x[1]);
@@ -1509,7 +1533,7 @@ function ravenGrowCard(p){
     '<li><b>' + (d === 1 ? 'Today (Raven day)' : 'Monday (Raven day)') + ':</b> put your Raven Fruit and Raven Essence into levels.' + (d === 1 ? '' : ' Hold them until then.') + (ns ? ' Next Fireworks star at Lv ' + ns + '.' : '') + (sk ? ' Lv ' + sk[0] + ' unlocks a skin with ' + esc(sk[2]) + '.' : '') + '</li>',
     '<li><b>' + (d === 3 ? 'Today (Tech day)' : 'Wednesday (Tech day)') + ':</b> open your Raven gear chests.' + (low.length && low.length < RGEAR.length ? ' Lowest pieces: ' + esc(low.join(', ')) + ' (Lv ' + lowLv + ').' : '') + '</li>',
     '<li><b>Epigraphs:</b> ' + (r.evolve >= 10 || r.plans.length ? 'SSR and UR ones only help their own faction, so craft ' + esc(fac) + ' epigraphs and put your best plan on Squad 1. SSR needs the Epigraph Workshop at Lv 15, UR at Lv 20.' : 'they open at Raven evolve 10. Then craft ' + esc(fac) + ' ones for Squad 1. SSR needs the Epigraph Workshop at Lv 15, UR at Lv 20.') + '</li>'];
-  return '<section class="card"><div class="vh"><h3>' + svg('raven') + 'Raven · Lv ' + r.level + '</h3><button class="btn sm" data-act="raven-open">Edit</button></div><ul class="tips">' + rows.join('') + '</ul></section>';
+  return '<section class="card"><div class="vh"><h3 class="rvh"><span class="rvpic xs">' + RAVEN_ART + '</span>Raven · Lv ' + r.level + '</h3><button class="btn sm" data-act="raven-open">Edit</button></div><ul class="tips">' + rows.join('') + '</ul></section>';
 }
 
 function viewHeroes(p){
@@ -1643,7 +1667,7 @@ function viewGuide(){
   const hofWho = F.map(f => '<li><b>' + f + 's:</b> ' + ['HP','ATK','DEF'].map(s => s + ' from ' + DBL.filter(d => d.faction === f && HOF_STAT[d.key] === s).map(d => d.name).join(', ')).join(' · ') + '</li>').join('') + '<li><b>SR heroes:</b> soldier load from ' + DBL.filter(d => d.rarity === 'SR').map(d => d.name).join(', ') + '</li>';
   const antiRows = [[10,1500],[20,8700],[30,19900],[45,137900],[60,1550000],[90,20800000],[100,34600000],[120,72200000],[130,96500000],[150,176000000]].map(([l, v]) => '<tr><td>Lv ' + l + '</td><td class="n">' + comma(v) + '</td></tr>').join('');
   return '<h1>Guide</h1><p class="muted sub">The rules the builder uses, checked against community wikis and your own screenshots.</p>' +
-  '<section class="card"><details class="gl" style="margin:0;border:0"><summary style="padding-top:0">Update notes' + svg('down') + '</summary>' + notesHTML(CHANGES) + '</details></section>' +
+  '<section class="card"><details class="gl" style="margin:0;border:0"><summary style="padding-top:0">Update log' + svg('down') + '</summary>' + notesHTML(CHANGES) + '</details></section>' +
   '<section class="card"><h2>Keeping your save safe</h2><div class="gtext"><p>Your save lives in the app or browser you use, not on a server. Opening the link somewhere else starts a fresh copy.</p><p><b>Use the app’s own address: blueberryj4m.github.io/battle-builder.</b> There it saves by itself on any phone. On iPhone and iPad, add it to your Home Screen (Share, then Add to Home Screen) and your save is kept for good.</p><p><b>Inside the Claude link, iPhones and iPads forget your save when the app fully closes.</b> Apple keeps pages that run inside another site (like Claude’s page) in memory only. Tap <b>Move my save</b> there and it comes across to the app’s own address.</p><p>Moving to a new phone? Tap your save name at the top, then <b>Copy backup code</b>, and paste it on the start screen of the new phone. Photos come too.</p></div></section>' +
   '<section class="card"><h2>Factions and counters</h2>' + tri + '<div class="gtext"><p>From the in-game hint: <b>Rangers take 20% less damage from Warriors</b>, <b>Warriors take 20% less from Warlocks</b> and <b>Warlocks take 20% less from Rangers</b>.</p><p>The Demon King follows the same circle: the Warrior Blight takes extra damage from Rangers, the Ranger Blight from Warlocks and the Warlock Blight from Warriors.</p></div></section>' +
   '<section class="card"><h2>Squad faction bonus</h2><p class="muted">Applies to HP, ATK and DEF for the whole squad.</p><div class="bars">' + bars + '</div><p class="muted small">Faction research and Raven epigraphs only boost their own faction, which is another reason to stay pure.</p></section>' +
@@ -1887,8 +1911,9 @@ function render(){
       ? '<span><b>Now tap Share</b> (the square with the arrow), then <b>Add to Home Screen</b>. Open the app from there from now on. Your save comes with it. Don’t see it? Open this page in Safari first.</span><button class="btn sm" data-act="home-x">Done</button>'
       : '<span><b>Add the app to your Home Screen.</b> Safari can clear sites you haven’t opened for a while. On the Home Screen your save stays for good.</span><button class="btn sm pri" data-act="home-prep">Add to Home Screen</button><button class="icob" data-act="home-x" aria-label="Not now">' + svg('x') + '</button>') + '</div>' + html;
   }
-  if (S.news && p){
-    const list = CHANGES.filter(c => c.v > (S.newsFrom || 0) && c.v <= APP_VERSION).slice(0, 3);
+  const seen = p && !p.example ? seenOf(p) : APP_VERSION;
+  if (p && !S.newsOff && seen < APP_VERSION){
+    const list = CHANGES.filter(c => c.v > seen && c.v <= APP_VERSION).slice(0, 3);
     if (list.length) html = '<section class="news"><div class="news-h"><span class="news-t">' + svg('check') + 'Blue’s Battle Builder updated</span><button class="icob" data-act="news-x" aria-label="Dismiss">' + svg('x') + '</button></div>' + notesHTML(list) + '<p class="muted small">Your saves are safe. A copy from before the update is kept on this phone.</p></section>' + html;
   }
   $('#view').innerHTML = html;
@@ -2086,7 +2111,7 @@ C['np-server'] = t => { S.newP.server = t.value; };
 A['np-focus'] = t => { S.newP.focus = t.dataset.v; renderSheet(); };
 A['prof-create'] = () => {
   const n = S.newP || {}; const name = String(n.name || '').trim() || (n.server ? 'Server ' + String(n.server).trim() : 'My save');
-  const p = normProfile({name, server: String(n.server || '').trim(), focus: n.focus, squadCount: n.squads || 4});
+  const p = normProfile({name, server: String(n.server || '').trim(), focus: n.focus, squadCount: n.squads || 4, seenVer: APP_VERSION});
   addProfile(p, true); lsSet(); closeSheet(); S.tab = 'heroes'; render(); toast('Save created — add your heroes');
 };
 A['prof-use'] = t => { S.activeId = t.dataset.id; lsSet(); closeSheet(); render(); window.scrollTo(0, 0); };
@@ -2172,7 +2197,12 @@ A['sheet-close'] = () => { closeSheet(); render(); };
 A.sqn = t => { const p = cur(); p.squadCount = clamp(+t.dataset.v || 4, 1, 4); commit(p); };
 A['p-sq'] = t => { const p = cur(); p.squadCount = clamp(+t.dataset.v || 4, 1, 4); commit(p); };
 A['np-sq'] = t => { S.newP.squads = clamp(+t.dataset.v || 4, 1, 4); renderSheet(); };
-A['news-x'] = () => { S.news = false; render(); };
+// Dismissing the update log marks it read on this device AND in the save, so the private copy (account) remembers it
+// even on iPhone, where Claude's page loses phone storage when the app closes.
+A['news-x'] = () => { S.newsOff = true; try { localStorage.setItem(SEEN_KEY, String(APP_VERSION)); } catch (e) {}
+  const p = cur(); if (p && (p.seenVer || 0) < APP_VERSION){ p.seenVer = APP_VERSION; p.rev = (p.rev || 0) + 1; p.updatedAt = Date.now(); Store.save(p); }
+  render(); };
+function seenOf(p){ let d = 0; try { d = +localStorage.getItem(SEEN_KEY) || 0; } catch (e) {} return Math.max(p && p.seenVer || 0, d); }
 A['fight-log'] = t => {
   const p = cur(); const pl = getPlan(p, p.mode); const v = pl.verdict; if (!v) return;
   p.fights = (p.fights || []).concat([{id: uid('f'), at: Date.now(), mode: p.mode, ratio: v.ratio, win: t.dataset.v === '1', mine: v.mine, theirs: v.theirs, label: pl.c.enemy.label}]).slice(-300);
@@ -2207,12 +2237,12 @@ function boot(hd){
     if ((L.appVer || 0) !== APP_VERSION){
       try { const old = prevGet(); const merged = Object.assign({}, old ? old.profiles : {}, L.profiles);
         if (Object.keys(merged).length) localStorage.setItem(PREV_KEY, JSON.stringify({at:Date.now(), ver:L.appVer || 0, profiles:merged, order:(L.order || []).concat(old && old.order ? old.order : [])})); } catch (e) {}
-      S.news = true; S.newsFrom = L.appVer || 0;
+      try { if (localStorage.getItem(SEEN_KEY) == null && L.appVer) localStorage.setItem(SEEN_KEY, String(L.appVer)); } catch (e) {}   // the log shown before v18 counted as read
     }
     for (const id of Object.keys(L.profiles)){ try { S.profiles[id] = normProfile(L.profiles[id]); } catch (e) {} }
     S.order = (L.order || []).filter(id => S.profiles[id]); for (const id of Object.keys(S.profiles)) if (S.order.indexOf(id) < 0) S.order.push(id);
     S.activeId = S.profiles[L.activeId] ? L.activeId : (S.order[0] || null); S.tab = L.tab || 'squads'; S.heroF = L.heroF || 'all'; S.gearF = L.gearF || 'all';
-    if (S.news) lsSet();
+    if ((L.appVer || 0) !== APP_VERSION) lsSet();
   }
   if (hd && typeof hd === 'object'){ // an update arrived while the app was open: put the viewer back where they were
     try { if (hd.tab) S.tab = hd.tab; if (hd.heroF) S.heroF = hd.heroF; if (hd.gearF) S.gearF = hd.gearF; if (hd.sheet && hd.sheet.type){ S.sheet = hd.sheet; S.draft = hd.draft || null; S.draftNew = !!hd.draftNew; S.pickQ = hd.pickQ || ''; S.newP = hd.newP || null; if ((S.sheet.type === 'hero' || S.sheet.type === 'gear') && !S.draft) S.sheet = null; } } catch (e) {}
