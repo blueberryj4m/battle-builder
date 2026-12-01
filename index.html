@@ -284,6 +284,15 @@ details.gl[open] summary .ic{transform:rotate(180deg)}
 .banner.undo{flex-wrap:wrap;margin-bottom:12px;background:#0f2418;border-color:#2b6b45;color:#bdeccf} .banner.undo>span{flex:1 1 140px;min-width:0} .banner.undo .btn{flex:none}
 .shopen{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 12px} .shopen .muted{flex:1 1 160px;min-width:0}
 .btn:disabled{opacity:.45;cursor:default;filter:saturate(.5)}
+.dkl{display:flex;flex-direction:column;margin:2px 0 10px}
+.dkr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:10px 0 4px;border-top:1px solid var(--line)}
+.dkr .gln{grid-column:1/-1}
+.dkg{display:flex;gap:8px;align-items:center;min-width:0}
+.dkg>span:last-child{display:flex;flex-direction:column;gap:1px;min-width:0}
+.dkg b{font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}
+.dkg small{font-size:12px;line-height:1.3;color:var(--muted)} .dkg small.up{color:var(--good)}
+.dkg.none b{color:var(--muted);font-weight:600}
+@media (max-width:360px){.dkr{grid-template-columns:minmax(0,1fr)}}
 .av.sm{--s:28px;box-shadow:0 0 0 1.5px var(--fc)} .av.sm .rb{display:none}
 .photo-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .cropc{width:100%;max-width:320px;aspect-ratio:1;border-radius:16px;touch-action:none;margin:0 auto;display:block;background:#0b1016;cursor:grab}
@@ -696,7 +705,11 @@ const GP_HI = {weapon:[.85,.15], gloves:[.6,.4], armour:[0,1], boots:[0,1]};   /
 const GP_LO = {weapon:[1,0], gloves:[0,1], armour:[0,1], boots:[1,0]};         // blue & green: gloves HP only, boots ATK only
 const R_OFF = {DPS:1, Support:.55, Tank:.45}, R_DEF = {Tank:1, Support:.6, DPS:.45};
 const OFF_FRAC = {DPS:.8, Support:.45, Tank:.35};
-function gearMax(g){ return g.rarity === 'UR' ? 44 + 4 * Math.min(4, g.stars || 0) : g.rarity === 'SSR' ? 40 : g.rarity === 'SR' ? 15 : 0; }
+// Max levels: orange 44 + 4 per star (60 at 4★), purple 30, blue 15, green can't be levelled (lastasylum.gg gear pages; v24
+// corrected purple from 40 to 30). Saved levels aren't cut down when a save loads: gearMaxOld keeps v23's caps for that, and
+// for converting numbers that older versions saved.
+function gearMax(g){ return g.rarity === 'UR' ? 44 + 4 * Math.min(4, g.stars || 0) : g.rarity === 'SSR' ? 30 : g.rarity === 'SR' ? 15 : 0; }
+function gearMaxOld(g){ return g.rarity === 'SSR' ? 40 : gearMax(g); }
 // Gear Might (v23). Orange (UR) gear: lastasylum.gg's Power tables for every level 0-60 of each slot, plus the Power each
 // promotion star adds. They add up to the wiki's set totals (96,525 at Lv 0, 193,060 at Lv 20, 733,093 at Lv 60, and stars up
 // to +237,640 more), checked 30 Nov and 1 Dec 2026. Purple, blue and green have no published tables, so the orange table is
@@ -704,10 +717,21 @@ function gearMax(g){ return g.rarity === 'UR' ? 44 + 4 * Math.min(4, g.stars || 
 // green keep v22's ratios to purple.
 const GEAR_PW = {weapon:[30891,32475,33984,35553,37099,38624,40214,41761,43227,44851,46338,47878,49430,51024,52525,54084,55609,57184,58718,60304,61799,63394,64921,66440,67997,69554,71095,72616,74160,75705,77269,78788,80342,81896,83482,85002,86523,88073,89657,91157,92754,97644,102534,107423,112313,117895,123476,129058,134640,140914,147187,153461,159734,166700,173666,180632,187598,195255,202913,210571,218228], gloves:[34586,36354,38047,39776,41544,43236,44991,46709,48426,50143,51898,53615,55346,57113,58793,60574,62253,64021,65713,67455,69185,70916,72645,74401,76094,77848,79565,81295,83012,84793,86472,88203,89971,91674,93405,95159,96890,98607,100324,102092,103822,108889,113956,119023,124090,129775,135460,141145,146830,153133,159436,165740,172043,178964,185885,192806,199728,207267,214806,222346,229885], armour:[17590,18476,19364,20243,21094,21987,22867,23740,24619,25499,26371,27279,28151,29024,29904,30768,31648,32542,33429,34308,35173,36073,36939,37833,38705,39571,40464,41337,42223,43082,43976,44841,45720,46600,47501,48373,49266,50139,51025,51877,52757,56595,60432,64270,68108,72745,77382,82019,86656,92093,97529,102966,108403,114639,120875,127111,133348,140383,147419,154455,161490], boots:[13458,14138,14797,15454,16149,16821,17493,18166,18817,19498,20184,20863,21515,22201,22881,23318,24212,24878,25558,26223,26903,27589,28248,28927,29593,30272,30945,31625,32276,32970,33622,34314,34980,35632,36325,36984,37663,38343,39002,39695,40340,43274,46209,49144,52079,55625,59171,62717,66263,70420,74578,78735,82892,87661,92430,97199,101968,107348,112729,118109,123489]};
 const GEAR_ST = {weapon:[0,9611,21517,36903,56739,72054], gloves:[0,10200,21975,34975,53300,68379], armour:[0,6870,14745,24825,40425,54496], boots:[0,5400,11970,20520,31950,42711]};   // by stars (5 = MR)
-const GMULT = {UR:1, SSR:.65, SR:.355, R:.142};
+// v24: purple and blue gear have their own Power tables on lastasylum.gg (/en/gear/ssr and /en/gear/sr, checked 2 Dec 2026), so
+// they no longer scale the orange table. v23 put purple at .65 of orange, far too high (purple gauntlets at Lv 30 are 12,219, not
+// 56,207). Green gear has no published numbers: 0.4 of blue at Lv 0 (the ratio v23 used between them), a few hundred might.
+const GEAR_PW_LO = {"SSR":{"weapon":[5225,5479,5750,6006,6239,6527,6770,7024,7356,7588,7837,8116,8390,8626,8888,9125,9419,9647,9960,10203,10446,10724,10981,11224,11535,11748,12022,12296,12538,12818,13107],"gloves":[4882,5101,5383,5603,5872,6103,6373,6591,6824,7079,7312,7555,7812,8057,8276,8558,8789,9033,9289,9509,9765,10035,10241,10523,10717,10999,11206,11474,11744,11962,12219],"armour":[7047,7415,7761,8129,8488,8827,9166,9520,9873,10233,10607,10953,11292,11638,12006,12373,12697,13078,13411,13757,14139,14491,14837,15176,15537,15897,16250,16610,16949,17289,17648],"boots":[6159,6467,6776,7091,7400,7715,8031,8333,8634,8949,9259,9553,9890,10191,10479,10788,11124,11419,11742,12022,12359,12640,12970,13271,13572,13902,14204,14519,14828,15123,15431]},"SR":{"weapon":[1094,1151,1245,1305,1321,1406,1456,1523,1573,1632,1694,1732,1803,1884,1938,1952],"gloves":[1299,1364,1429,1494,1559,1624,1689,1754,1818,1884,1949,2014,2079,2143,2209,2274],"armour":[1240,1295,1343,1425,1479,1540,1588,1663,1703,1786,1847,1888,1963,2031,2086,2161],"boots":[490,554,579,580,618,619,645,695,709,748,772,786,836,850,901,914]}};
+const GMULT = {UR:1, SSR:.65, SR:.355, R:.142};   // v23's ratios, only for converting gear might saved with them (normProfile)
 function gearMight(g){
   const t = GEAR_PW[g.slot]; if (!t) return 0;
-  let v = t[clamp(Math.round(g.level || 0), 0, gearMax(g))] * (GMULT[g.rarity] || 0);
+  const L = clamp(Math.round(g.level || 0), 0, gearMax(g));
+  if (g.rarity === 'UR') return t[L] + GEAR_ST[g.slot][clamp(Math.round(g.stars || 0), 0, 5)];
+  if (g.rarity === 'SSR' || g.rarity === 'SR') return GEAR_PW_LO[g.rarity][g.slot][L];
+  return Math.round(GEAR_PW_LO.SR[g.slot][0] * .4);
+}
+function gearMightV2(g){   // v23's numbers, only for converting gear might saved with them
+  const t = GEAR_PW[g.slot]; if (!t) return 0;
+  let v = t[clamp(Math.round(g.level || 0), 0, gearMaxOld(g))] * (GMULT[g.rarity] || 0);
   if (g.rarity === 'UR') v += GEAR_ST[g.slot][clamp(Math.round(g.stars || 0), 0, 5)];
   return Math.round(v);
 }
@@ -715,11 +739,14 @@ function gearMight(g){
 const MS = {weapon:4000, gloves:5000, armour:7500, boots:7500};
 function setLin(L){ return L <= 20 ? 96525 + 2414 * L : 144805 + 12300 * (L - 20); }
 function gearMightV1(g){
-  const L = clamp(g.level || 0, 0, gearMax(g)); let v = setLin(L) * SHARE[g.slot] * GMULT_V1[g.rarity];
+  const L = clamp(g.level || 0, 0, gearMaxOld(g)); let v = setLin(L) * SHARE[g.slot] * GMULT_V1[g.rarity];
   if (g.rarity === 'UR'){ v += Math.min(4, Math.floor(L / 10)) * MS[g.slot]; v += (g.stars || 0) * 47528 * SHARE[g.slot]; }
   return v;
 }
-function monPct(g){ return g.rarity === 'SSR' ? 1.5 * Math.min(4, Math.floor((g.level || 0) / 10)) : 0; }
+// Purple gear's monster stat (lastasylum.gg /en/gear/ssr): 2.5% at Lv 0, rising 0.125% a level to 6.25% at Lv 30, plus +2% at
+// Lv 10, 20 and 30, so 12.25% at Lv 30. Swords and gauntlets: more damage to monsters. Armour and boots: less damage taken from
+// monsters. The Demon King counts as a monster (DTF's Demon King guide: Lv 30 purple gloves can out-damage rarer gloves there).
+function monPct(g){ if (g.rarity !== 'SSR') return 0; const L = clamp(Math.round(g.level || 0), 0, 30); return 2.5 + .125 * L + 2 * Math.floor(L / 10); }
 function gearVal(g, mb, c){
   const pr = (g.rarity === 'UR' || g.rarity === 'SSR') ? GP_HI[g.slot] : GP_LO[g.slot];
   let v = gearMight(g) * (c.offW * pr[0] * R_OFF[mb.role] + c.defW * pr[1] * R_DEF[mb.role]) * mb.mult;
@@ -733,9 +760,11 @@ function gearInfo(g){
     const ms = {weapon:'+500 ATK and +5% crit', gloves:'+500 ATK and +4% damage resistance', armour:'+136,000 HP and +20% physical resistance', boots:'+1,000 DEF and +20% energy resistance'}[s];
     return 'Orange ' + SLOT_N[s].toLowerCase() + ' give ' + base + '. Milestones at Lv 10, 20, 30 and 40 add ' + ms + ' in total. Max level is 44, plus 4 per star (60 at 4★).';
   }
-  if (r === 'SSR') return 'Purple gear has monster milestones: ' + ((s === 'weapon' || s === 'gloves') ? '+6% damage to monsters' : '−6% damage taken from monsters') + ' across Lv 10/20/30/40. Great for Demon King and hunting.' + (s === 'gloves' ? ' In monster fights the builder puts purple gloves (Lv 10+) on your damage dealers first.' : '');
-  if (r === 'SR') return 'Blue gear stops at Lv 15 with no milestones. ' + (s === 'boots' ? 'Blue boots give ATK only, so in monster fights the builder puts them on your damage dealers first.' : s === 'gloves' ? 'Blue gloves give HP only.' : '');
-  return 'Green gear can’t be strengthened.';
+  if (r === 'SSR') return (s === 'weapon' || s === 'gloves')
+    ? 'Purple ' + SLOT_N[s].toLowerCase() + ' add damage to monsters: 2.5% at Lv 0, rising to 12.25% at Lv 30 (the max), with +2% at Lv 10, 20 and 30. The Demon King counts as a monster.' + (s === 'gloves' ? ' In Demon King mode the builder weighs them against your orange gloves for each hero.' : '')
+    : 'Purple ' + SLOT_N[s].toLowerCase() + ' cut damage taken from monsters: 2.5% at Lv 0, rising to 12.25% at Lv 30 (the max). No help against the Demon King, which doesn’t hit back.';
+  if (r === 'SR') return 'Blue gear stops at Lv 15 with no milestones. ' + (s === 'boots' ? 'Blue boots give ATK only (73 at Lv 15), so they’re the boots to wear against the Demon King: orange and purple boots have no ATK.' : s === 'gloves' ? 'Blue gloves give HP only.' : '');
+  return 'Green gear can’t be strengthened.' + (s === 'boots' ? ' Green boots give a little ATK.' : s === 'gloves' ? ' Green gloves give HP only.' : '');
 }
 
 /* ================= hero model ================= */
@@ -760,8 +789,9 @@ function estPower(h, m){
 // much the model grew for level, stars and skills since (powerAt holds what they were), plus the gear the hero has now. The
 // unscaled part carries everything the model can't see (curios, skins, awakening). Skills that weren't known when the might
 // was saved don't count as upgrades.
+const GV = 3;   // how a saved might's gear part was worked out: 3 = v24's tables (2 = v23, none = v22)
 function statSnap(h){ const sk = {}; for (const k of SK) sk[k] = h.sk && h.sk[k] != null ? h.sk[k] : null; return {level: h.level || 1, stars: +h.stars || 0, sk}; }
-function normSnap(s){ if (!s || typeof s !== 'object') return null; const o = {level: clamp(Math.round(+s.level || 1), 1, 150), stars: clamp(Math.round((+s.stars || 0) * 5) / 5, 0, 10), sk:{}}; for (const k of SK){ const v = s.sk && s.sk[k]; o.sk[k] = v == null || v === '' ? null : clamp(Math.round(+v || 1), 1, 40); } if (s.gear != null && isFinite(+s.gear)) o.gear = Math.max(0, Math.round(+s.gear)); if (s.gv === 2) o.gv = 2; return o; }
+function normSnap(s){ if (!s || typeof s !== 'object') return null; const o = {level: clamp(Math.round(+s.level || 1), 1, 150), stars: clamp(Math.round((+s.stars || 0) * 5) / 5, 0, 10), sk:{}}; for (const k of SK){ const v = s.sk && s.sk[k]; o.sk[k] = v == null || v === '' ? null : clamp(Math.round(+v || 1), 1, 40); } if (s.gear != null && isFinite(+s.gear)) o.gear = Math.max(0, Math.round(+s.gear)); if (s.gv === 2 || s.gv === GV) o.gv = s.gv; return o; }
 function sameStats(a, b){ if ((a.level || 1) !== (b.level || 1) || Math.abs((+a.stars || 0) - (+b.stars || 0)) > 1e-6) return false; for (const k of SK){ const x = a.sk && a.sk[k], y = b.sk && b.sk[k]; if (x != null && y != null && x !== y) return false; } return true; }
 function coreNow(h, m, gThen){
   const core = Math.max(0, h.power - (gThen || 0));
@@ -773,11 +803,12 @@ function coreNow(h, m, gThen){
 // squad maths: stat upgrades only (gear is placed and counted by the plan itself)
 function heroPower(h, m){ m = m || meta(h); if (!(h.power > 0)) return estPower(h, m); const g = h.powerAt && h.powerAt.gear != null ? h.powerAt.gear : 0; return Math.round(coreNow(h, m, g) + g); }
 // the gear on a hero: pieces marked "Wearing it now"; if nobody's gear is marked, the PvP plan's gear stands in
-function gearOnMight(p, hid){
+function wornGear(p, hid){
   const marked = p.gear.filter(g => g.worn);
-  if (marked.length) return Math.round(marked.filter(g => g.worn === hid).reduce((s, g) => s + gearMight(g), 0));
-  const pl = getPlan(p, 'pvp'); let s = 0; for (const sl of SLOTS){ const g = pl.gear.by[hid + '|' + sl]; if (g) s += gearMight(g); } return Math.round(s);
+  if (marked.length) return marked.filter(g => g.worn === hid);
+  const pl = getPlan(p, 'pvp'); return SLOTS.map(sl => pl.gear.by[hid + '|' + sl]).filter(Boolean);
 }
+function gearOnMight(p, hid){ return Math.round(wornGear(p, hid).reduce((s, g) => s + gearMight(g), 0)); }
 function mightFull(p, h){   // null when the saved might is still current
   if (!(h.power > 0) || !h.powerAt) return null;
   const m = meta(h); const gNow = gearOnMight(p, h.id); const gThen = h.powerAt.gear != null ? h.powerAt.gear : gNow;
@@ -855,16 +886,16 @@ function ctxFor(p, mode){
   const c = {mode, mon:false, dmg:false, mix:null, dk:null, boss:null, enemy:null, favKey:'pvp', offW:1, defW:1, troops: b.troopsOn !== false};
   if (mode === 'pvp'){ if (F.includes(b.pvpF)) c.mix = {[b.pvpF]:1}; }
   else if (mode === 'enemy'){ const e = enemyInfo(b); if (e.n){ c.enemy = e; c.mix = e.mix; } }
-  else if (mode === 'dk'){ c.dmg = c.mon = true; c.dk = F.includes(b.dk) ? b.dk : 'Warrior'; c.favKey = 'dk'; }
+  else if (mode === 'dk'){ c.dmg = c.mon = c.atk = true; c.dk = F.includes(b.dk) ? b.dk : 'Warrior'; c.favKey = 'dk'; }
   else if (mode === 'boss'){ c.dmg = c.mon = true; c.favKey = 'mon'; c.boss = b.bossType === 'alliance' ? null : (F.includes(b.bossF) ? b.bossF : 'Ranger'); }
   else if (mode === 'mon'){ c.mon = true; c.favKey = 'mon'; if (b.monPower > 0) c.enemy = {rating:b.monPower, power:b.monPower, label:'Monster'}; }
   else if (mode === 'exp'){ if (F.includes(b.expF)) c.mix = {[b.expF]:1}; if (b.expPower > 0) c.enemy = {rating:b.expPower, power:b.expPower, label:'Stage enemy'}; }
-  if (c.dmg) c.defW = .3;
-  c.hall = hallBonus(p);
+  if (c.dmg) c.defW = c.atk ? 0 : .3;
+  c.hall = hallBonus(p); c.p = p;
   return c;
 }
 function counterMult(f, c){
-  if (c.dk){ if (BEATS[f] === c.dk) return 1.2; if (BEATS[c.dk] === f) return .8; return 1; }
+  if (c.dk){ if (BEATS[f] === c.dk) return 1.5; if (BEATS[c.dk] === f) return .8; return 1; }   // +50% for the counter faction (Blue's Demon King guide, DTF's guide)
   if (c.boss) return f === c.boss ? 1.5 : 1;
   if (!c.mix || !F.includes(f)) return 1;
   let off = 0, tk = 0, sum = 0;
@@ -872,8 +903,93 @@ function counterMult(f, c){
   off += 1 - sum; tk += 1 - sum;
   return Math.sqrt(off / tk);
 }
-function roleMode(role, c){ return c.dmg ? ({DPS:1.25, Support:1, Tank:.8})[role] : 1; }
-function pre(h, c){ const m = meta(h); return {h, m, id:h.id, role:m.role, fac:m.faction, base:heroPower(h, m), rm:roleMode(m.role, c), ctr:counterMult(m.faction, c), hon:honMult(m, c)}; }
+function roleMode(role, c){ return c.atk ? 1 : c.dmg ? ({DPS:1.25, Support:1, Tank:.8})[role] : 1; }
+function pre(h, c){
+  const m = meta(h); const o = {h, m, id:h.id, role:m.role, fac:m.faction, base:heroPower(h, m), rm:roleMode(m.role, c), ctr:counterMult(m.faction, c), hon:honMult(m, c)};
+  // Demon King: the hero's own ATK, without gear (gear is placed afterwards). The Stats screen's ATK already includes the Hall
+  // of Honor, the Raven and research, so they aren't added again.
+  if (c.atk){ const a = atkCore(c.p, h, m); o.base = o.core = a.v; o.atkEst = a.est; o.atkSaved = a.saved; o.hon = 1; }
+  return o;
+}
+
+/* ================= Demon King: attack only (v24) ================= */
+// Blue (2 Dec 2026): "demon king doesn't fight back. you don't NEED any tanks (can use them if they have the most attack) but you
+// don't need them. attack is all that matters. recommend the gloves and boots for it if you can". So in Demon King mode heroes
+// are picked on their ATK, whatever their role, and rows don't matter (DTF's Demon King guide found no row that hits harder).
+// A hero's ATK comes from the Stats screen, saved with the gear's ATK at that moment, else an estimate from might.
+// Gear ATK: lastasylum.gg tables (/en/gear, /en/gear/ssr, /en/gear/sr, checked 2 Dec 2026). Orange: flat Hero ATK by level,
+// +250 at Lv 10 and 30, Hero ATK% 2.5 at Lv 0 rising to 7.5 at Lv 40 and 12.5 at Lv 60; stars add flat ATK, +0.5% ATK each and
+// +500 at 1★ and 3★; a 5★ (MR) sword adds 10% damage when the hero counters the enemy. Purple swords and gauntlets: flat ATK plus
+// damage to monsters (monPct). Blue swords and boots: flat ATK only. Orange and purple boots and all armour: no ATK.
+const GEAR_ATK = {"weapon":{"UR":[887,933,974,1021,1064,1109,1155,1199,1240,1288,1329,1373,1417,1465,1507,1551,1595,1643,1686,1731,1772,1820,1864,1906,1951,1998,2040,2082,2127,2172,2217,2261,2304,2351,2397,2439,2481,2527,2574,2615,2663,2856,3050,3243,3437,3670,3904,4138,4372,4646,4920,5194,5468,5783,6097,6412,6726,7081,7436,7790,8145],"SSR":[191,200,209,217,227,237,246,255,269,275,284,295,307,315,323,332,342,351,364,372,379,392,400,408,421,427,437,447,457,468,478],"SR":[60,63,69,70,72,75,78,84,87,89,92,94,97,102,107,106]},"gloves":{"UR":[590,623,649,679,712,738,770,798,827,855,887,915,945,978,1003,1037,1062,1095,1121,1152,1182,1211,1241,1272,1299,1330,1359,1388,1417,1451,1476,1506,1538,1566,1595,1627,1657,1685,1714,1746,1776,1905,2034,2163,2292,2448,2604,2759,2915,3098,3281,3464,3646,3856,4065,4275,4485,4721,4958,5194,5431],"SSR":[127,131,141,145,154,159,167,172,177,184,190,196,203,210,214,223,229,235,242,247,254,263,266,275,278,287,290,299,307,311,319]},"boots":{"SR":[39,44,46,46,49,50,52,56,57,60,62,63,67,68,72,73]}};
+const GEAR_ST_ATK = {"weapon":[0,350,850,1550,2550,3259],"gloves":[0,300,690,1190,1840,2313]}, GEAR_ST_PCT = [0,.5,1,1.5,2,2.5];
+function urAtkPct(L){ return L <= 40 ? 2.5 + .125 * L : 7.5 + .25 * (L - 40); }
+function gearAtk(g){
+  const o = {flat:0, pct:0, mon:0, ctr:0}; if (!g) return o;
+  const L = clamp(Math.round(g.level || 0), 0, gearMax(g)), st = g.rarity === 'UR' ? clamp(Math.round(g.stars || 0), 0, 5) : 0;
+  if (g.rarity === 'UR' && (g.slot === 'weapon' || g.slot === 'gloves')){
+    o.flat = GEAR_ATK[g.slot].UR[L] + (L >= 10 ? 250 : 0) + (L >= 30 ? 250 : 0) + GEAR_ST_ATK[g.slot][st] + (st >= 1 ? 500 : 0) + (st >= 3 ? 500 : 0);
+    o.pct = urAtkPct(L) + GEAR_ST_PCT[st];
+    if (g.slot === 'weapon' && st >= 5) o.ctr = 10;
+  } else if (g.rarity === 'SSR' && (g.slot === 'weapon' || g.slot === 'gloves')){ o.flat = GEAR_ATK[g.slot].SSR[L]; o.mon = monPct(g); }
+  else if (g.rarity === 'SR' && g.slot === 'weapon') o.flat = GEAR_ATK.weapon.SR[L];
+  else if (g.rarity === 'SR' && g.slot === 'boots') o.flat = GEAR_ATK.boots.SR[L];
+  else if (g.rarity === 'R' && (g.slot === 'weapon' || g.slot === 'boots')) o.flat = Math.round((g.slot === 'weapon' ? 60 : 39) * .4);   // green: no published numbers, 0.4 of blue at Lv 0
+  return o;
+}
+function atkSum(list){ const o = {flat:0, pct:0, mon:0, ctr:0}; for (const g of list){ const a = gearAtk(g); o.flat += a.flat; o.pct += a.pct; o.mon += a.mon; o.ctr += a.ctr; } return o; }
+function atkWith(core, ga){ return (core + ga.flat) * (1 + ga.pct / 100); }
+// ATK without gear per might without gear, from Blue's 18 Stats screens (Nov 2026): tanks about .0145, damage dealers .0255,
+// supports .026. Only used for heroes with no ATK saved.
+const ATK_RATE = {Tank:.0145, DPS:.0255, Support:.026};
+// growth of ATK when a hero levels up or gains stars after their ATK was read (rough: about 2.5% a level at Lv 120)
+function atkGrow(a, b){ return Math.pow(clamp(b.level || 1, 1, 150) / clamp(a.level || 1, 1, 150), 2.5) * (1 + .05 * (+b.stars || 0)) / (1 + .05 * (+a.stars || 0)); }
+function normAtkSnap(s, h){
+  if (!s || typeof s !== 'object') return {level: h.level, stars: h.stars, g: null};
+  const g = s.g && typeof s.g === 'object' ? {flat: Math.max(0, Math.round(+s.g.flat || 0)), pct: clamp(+s.g.pct || 0, 0, 100)} : null;
+  return {level: clamp(Math.round(+s.level || 1), 1, 150), stars: clamp(Math.round((+s.stars || 0) * 5) / 5, 0, 10), g};
+}
+function atkSnap(p, h){ const ga = atkSum(wornGear(p, h.id)); return {level: h.level || 1, stars: +h.stars || 0, g: {flat: Math.round(ga.flat), pct: Math.round(ga.pct * 1000) / 1000}}; }
+// the hero's ATK without gear: v, est (estimated: none saved, or level or stars changed since), saved
+function atkCore(p, h, m){
+  m = m || meta(h);
+  if (h.atk > 0 && h.atkAt){
+    const a = h.atkAt, g = a.g || {flat:0, pct:0};
+    const core0 = Math.max(1, h.atk / (1 + (g.pct || 0) / 100) - (g.flat || 0));
+    const same = (a.level || 1) === (h.level || 1) && Math.abs((+a.stars || 0) - (+h.stars || 0)) < 1e-6;
+    return {v: same ? core0 : core0 * atkGrow(a, h), est: !same, saved: true};
+  }
+  const gThen = h.power > 0 ? (h.powerAt && h.powerAt.gear != null ? h.powerAt.gear : gearOnMight(p, h.id)) : 0;
+  const coreM = h.power > 0 ? coreNow(h, m, gThen) : estPower(h, m);
+  return {v: coreM * (ATK_RATE[m.role] || .022), est: true, saved: false};
+}
+// the hero's ATK with the gear they wear now (what the Stats screen shows)
+function heroAtk(p, h, m){ const a = atkCore(p, h, m || meta(h)); return {v: Math.round(atkWith(a.v, atkSum(wornGear(p, h.id)))), est: a.est, saved: a.saved, stale: a.saved && a.est}; }
+// damage of a squad member against the Demon King with the given gear ATK (dkM: counter faction, Tenacity, anthem, faction bonus)
+function dkDmg(mb, ga){ return atkWith(mb.core, ga) * (1 + (mb.monS + ga.mon) / 100) * mb.dkM * (mb.ctr > 1 && ga.ctr ? 1 + ga.ctr / 100 : 1); }
+// The damage a piece adds to a hero, with the rest of their planned gear. Orange swords always come first (their crit isn't
+// counted here, so a purple sword never pushes one out). A piece stays on whoever wears it unless moving it adds 15% more, and a
+// piece only moves for at least 1% more damage, so the swap list doesn't fill up with moves that change nothing (identical
+// pieces trading places, blue boots worth +0.3%).
+const DK_STAY = 1.15, DK_MIN_MOVE = .01;
+function dkGearVal(g, mb, planned){
+  const rest = planned.filter(x => x.slot !== g.slot), d0 = dkDmg(mb, atkSum(rest)), d = dkDmg(mb, atkSum(rest.concat([g]))) - d0;
+  if (!(d > 0) || (g.worn !== mb.id && d < d0 * DK_MIN_MOVE)) return 0;
+  return d * (g.worn === mb.id ? DK_STAY : 1) + (g.slot === 'weapon' && g.rarity === 'UR' ? 1e9 : 0);
+}
+function dkScore(s){
+  let total = 0;
+  for (const mb of s.members){
+    const list = SLOTS.map(sl => mb.gear[sl]).filter(Boolean), ga = atkSum(list);
+    mb.atkNow = Math.round(atkWith(mb.core, ga)); mb.dkMon = mb.monS + ga.mon;
+    mb.eff = dkDmg(mb, ga); mb.mult = mb.base ? mb.eff / mb.base : 1; total += mb.eff;
+    mb.dkGain = {};
+    for (const sl of ['weapon', 'gloves', 'boots']){ const g = mb.gear[sl]; if (!g) continue; const w = dkDmg(mb, atkSum(list.filter(x => x !== g))); mb.dkGain[sl] = w > 0 ? (mb.eff / w - 1) * 100 : 0; }
+  }
+  s.dk = {total};
+}
+const DK_DAYS = {Warlock:'Mon · Thu', Ranger:'Tue · Fri', Warrior:'Wed · Sat'};   // server days (Blue's Demon King guide)
+const DK_TODAY = {1:'Warlock', 4:'Warlock', 2:'Ranger', 5:'Ranger', 3:'Warrior', 6:'Warrior'};
 
 /* ================= squad engine ================= */
 const POSF = {front:{Tank:1, Support:.85, DPS:.8}, back:{Tank:.85, Support:1, DPS:1}};
@@ -897,15 +1013,17 @@ function evalSet(set, i, c){
   const pv = new Array(n), gain = new Array(n);
   for (let j = 0; j < n; j++){
     const x = set[j]; let v = x.base * x.rm * x.ctr * (x.hon || 1) * tenMult(x, i);
-    const a = sy.an[x.fac] || 0; if (a) v *= 1 + a / 100 * OFF_FRAC[x.role];
-    if (sy.mon) v *= 1 + sy.mon / 100 * OFF_FRAC[x.role];
-    pv[j] = v; gain[j] = v * (POSF.front[x.role] - POSF.back[x.role]);
+    const ofr = c.atk ? 1 : OFF_FRAC[x.role];   // ATK buffs count in full when only damage matters
+    const a = sy.an[x.fac] || 0; if (a) v *= 1 + a / 100 * ofr;
+    if (sy.mon) v *= 1 + sy.mon / 100 * ofr;
+    // Demon King: rows don't matter (it doesn't hit back), so tanks, then supports, are shown up front just to keep it tidy
+    pv[j] = v; gain[j] = c.atk ? ({Tank:2, Support:1, DPS:0})[x.role] - v * 1e-12 : v * (POSF.front[x.role] - POSF.back[x.role]);
   }
   const ord = []; for (let j = 0; j < n; j++) ord.push(j);
   ord.sort((a, b) => gain[b] - gain[a]);
   const front = ord.slice(0, Math.min(2, n));
   let total = 0; const eff = new Array(n);
-  for (let j = 0; j < n; j++){ const pos = front.indexOf(j) >= 0 ? 'front' : 'back'; eff[j] = pv[j] * POSF[pos][set[j].role] * (1 + fb / 100); total += eff[j]; }
+  for (let j = 0; j < n; j++){ const pos = front.indexOf(j) >= 0 ? 'front' : 'back'; eff[j] = pv[j] * (c.atk ? 1 : POSF[pos][set[j].role]) * (1 + fb / 100); total += eff[j]; }
   return {total, fb, sy, front, eff, cn};
 }
 function prefilter(free){
@@ -949,10 +1067,12 @@ function assignGear(squads, gear, c){
   squads.forEach(s => s.members.forEach(mb => mems.push({sq:s.idx, mb})));
   const take = (g, e) => { by[e.mb.id + '|' + g.slot] = g; of[g.id] = e; };
   const open = (e, g) => !by[e.mb.id + '|' + g.slot];
-  const fill = (list, sm) => {
+  const val = c.atk ? (g, mb) => dkGearVal(g, mb, SLOTS.map(sl => by[mb.id + '|' + sl]).filter(Boolean)) : (g, mb) => gearVal(g, mb, c) * Math.pow(Math.max(mb.eff, 1) / 1e6, .2);
+  const fill = (list, sm, f) => {
+    f = f || val;
     for (;;){
       let best = null, bv = 0;
-      for (const g of list){ if (of[g.id]) continue; for (const e of sm){ if (!open(e, g)) continue; const v = gearVal(g, e.mb, c) * Math.pow(Math.max(e.mb.eff, 1) / 1e6, .2); if (v > bv){ bv = v; best = [g, e]; } } }
+      for (const g of list){ if (of[g.id]) continue; for (const e of sm){ if (!open(e, g)) continue; const v = f(g, e.mb); if (v > bv){ bv = v; best = [g, e]; } } }
       if (!best) return;
       take(best[0], best[1]);
     }
@@ -960,12 +1080,33 @@ function assignGear(squads, gear, c){
   for (const g of gear){ if (!g.pin) continue; const e = mems.find(e => e.mb.id === g.pin); if (e && open(e, g)) take(g, e); }
   for (const s of squads){
     const sm = mems.filter(e => e.sq === s.idx);
+    if (c.atk){
+      // Demon King (v24): favourites first, then swords, gloves and boots by the damage they add. Then everything else (armour,
+      // boots with no ATK) stays on whoever wears it now, and an empty slot only takes a spare from the bag: gear that adds no
+      // damage here is never moved from one hero to another.
+      if (s.idx === 0) fill(gear.filter(g => g.fav && g.fav[c.favKey]), sm, (g, mb) => 1 + val(g, mb));
+      for (const sl of ['weapon', 'gloves', 'boots']) fill(gear.filter(g => g.slot === sl), sm);
+      fill(gear, sm, (g, mb) => g.worn === mb.id ? 1e9 + gearMight(g) : !g.worn ? gearMight(g) + 1 : 0);
+      continue;
+    }
     if (s.idx === 0) fill(gear.filter(g => g.fav && g.fav[c.favKey]), sm);
     if (c.mon){
       const dps = sm.filter(e => e.mb.role === 'DPS').sort((a, b) => b.mb.eff - a.mb.eff);
       for (const g of gear.filter(g => !of[g.id] && monPiece(g)).sort((a, b) => gearMight(b) - gearMight(a))){ const e = dps.find(e => open(e, g)); if (e) take(g, e); }
     }
     fill(gear, sm);
+  }
+  if (c.atk){
+    // Identical pieces (same slot, colour, level and stars) do the same job: a hero keeps their own copy rather than trading it
+    // for another one, so the swap list stays short.
+    const same = (a, b) => a.slot === b.slot && a.rarity === b.rarity && (a.level || 0) === (b.level || 0) && (a.stars || 0) === (b.stars || 0);
+    for (let k = 0; k < 3; k++) for (const e of mems) for (const sl of SLOTS){
+      const P = by[e.mb.id + '|' + sl]; if (!P || P.worn === e.mb.id) continue;
+      const Q = gear.find(q => q !== P && q.worn === e.mb.id && same(P, q)); if (!Q) continue;
+      const f = of[Q.id];
+      take(Q, e);
+      if (f) take(P, f); else delete of[P.id];
+    }
   }
   return {by, of};
 }
@@ -1005,8 +1146,10 @@ function makePlan(p, mode){
   const where = {};
   squads.forEach(s => s.members.forEach(mb => { where[mb.id] = {sq:s.idx, pos:mb.pos}; }));
   const bench = all.filter(x => !where[x.id]);
+  if (c.atk) squads.forEach(s => s.members.forEach(mb => { mb.monS = s.r.sy.mon || 0; mb.dkM = mb.ctr * tenMult(mb, s.idx) * (1 + (s.r.sy.an[mb.fac] || 0) / 100) * (1 + s.r.fb / 100); }));
   const gear = assignGear(squads, p.gear || [], c);
   squads.forEach(s => s.members.forEach(mb => SLOTS.forEach(sl => { const g = gear.by[mb.id + '|' + sl]; if (g) mb.gear[sl] = g; })));
+  if (c.atk) squads.forEach(dkScore);
   const troops = fillTroops(squads, p);
   let verdict = null;
   if (c.enemy && c.enemy.rating > 0 && squads[0].members.length){
@@ -1213,7 +1356,7 @@ function sDay(){ return serverNow().getUTCDay(); }
 function nextReset(){ const s = serverNow(); return new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate() + 1) + 2 * 36e5); }
 
 /* ================= profiles ================= */
-const HERO_FIELDS = new Set(['id','key','level','stars','sk','power','powerAt','lock','cur','honor','honorStat','name','rarity','faction','role','legacyKey']);
+const HERO_FIELDS = new Set(['id','key','level','stars','sk','power','powerAt','atk','atkAt','lock','cur','honor','honorStat','name','rarity','faction','role','legacyKey']);
 function normHero(h){
   if (!h) return null;
   const rawKey = h.key || h.legacyKey || '';
@@ -1221,6 +1364,9 @@ function normHero(h){
     honor: clamp(Math.round(+h.honor || 0), 0, 600)};
   for (const k of SK){ const v = h.sk && h.sk[k]; o.sk[k] = (v == null || v === '') ? null : clamp(Math.round(+v || 1), 1, 40); }
   o.powerAt = o.power > 0 ? (normSnap(h.powerAt) || statSnap(o)) : null;   // saves from before v22: assume the might matches today's stats
+  // ATK from the Stats screen (v24), saved with the level, stars and the gear's ATK at that moment
+  o.atk = Math.max(0, Math.round(+h.atk || 0));
+  o.atkAt = o.atk > 0 ? normAtkSnap(h.atkAt, o) : null;
   if (!o.key){
     // A hero the app no longer recognises keeps its name and details instead of being dropped.
     o.name = String(h.name || rawKey || 'Custom hero').slice(0, 40); o.rarity = RAR.includes(h.rarity) ? h.rarity : 'UR'; o.faction = F.includes(h.faction) ? h.faction : '?'; o.role = ROLES.includes(h.role) ? h.role : 'DPS';
@@ -1235,7 +1381,7 @@ function normGear(g){
   if (!g || !SLOTS.includes(g.slot)) return null;
   const o = {id: g.id || uid('g'), slot: g.slot, rarity: GR.includes(g.rarity) ? g.rarity : 'UR', level: 0, stars: 0, fav: {dk: !!(g.fav && g.fav.dk), mon: !!(g.fav && g.fav.mon), pvp: !!(g.fav && g.fav.pvp)}, pin: g.pin || '', worn: g.worn || '', note: String(g.note || '').slice(0, 60)};
   o.stars = o.rarity === 'UR' ? clamp(Math.round(+g.stars || 0), 0, 5) : 0;
-  o.level = clamp(Math.round(+g.level || 0), 0, gearMax(o));
+  o.level = clamp(Math.round(+g.level || 0), 0, gearMaxOld(o));   // v24 lowered purple's cap to 30, but saved levels are never cut down
   return o;
 }
 /* Saves are never rebuilt from scratch: new versions only add fields with defaults, and anything
@@ -1260,13 +1406,15 @@ function normProfile(raw){
     rev: +p.rev || 1, updatedAt: +p.updatedAt || Date.now(), createdAt: +p.createdAt || Date.now()};
   const ids = new Set(o.heroes.map(h => h.id));
   o.gear.forEach(g => { if (g.pin && !ids.has(g.pin)) g.pin = ''; if (g.worn && !ids.has(g.worn)) g.worn = ''; });
-  // v23 changed how gear might is worked out. A saved might whose gear part was worked out the old way is converted for the
-  // pieces the hero wears; with no pieces marked as worn the old number is dropped (the gear then counts as unchanged).
+  // v23 and v24 changed how gear might is worked out (v23: orange tables; v24: purple and blue tables). A saved might whose gear
+  // part was worked out an older way is converted for the pieces the hero wears; with no pieces marked as worn the old number
+  // is dropped (the gear then counts as unchanged).
   const marked = o.gear.some(g => g.worn);
-  o.heroes.forEach(h => { const a = h.powerAt; if (!a || a.gear == null || a.gv === 2) return;
-    if (!marked){ delete a.gear; return; }
-    const mine = o.gear.filter(g => g.worn === h.id), was = mine.reduce((s, g) => s + gearMightV1(g), 0), now = mine.reduce((s, g) => s + gearMight(g), 0);
-    if (was > 0) a.gear = Math.round(a.gear * now / was); a.gv = 2; });
+  o.heroes.forEach(h => { const a = h.powerAt; if (!a || a.gear == null || a.gv === GV) return;
+    if (!marked){ delete a.gear; delete a.gv; return; }
+    const old = a.gv === 2 ? gearMightV2 : gearMightV1;
+    const mine = o.gear.filter(g => g.worn === h.id), was = mine.reduce((s, g) => s + old(g), 0), now = mine.reduce((s, g) => s + gearMight(g), 0);
+    if (was > 0) a.gear = Math.round(a.gear * now / was); a.gv = GV; });
   o.battle.enemy = (Array.isArray(o.battle.enemy) ? o.battle.enemy : []).slice(0, 5).map(e => ({key: e && e.key && DB[e.key] ? e.key : '', fac: e && F.includes(e.fac) ? e.fac : '?', level: clamp(Math.round(+(e && e.level) || 100), 1, 150), stars: clamp(+(e && e.stars) || 0, 0, 10), power: Math.max(0, Math.round(+(e && e.power) || 0))}));
   const out = Object.assign({}, p, o); out.schema = SCHEMA;
   return out;
@@ -1641,6 +1789,43 @@ var SR = (function(){
     return best;
   }
 
+  // ---------- ATK on the Stats tab (v24): the first of the four white numbers under the level (ATK, HP, DEF, CMD) ----------
+  function parseNum(r, line){
+    var g = glyphsOf(r.cs, line, SETS.panelx);
+    if (g.length < 1 || g.length > 9) return null;
+    for (var i = 0; i < g.length; i++) if (!isD(g[i].c)) return null;
+    var digits = g.map(function(x){ return x.c; }).join(''), worst = Math.max.apply(null, g.map(function(x){ return x.d; }));
+    var pos = [];
+    line.marks.forEach(function(m){
+      var cx = (m.x0 + m.x1) / 2; if (m.y1 < line.cy) return;
+      var k = 0; for (var j = 0; j < g.length; j++) if ((g[j].comp.x0 + g[j].comp.x1) / 2 < cx) k++;
+      if (k > 0 && k < g.length && pos.indexOf(k) < 0) pos.push(k);
+    });
+    pos.sort(function(a, b){ return a - b; });
+    var want = []; for (var p = digits.length - 3; p > 0; p -= 3) want.unshift(p);
+    var commaOK = pos.length === want.length && pos.every(function(v, i){ return v === want[i]; });
+    return {value: +digits, digits: digits, worst: worst, commaOK: commaOK, cx: (line.x0 + line.x1) / 2 + r.mk.x0, cy: line.cy + r.mk.y0, h: line.h};
+  }
+  function readStatsRow(img, lv, tab){
+    var W = img.w, y0 = lv.box[3] + W * 0.04, y1 = Math.min(tab.y0, lv.box[3] + W * 0.3);
+    if (y1 - y0 < W * 0.03) return null;
+    var r = Lay.textLines(img, W * 0.02, y0, W * 0.98, y1, 'white', {minH: W * 0.012, maxH: W * 0.05, gap: 1.0, maxAsp: 1.6, minArea: 6});
+    var nums = [];
+    r.lines.forEach(function(L){ if (L.glyphs.length < 2) return; var n = parseNum(r, L); if (n) nums.push(n); });
+    if (!nums.length) return null;
+    // the four numbers share one row: keep the row with the most numbers (the highest one on a tie)
+    var rows = [];
+    nums.forEach(function(n){
+      var row = null; for (var i = 0; i < rows.length; i++) if (Math.abs(rows[i].cy - n.cy) <= n.h * 0.5){ row = rows[i]; break; }
+      if (row) row.n.push(n); else rows.push({cy: n.cy, n: [n]});
+    });
+    rows.sort(function(a, b){ return b.n.length - a.n.length || a.cy - b.cy; });
+    var row = rows[0].n.slice().sort(function(a, b){ return a.cx - b.cx; }), atk = null;
+    for (var k = 0; k < row.length; k++) if (row[k].cx < W * 0.3){ atk = row[k]; break; }
+    if (!atk) return null;
+    return {value: atk.value, worst: Math.round(atk.worst * 1000) / 1000, commaOK: atk.commaOK, row: row.length};
+  }
+
   // white "Lv.N" labels on the icons at the sides (gear on Stats, skills on Skill)
   function sideLabels(img, x0, x1, y0, y1){
     var W = img.w, r = Lay.textLines(img, x0, y0, x1, y1, 'white', {minH: W * 0.007, maxH: W * 0.04, gap: 1.0, maxAsp: 1.6, minArea: 6});
@@ -1930,6 +2115,7 @@ var SR = (function(){
     var rarity = out.name ? out.name.rarity : null;
     if (tab.tab === 'stats'){
       var lv = findLevel(img, mt); out.level = lv ? {value: lv.value, worst: Math.round(lv.worst * 1000) / 1000} : null;
+      out.atk = lv ? readStatsRow(img, lv, tab) : null;
       out.gear = readGear(img, mt, nm);
     } else if (tab.tab === 'stars'){
       out.stars = readStars(img, mt);
@@ -1946,9 +2132,10 @@ return {read: SR.read, load: SRC.loadImage};
 
 const S = {pics:{}, crop:null, profiles:{}, order:[], activeId:null, tab:'squads', heroF:'all', gearF:'all', sheet:null, draft:null, draftNew:false, confirm:null, pickQ:'', newP:null, restore:'', store:'local', sync:'', loading:true, memo:{}};
 // Storage keys never change between versions, so updates can't orphan anyone's saves.
-const APP_VERSION = 23;
+const APP_VERSION = 24;
 // Update notes: add an entry for EVERY release — what changed, and what (if anything) players need to do.
 const CHANGES = [
+  {v:24, date:'2 Dec', items:['Demon King now goes on attack only, because the Demon King doesn’t hit back: heroes are picked on their ATK, tanks too if they hit hardest, and rows don’t matter. The counter faction now gets +50% (the app had +20%).', 'New: Gloves and boots for the Demon King. For each Squad 1 hero it picks the gloves and boots that add the most damage and shows how much. Purple gloves add damage to monsters (12.25% at Lv 30) and the Demon King counts as one, so they can beat low-level orange gloves. Only blue and green boots have ATK.', 'ATK: Fill from screenshots now reads it from the Stats screen, and you can type it in each hero. Heroes without it get an estimate from their might.', 'Purple and blue gear might now comes from the game’s own tables, so might estimates for heroes wearing them are closer. Purple gear stops at Lv 30 (the app said 40).', 'The Demon King card shows each Blight’s days (Warlock Mon · Thu, Ranger Tue · Fri, Warrior Wed · Sat) and that your best single hit sets your rank.'], you:'Before your next Demon King, add your main heroes’ Stats screens with From screenshots so their ATK is exact.'},
   {v:23, date:'1 Dec', items:['Fill from screenshots: on the Heroes tab, or in a hero’s editor, pick screenshots of heroes’ Stats, Stars and Skill screens, as many heroes as you like. The app reads level, might, gear (rarity, level and stars), stars and skill levels, shows old → new for each, and saves only what you tick. Undo puts it all back.', 'A might read from a screenshot is saved with the gear the hero wears in it, so the gear’s might is kept apart from the hero’s own, and gear levelled up later adds on top.', 'Orange gear might now comes from per-level and per-star tables (lastasylum.gg, matching the wiki’s set totals), so might after upgrades is closer. Purple, blue and green gear are still estimates.', 'Screenshots are read on your phone. Nothing is uploaded.'], you:'Try it on one hero first: screenshot their Stats, Stars and Skill screens and pick all three.'},
   {v:22, date:'30 Nov', items:['Might after upgrades: change a hero’s level, stars or skills, or their gear, and the hero editor estimates their new might from your last real might. Curios, skins and the gear they wear stay counted. Tap Save, or type the exact number. Hero cards show the estimate with ≈ until you do.', 'The Raven gets the same: level it up and it estimates the new might, learned from the Raven might you’ve saved at different levels.', 'Squad ratings on the Squads tab now include your Raven’s might.', 'New in Upgrades: Gear to craft, which orange pieces to make next for your main squad, by role. Add your Tempered Steel and Gear Workshop level under What you have.', 'SSR heroes no longer get badges, antitoxin or star advice, except Claire, who can turn into UR Claire (Advanced) at 10★. SSR universal shards get their own list: Claire, Ash and Stellar to 10★, then your main faction’s SSRs, then Hall of Honor levels.'], you:'Nothing to do.'},
   {v:21, date:'30 Nov', items:['More drawings by Blue: gear now has a different look for each rarity, plus new faction and role badges, a new Raven, its 8 gear pieces and its Fireworks skill.'], you:'Nothing to do.'},
@@ -2217,12 +2404,15 @@ function modeCard(p, pl){
       (e.n ? '<p class="hint">Enemy: ' + esc(countsTxt(e.cn)) + (e.fb ? ' (+' + e.fb + '% faction bonus)' : '') + ' · ' + fmt(e.power) + ' hero power</p>' : '') + '</section>';
   }
   if (p.mode === 'dk'){
-    const k = b.dk; const good = beater(k), bad = BEATS[k];
+    const k = b.dk; const good = beater(k), bad = BEATS[k], today = DK_TODAY[d] || '';
     const favs = p.gear.filter(g => g.fav.dk);
+    const s0 = pl.squads[0], est = s0 ? s0.members.filter(mb => mb.atkEst).map(mb => mb.m.name) : [];
     return '<section class="card ctx"><h3>' + art('m_dk') + 'Demon King</h3><div class="lbl">Which Blight is up?</div><div class="seg">' + F.map(f => '<button class="sg ' + (k === f ? 'on' : '') + '" style="--fc:' + FC[f] + '" data-act="dk" data-v="' + f + '">' + art(f) + f + ' Blight</button>').join('') + '</div>' +
-      '<p class="hint"><b style="color:' + FC[good] + '">' + good + 's</b> deal extra damage to the ' + k + ' Blight. <b style="color:' + FC[bad] + '">' + bad + 's</b> are the weak pick. This mode ranks squads on damage, so damage dealers count for more than tanks.</p>' +
-      '<div class="facts"><div class="fact"><b>' + ((d === 3 || d === 6) ? '<span class="today">On today</span>' : 'Wed · Sat') + '</b>Runs Wednesday and Saturday (server time)</div><div class="fact"><b>10 a day</b>Attacks per day, solo only (no rallies)</div><div class="fact"><b>3 attacks</b>Unlock every daily reward</div><div class="fact"><b>Total damage</b>Sets your server ranking</div></div>' +
-      '<div class="lbl">Your Demon King favourites</div>' + (favs.length ? '<div class="row">' + favs.map(gearMini).join('') + '<span class="muted small">Always go on your best Squad 1 damage dealer here.</span></div>' : '<p class="hint">Found gear that hits harder on the Demon King? Open it in Gear and tap “Demon King” under favourites.</p>') + '</section>';
+      (today && today !== k ? '<div class="row"><span class="muted small">Today is a ' + today + ' Blight day.</span><button class="btn sm" data-act="dk" data-v="' + today + '">Switch to ' + today + ' Blight</button></div>' : '') +
+      '<p class="hint"><b style="color:' + FC[good] + '">' + good + 's</b> deal +50% damage to the ' + k + ' Blight. <b style="color:' + FC[bad] + '">' + bad + 's</b> are the weak pick. The Demon King doesn’t hit back, so only attack counts: heroes are picked on their ATK, tanks too if they hit hardest, and rows don’t matter.</p>' +
+      '<div class="facts"><div class="fact"><b>' + (today === k ? '<span class="today">On today</span>' : DK_DAYS[k]) + '</b>' + k + ' Blight days (server time)</div><div class="fact"><b>10 a day</b>Attacks per day, solo only (no rallies)</div><div class="fact"><b>3 attacks</b>Unlock every daily reward</div><div class="fact"><b>Best hit</b>Your highest single attack sets your rank</div></div>' +
+      (est.length ? '<div class="row"><span class="muted small">ATK for ' + esc(est.join(', ')) + ' is estimated from might. Add their Stats screens for exact picks.</span><button class="btn sm" data-act="shot-open">' + svg('camera') + 'From screenshots</button></div>' : '') +
+      '<div class="lbl">Your Demon King favourites</div>' + (favs.length ? '<div class="row">' + favs.map(gearMini).join('') + '<span class="muted small">Always go on a Squad 1 hero here, where they add the most damage.</span></div>' : '<p class="hint">Found gear that hits harder on the Demon King? Open it in Gear and tap “Demon King” under favourites.</p>') + '</section>';
   }
   if (p.mode === 'boss'){
     const t = b.bossType;
@@ -2239,6 +2429,23 @@ function modeCard(p, pl){
   return '<section class="card ctx"><h3>' + art('m_exp') + 'Expedition</h3><div class="inrow"><label class="field-in"><span>Level</span><input type="number" inputmode="numeric" min="1" value="' + (b.expLv || '') + '" data-chg="exp-lv"></label><label class="field-in"><span>Stage (1–20)</span><input type="number" inputmode="numeric" min="1" max="20" value="' + (b.expSt || '') + '" data-chg="exp-st"></label><label class="field-in"><span>Enemy power</span><input type="number" inputmode="numeric" min="0" value="' + (b.expPower || '') + '" data-chg="exp-pw" placeholder="Shown on the stage"></label></div>' +
     '<div class="lbl">Enemy faction</div>' + facSeg('expf', b.expF, true, 'Unknown') +
     '<div class="strip" aria-label="Stage rewards">' + strip + '</div><p class="muted small">Stages 5, 10 and 15 pay double. Stage 20 pays 4×. Once you pick a level you’re locked in until you clear or reset it, so check stage 20 here first and pick the highest level you can fully clear.</p></section>';
+}
+// Gloves and boots for the Demon King (v24): what each Squad 1 hero should wear there, and how much damage it adds.
+function dkGearHTML(p, pl){
+  const s = pl.squads[0]; if (!s || !s.members.length) return '';
+  const pc = v => '+' + (v >= 9.95 ? Math.round(v) : v.toFixed(1)) + '%';
+  const cell = (mb, sl) => {
+    const g = mb.gear[sl], v = mb.dkGain && mb.dkGain[sl];
+    if (!g) return '<span class="dkg none">' + art(sl, 'ghost') + '<span><b>' + (sl === 'boots' ? 'Any boots' : 'No spare gloves') + '</b><small>' + (sl === 'boots' ? 'no ATK to add' : 'add more in Gear') + '</small></span></span>';
+    const from = g.worn === mb.id ? 'already on' : g.worn ? 'from ' + nameOf(p, g.worn) : 'from your bag';
+    return '<span class="dkg">' + gearMini(g) + '<span><b>' + esc(gearLabel(g)) + '</b><small' + (v > .05 ? ' class="up">' + pc(v) + ' damage' : '>no damage here') + ' · ' + esc(from) + '</small></span></span>';
+  };
+  const rows = s.members.map(mb => '<div class="dkr"><span class="gln">' + avatar(mb.h, mb.m, 'sm') + '<b>' + esc(mb.m.name) + '</b></span>' + cell(mb, 'gloves') + cell(mb, 'boots') + '</div>').join('');
+  const lowBoots = p.gear.some(g => g.slot === 'boots' && (g.rarity === 'SR' || g.rarity === 'R'));
+  return '<section class="card"><h3>' + art('gloves') + 'Gloves and boots for the Demon King</h3><div class="dkl">' + rows + '</div>' +
+    '<p class="muted small">Gloves: orange ones add ATK and ATK%. Purple ones add damage to monsters (12.25% at Lv 30), and the Demon King counts as a monster, so a levelled purple pair can beat low-level orange ones. The builder works it out for each hero.</p>' +
+    '<p class="muted small">Boots: only blue and green boots have ATK (blue: 73 at Lv 15). Orange and purple boots add nothing here, so they stay where they are.' + (lowBoots ? '' : ' You have no blue or green boots, so your boots don’t change anything.') + '</p>' +
+    '<p class="muted small">Swap back after: PvP uses your everyday gear. ' + (p.setup ? 'Swaps to make, below, lists every move.' : 'Tap “I’ve set this up” below once your game matches, and it lists only the swaps next time.') + '</p></section>';
 }
 function verdictCard(pl){
   const v = pl.verdict; if (!v) return '';
@@ -2270,7 +2477,7 @@ function token(mb, s, pl){
   if (mb.ctr >= 1.02) cb = '<span class="tb2 up">▲' + Math.round((mb.ctr - 1) * 100) + '%</span>';
   else if (mb.ctr <= .98) cb = '<span class="tb2 dn">▼' + Math.round((1 - mb.ctr) * 100) + '%</span>';
   return '<button class="tok" data-act="hero-view" data-id="' + h.id + '" aria-label="' + esc(m.name) + ', ' + (mb.pos === 'front' ? 'front row' : 'back row') + '">' + avatar(h, m) + (tm > 1 ? '<span class="tb1">XX +' + Math.round((tm - 1) * 100) + '%</span>' : '') + cb +
-    '<span class="tn">' + esc(m.name) + '</span><span class="ts num">Lv' + h.level + ' · ' + fullStars(h.stars) + '★</span><span class="gps">' + gp + '</span></button>';
+    '<span class="tn">' + esc(m.name) + '</span><span class="ts num">' + (pl.c.atk && mb.atkNow ? (mb.atkEst ? '≈' : '') + fmt(mb.atkNow) + ' ATK' : 'Lv' + h.level + ' · ' + fullStars(h.stars) + '★') + '</span><span class="gps">' + gp + '</span></button>';
 }
 function boardHTML(s, pl, p){
   const i = s.idx; const mem = s.members;
@@ -2282,7 +2489,7 @@ function boardHTML(s, pl, p){
   for (const f of F){ const a = s.r.sy.an[f]; if (a && s.r.cn[f]) pills.push('<span class="pill" style="--fc:' + FC[f] + '">' + roleArt('Support') + esc(s.r.sy.src[f]) + ' +' + a.toFixed(1) + '% ' + f + ' ATK</span>'); }
   if (s.r.sy.mon) pills.push('<span class="pill amber">' + esc(s.r.sy.monSrc) + ' +' + s.r.sy.mon.toFixed(1) + '% vs monsters</span>');
   const ten = mem.filter(x => tenMult(x, i) > 1).length; if (ten) pills.push('<span class="pill amber">Tenacity on ×' + ten + '</span>');
-  const rv = ravenMight(p); if (rv) pills.push('<button class="pill" data-act="raven-open">' + svg('raven') + 'Raven +' + fmt(rv) + ' might</button>');
+  const rv = ravenMight(p); if (rv && !pl.c.atk) pills.push('<button class="pill" data-act="raven-open">' + svg('raven') + 'Raven +' + fmt(rv) + ' might</button>');
   const ec = epiCheck(planFor(p, i), s.r.cn);
   if (ec && ec.n) pills.push(ec.off.length ? '<button class="pill bad" data-act="raven-open">Epigraphs for ' + esc(ec.off.join(' & ')) + 's, but none here</button>'
     : '<button class="pill amber" data-act="raven-open">' + svg('raven') + 'Epigraphs ×' + ec.n + (Object.keys(ec.facs).length ? ' · ' + esc(Object.keys(ec.facs).join(' & ')) : '') + '</button>');
@@ -2295,7 +2502,7 @@ function boardHTML(s, pl, p){
   }
   const gl = '<details class="gl"' + (i === 0 ? ' open' : '') + '><summary>Gear for Squad ' + (i + 1) + svg('down') + '</summary>' + mem.map(mb => '<div class="glr"><span class="gln">' + avatar(mb.h, mb.m, 'sm') + '<b>' + esc(mb.m.name) + '</b></span><span class="gls">' + SLOTS.map(sl => mb.gear[sl] ? gearMini(mb.gear[sl]) : '<span class="gmini none" title="' + SLOT_N[sl] + ': nothing spare">' + art(sl, 'ghost') + '</span>').join('') + '</span></div>').join('') + '</details>';
   const trl = tr && tr.cap ? '<div class="trow">' + art('troops') + (tr.n ? '<b>' + comma(tr.n) + '</b> of ' + comma(tr.cap) + ' soldiers · ' + (tr.used.map(u => 'T' + u.tier).join(', ')) + ' · ' + fmt(tr.might) + ' might' : comma(tr.cap) + ' soldier slots' + (p.troops.length ? ' · no troops left' : '')) + '</div>' : '';
-  return '<section class="board" style="--fc:' + (dom ? FC[dom] : 'var(--line-2)') + '"><header class="bh"><div class="sqn"><small>Squad</small><b>' + (i + 1) + '</b></div><div class="bm"><div class="rt num">' + fmt(s.r.total + rv) + '<small>' + (i === 0 ? 'main squad rating' : 'rating') + (rv ? ', Raven included' : '') + '</small></div><div class="pills">' + pills.join('') + '</div></div></header>' +
+  return '<section class="board" style="--fc:' + (dom ? FC[dom] : 'var(--line-2)') + '"><header class="bh"><div class="sqn"><small>Squad</small><b>' + (i + 1) + '</b></div><div class="bm"><div class="rt num">' + (pl.c.atk ? fmt(s.dk.total) + '<small>' + (i === 0 ? 'main squad ' : '') + 'attack score</small>' : fmt(s.r.total + rv) + '<small>' + (i === 0 ? 'main squad rating' : 'rating') + (rv ? ', Raven included' : '') + '</small>') + '</div><div class="pills">' + pills.join('') + '</div></div></header>' +
     '<div class="field"><div class="frow"><span class="rl">Front</span><div class="toks">' + front.map(x => token(x, s, pl)).join('') + '</div></div><div class="frow"><span class="rl">Back</span><div class="toks">' + back.map(x => token(x, s, pl)).join('') + '</div></div></div>' + close + gl + trl + '</section>';
 }
 function movesOf(p, pl){
@@ -2319,7 +2526,7 @@ function viewSquads(p){
   if (!p.heroes.length) return modeBar(p) + '<section class="card"><h3>Add your heroes first</h3><p class="muted">Pop in your heroes (level, stars, skills) and your gear. The builder does the rest.</p><div class="btnrow"><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add a hero</button><button class="btn" data-act="tab" data-v="gear">Add gear</button></div></section>';
   const pl = getPlan(p, p.mode);
   const bench = pl.bench.length ? '<section class="card"><h3>Not in a squad</h3><div class="row">' + pl.bench.map(x => '<button class="pill" data-act="hero-edit" data-id="' + x.id + '" style="--fc:' + FC[x.fac] + '">' + art(x.fac) + esc(x.m.name) + (x.h.lock === 'x' ? ' · benched by you' : '') + '</button>').join('') + '</div></section>' : '';
-  return (p.example ? '<div class="banner">' + svg('info') + 'This is example data. Create your own save from the top bar to start.</div>' : '') + modeBar(p) + modeCard(p, pl) + verdictCard(pl) + troopBar(p) +
+  return (p.example ? '<div class="banner">' + svg('info') + 'This is example data. Create your own save from the top bar to start.</div>' : '') + modeBar(p) + modeCard(p, pl) + (p.mode === 'dk' ? dkGearHTML(p, pl) : '') + verdictCard(pl) + troopBar(p) +
     '<div class="row"><span class="lbl">Squads you can send</span><div class="seg">' + [1, 2, 3, 4].map(n => '<button class="sg ' + (p.squadCount === n ? 'on' : '') + '" data-act="sqn" data-v="' + n + '" aria-label="' + n + ' squads">' + n + '</button>').join('') + '</div></div>' +
     '<div class="boards">' + pl.squads.map(s => boardHTML(s, pl, p)).join('') + '</div>' + bench + setupHTML(p, pl);
 }
@@ -2615,6 +2822,11 @@ function sheetCrop(){
   return sheetWrap('Position the photo', '<p class="muted">Drag to move it and use the slider to zoom. The circle is what shows on the hero.</p><canvas id="cropc" class="cropc" width="560" height="560" aria-label="Photo crop area"></canvas><label class="field-in"><span>Zoom</span><input type="range" min="1" max="4" step="0.01" value="' + S.crop.zoom + '" data-inp="crop-zoom" aria-label="Zoom"></label>',
     '<button class="btn" data-act="crop-cancel">Cancel</button><button class="btn pri wide" data-act="crop-ok">' + svg('check') + 'Use photo</button>');
 }
+function atkBlockHTML(p, d, m){
+  const e = heroAtk(p, d, m);
+  return '<div class="blk"><div class="lbl">ATK (from the Stats screen)</div><input type="number" inputmode="numeric" min="0" value="' + (d.atk || '') + '" data-chg="d-atk" placeholder="Leave blank to estimate (≈' + fmt(e.v) + ')"><span class="muted small">The first number under the level on the Stats screen, with the gear the hero wears. The Demon King only counts attack, so this picks your Demon King squad.' +
+    (e.stale ? ' Saved at Lv ' + d.atkAt.level + ' · ' + fmtStars(d.atkAt.stars) + ', so the builder uses ≈' + fmt(e.v) + ' until you update it.' : '') + '</span></div>';
+}
 function sheetHero(){
   if (S.crop) return sheetCrop();
   const d = S.draft; const m = meta(d); const p = cur(); const cap = skillCap(d.stars); const f = fullStars(d.stars); const steps = Math.round((d.stars - f) * 5);
@@ -2648,12 +2860,12 @@ function sheetHero(){
     picRow + '</div></div>' +
     '<input type="file" accept="image/*" id="picin" data-chg="pic-file" hidden>' +
     (picTip ? '<p class="muted small">' + picTip + '</p>' : '') +
-    '<div class="shbtn"><button class="btn sm" data-act="shot-open" data-id="' + esc(d.id) + '">' + svg('camera') + 'Fill from screenshots</button><span class="muted small">Reads level, might, gear, stars and skills from the game’s hero screens.</span></div>' +
+    '<div class="shbtn"><button class="btn sm" data-act="shot-open" data-id="' + esc(d.id) + '">' + svg('camera') + 'Fill from screenshots</button><span class="muted small">Reads level, might, ATK, gear, stars and skills from the game’s hero screens.</span></div>' +
     (m.db && (m.db.note || m.db.alias) ? '<p class="hint">' + esc(m.db.note) + (m.db.alias ? ' Some sites call this hero ' + esc(m.db.alias) + '.' : '') + '</p>' : '') + custom +
     '<div class="blk"><div class="lbl">Hero level</div>' + stepper('d-lv', 'd-lvset', d.level, [-5, -1, 1, 5], ' min="1" max="150" aria-label="Hero level"') + '<span class="muted small">Your cap is ' + lvCap + (p.sanct ? ' (Sanctuary ' + p.sanct + ')' : '') + '.</span></div>' +
     '<div class="blk"><div class="lbl">Stars · ' + fmtStars(d.stars) + ' · skill cap ' + cap + '</div><div class="spick">' + starsH + '</div><div class="pips"><span class="muted small">Steps into the next star:</span>' + pips + '</div></div>' + hall +
     '<div class="blk"><div class="lbl">Skill levels (same layout as the hero screen)</div><div class="skg">' + skc('auto') + skc('ult') + skc('act') + skc('pas') + '</div><p class="muted small">XX Tenacity: ' + (ten ? '<b style="color:var(--good)">unlocked</b> — +' + ({UR:20, SSR:10, SR:5}[m.rarity]) + '% when this hero is in Squads 2–4.' : 'unlocks at Lv 30 and 8★.') + '</p></div>' +
-    '<div class="blk"><div class="lbl">Power (from the hero screen)</div><input type="number" inputmode="numeric" min="0" value="' + (d.power || '') + '" data-chg="d-pow" placeholder="Leave blank to estimate (≈' + fmt(estPower(d, m)) + ')"><span class="muted small">The number next to the crossed swords. It makes the builder much more accurate.</span>' + mightUpHTML(p, d, m) + '</div>' +
+    '<div class="blk"><div class="lbl">Power (from the hero screen)</div><input type="number" inputmode="numeric" min="0" value="' + (d.power || '') + '" data-chg="d-pow" placeholder="Leave blank to estimate (≈' + fmt(estPower(d, m)) + ')"><span class="muted small">The number next to the crossed swords. It makes the builder much more accurate.</span>' + mightUpHTML(p, d, m) + '</div>' + atkBlockHTML(p, d, m) +
     '<div class="blk"><div class="lbl">Squad</div><div class="seg">' + locks.map(([v, l]) => '<button class="sg ' + (d.lock === v ? 'on' : '') + '" data-act="d-lock" data-v="' + v + '">' + l + '</button>').join('') + '</div><span class="muted small">Auto lets the builder choose. Bench keeps this hero out of every squad.</span></div>' +
     (S.draftLive ? '<p class="okline small">' + svg('check') + ' Changes save as you go.</p>' : '');
   const foot = (S.draftLive ? '<button class="btn danger" data-act="hero-del">' + (S.confirm === 'hero' ? 'Tap again to remove' : 'Remove') + '</button>' : '') + '<button class="btn pri wide" data-act="hero-done">' + svg('check') + (S.draftLive ? 'Done' : 'Add hero') + '</button>';
@@ -2703,14 +2915,20 @@ function sheetHeroView(){
   if (!mb) return sheetWrap('Hero', '<p class="muted">Not in a squad right now.</p>', '');
   const c = pl.c; const rows = [];
   const sign = v => (v >= 1 ? '<span class="up">+' : '<span class="dn">−') + Math.abs(Math.round((v - 1) * 100)) + '%</span>';
-  rows.push(['Power' + (mb.h.power > 0 ? '' : ' (estimated)'), fmt(mb.base)]);
-  if (c.dmg) rows.push([mb.role + ' in a damage fight', sign(mb.rm)]);
-  const pf = POSF[mb.pos][mb.role]; rows.push([(mb.pos === 'front' ? 'Front row' : 'Back row') + ' as ' + mb.role, pf === 1 ? '✓' : sign(pf)]);
+  if (c.atk){
+    rows.push(['ATK with this gear' + (mb.atkEst ? (mb.atkSaved ? ' (updated for upgrades)' : ' (estimated from might)') : ''), (mb.atkEst ? '≈' : '') + fmt(mb.atkNow)]);
+    rows.push(['Row', 'doesn’t matter here']);
+  } else {
+    rows.push(['Power' + (mb.h.power > 0 ? '' : ' (estimated)'), fmt(mb.base)]);
+    if (c.dmg) rows.push([mb.role + ' in a damage fight', sign(mb.rm)]);
+    const pf = POSF[mb.pos][mb.role]; rows.push([(mb.pos === 'front' ? 'Front row' : 'Back row') + ' as ' + mb.role, pf === 1 ? '✓' : sign(pf)]);
+  }
   if (mb.ctr !== 1) rows.push([c.dk ? 'Vs ' + c.dk + ' Blight' : c.boss ? 'Boss boost' : 'Faction matchup', sign(mb.ctr)]);
   const tm = tenMult(mb, s.idx); if (tm > 1) rows.push(['Tenacity (outside Squad 1)', sign(tm)]);
   if (mb.hon && mb.hon > 1) rows.push(['Hall of Honor (' + mb.fac + ' checkpoints)', '<span class="up">+' + ((mb.hon - 1) * 100).toFixed(1) + '%</span>']);
-  const an = s.r.sy.an[mb.fac] || 0; if (an) rows.push([s.r.sy.src[mb.fac] + '’s anthem', '<span class="up">+' + (an * OFF_FRAC[mb.role]).toFixed(1) + '%</span>']);
-  if (s.r.sy.mon) rows.push([s.r.sy.monSrc + ' vs monsters', '<span class="up">+' + (s.r.sy.mon * OFF_FRAC[mb.role]).toFixed(1) + '%</span>']);
+  const an = s.r.sy.an[mb.fac] || 0; if (an) rows.push([s.r.sy.src[mb.fac] + '’s anthem', '<span class="up">+' + (an * (c.atk ? 1 : OFF_FRAC[mb.role])).toFixed(1) + '%</span>']);
+  if (c.atk){ if (mb.dkMon) rows.push(['Damage to monsters (' + [s.r.sy.mon ? s.r.sy.monSrc : '', mb.dkMon > (s.r.sy.mon || 0) + 1e-9 ? 'purple gear' : ''].filter(Boolean).join(' + ') + ')', '<span class="up">+' + mb.dkMon.toFixed(1) + '%</span>']); }
+  else if (s.r.sy.mon) rows.push([s.r.sy.monSrc + ' vs monsters', '<span class="up">+' + (s.r.sy.mon * OFF_FRAC[mb.role]).toFixed(1) + '%</span>']);
   if (s.r.fb) rows.push(['Squad faction bonus', '<span class="up">+' + s.r.fb + '%</span>']);
   rows.push(['Counts towards Squad ' + (s.idx + 1), fmt(mb.eff)]);
   const gearRows = SLOTS.map(sl => { const g = mb.gear[sl]; if (!g) return '<div class="mv"><span class="gmini none">' + art(sl, 'ghost') + '</span><span class="muted">No spare ' + SLOT_N[sl].toLowerCase() + ' left for this hero</span></div>';
@@ -2909,7 +3127,8 @@ A['d-star'] = t => { const v = +t.dataset.v; const f = fullStars(S.draft.stars);
 A['d-step'] = t => { const f = fullStars(S.draft.stars); if (f >= 10) return; S.draft.stars = Math.round((f + (+t.dataset.v) / 5) * 5) / 5; renderSheet(); };
 A['d-sk'] = t => { const k = t.dataset.k; const v = S.draft.sk[k]; S.draft.sk[k] = clamp((v == null ? 0 : v) + (+t.dataset.d), 1, 40); renderSheet(); };
 C['d-skset'] = t => { const v = String(t.value).trim(); S.draft.sk[t.dataset.k] = v === '' ? null : clamp(Math.round(num(v)) || 1, 1, 40); renderSheet(); };
-function snapWithGear(h){ const s = statSnap(h); s.gear = gearOnMight(cur(), h.id); s.gv = 2; return s; }
+function snapWithGear(h){ const s = statSnap(h); s.gear = gearOnMight(cur(), h.id); s.gv = GV; return s; }
+C['d-atk'] = t => { const v = Math.max(0, Math.round(num(t.value))); S.draft.atk = v; S.draft.atkAt = v > 0 ? atkSnap(cur(), S.draft) : null; renderSheet(); };
 C['d-pow'] = t => { S.draft.power = Math.round(num(t.value)); S.draft.powerAt = S.draft.power > 0 ? snapWithGear(S.draft) : null; renderSheet(); };
 A['d-usemight'] = () => { const e = mightFull(cur(), S.draft); if (!e) return; S.draft.power = e.now; S.draft.powerAt = snapWithGear(S.draft); renderSheet(); toast('Might saved: ' + fmt(e.now)); };
 C['d-name'] = t => { S.draft.name = String(t.value).slice(0, 40); };
@@ -2953,7 +3172,7 @@ if (HAS_DOM){
 }
 // Hero and gear edits save the moment they change (no Save button to forget).
 function liveHero(){ const p = cur(); if (!p || !S.draft) return; const h = normHero(S.draft); const i = p.heroes.findIndex(x => x.id === h.id); if (i >= 0) p.heroes[i] = h; else p.heroes.push(h); S.draftLive = true; commit(p, true); }
-function gearBase(p){ const b = S.gearMightBefore; if (!b) return; S.gearMightBefore = null; for (const h of p.heroes) if (h.powerAt && h.powerAt.gear == null && b[h.id] != null) { h.powerAt.gear = b[h.id]; h.powerAt.gv = 2; } }
+function gearBase(p){ const b = S.gearMightBefore; if (!b) return; S.gearMightBefore = null; for (const h of p.heroes) if (h.powerAt && h.powerAt.gear == null && b[h.id] != null) { h.powerAt.gear = b[h.id]; h.powerAt.gv = GV; } }
 function gearBaseStart(p){ S.gearMightBefore = {}; for (const h of p.heroes) if (h.power > 0 && h.powerAt && h.powerAt.gear == null) S.gearMightBefore[h.id] = gearOnMight(p, h.id); }
 function liveGear(){ const p = cur(); if (!p || !S.draft) return; gearBase(p); const g = normGear(S.draft); if (!g) return; const i = p.gear.findIndex(x => x.id === g.id); if (i >= 0) p.gear[i] = g; else p.gear.push(g); S.draftLive = true; commit(p, true); }
 A['hero-done'] = () => { if (!S.draft) { closeSheet(); render(); return; } const added = !S.draftLive; if (added) liveHero(); const nm = meta(S.draft).name; closeSheet(); render(); toast(added ? nm + ' added' : 'Saved'); };
@@ -3001,7 +3220,7 @@ A['gear-done'] = () => {
 A['gear-save'] = A['gear-done'];
 // every edit inside the hero and gear screens saves straight away
 ['d-lv','d-star','d-step','d-sk','d-rar','d-fac','d-role','d-lock','d-hon','d-hstat','d-usemight'].forEach(k => { const f = A[k]; A[k] = (t, e) => { const was = S.draftLive; f(t, e); liveHero(); if (!was) renderSheet(); }; });
-['d-lvset','d-skset','d-pow','d-name','d-honset'].forEach(k => { const f = C[k]; C[k] = (t, e) => { const was = S.draftLive; f(t, e); liveHero(); if (!was) renderSheet(); }; });
+['d-lvset','d-skset','d-pow','d-atk','d-name','d-honset'].forEach(k => { const f = C[k]; C[k] = (t, e) => { const was = S.draftLive; f(t, e); liveHero(); if (!was) renderSheet(); }; });
 ['g-slot','g-rar','g-lv','g-star','g-fav'].forEach(k => { const f = A[k]; A[k] = (t, e) => { f(t, e); liveGear(); renderSheet(); }; });
 ['g-lvset','g-range','g-pin','g-worn'].forEach(k => { const f = C[k]; C[k] = (t, e) => { f(t, e); liveGear(); renderSheet(); }; });
 A['gear-del'] = () => {
@@ -3096,6 +3315,7 @@ function shotFields(shots){
     if (r.name && r.name.rarity) F.rar = r.name.rarity;
   }
   F.gear = gs ? gs.gear : null;
+  F.atk = gs && gs.atk && gs.atk.value ? Object.assign({}, gs.atk, {might: gs.might.value}) : null;   // ATK from the same Stats screen as the gear
   return F;
 }
 // The gear piece in the save that a piece read from a screenshot is: the one the app already has on this hero, a spare one
@@ -3187,6 +3407,15 @@ function shotRead(sh, p, grp, used){
       }
     }
   }
+  // ATK (v24): the first number under the level on the Stats screen, saved with the gear that screen shows. It can go down when
+  // gear comes off (purple gloves for the Demon King have less ATK than orange ones), so lower isn't a sign of an old screen.
+  if (F.atk && (V.isNew || F.atk.value !== h.atk)){
+    let warn = '', def = true; const q = F.atk.might ? F.atk.value / F.atk.might : 0;
+    if (F.atk.commaOK === false){ warn = 'The commas don’t line up, so a digit may be misread. Check the number.'; def = false; }
+    else if (F.atk.worst > 0.05){ warn = 'Hard to read. Check the number.'; def = false; }
+    else if (q && (q < 0.006 || q > 0.06)){ warn = 'Doesn’t fit the might on the same screen. Check the number.'; def = false; }
+    R({k: 'atk', label: 'ATK', from: !V.isNew && h.atk > 0 ? comma(h.atk) : '', to: comma(F.atk.value), v: F.atk.value, def, warn, info: 'With the gear on the Stats screen. The Demon King only counts attack, so this picks your Demon King squad.'});
+  }
   // Lower than the save anywhere: these screens are older than the save, or from another account. Nothing is ticked then.
   if (rows.some(r => r.down)){
     notes.push('Some numbers are lower than in your save, so these screens look older than your save, or from another account. Nothing is ticked: tick only what’s right.');
@@ -3245,14 +3474,17 @@ A['shot-apply'] = () => {
       p.gear.forEach(x => { if (x !== g && x.slot === slot && x.worn === h.id) x.worn = ''; });
       g.worn = h.id; gearHeroes.add(h.id);
     }
-    done.push({h, might: on('might') ? row('might').v : 0});
+    done.push({h, might: on('might') ? row('might').v : 0, atk: on('atk') ? row('atk').v : 0});
   }
-  // might last, once the gear is in place: saved with the level, stars, skills and the gear's own might at that moment
+  // might and ATK last, once the gear is in place: saved with the level, stars, skills and the gear's own might and ATK at that moment
   p.rev = (p.rev || 0) + 1;
-  for (const d of done){ if (!d.might) continue; d.h.power = d.might; d.h.powerAt = Object.assign(statSnap(d.h), {gear: gearOnMight(p, d.h.id), gv: 2}); }
+  for (const d of done){
+    if (d.atk){ d.h.atk = d.atk; d.h.atkAt = atkSnap(p, d.h); }   // with the gear now marked as worn, like the might
+    if (d.might){ d.h.power = d.might; d.h.powerAt = Object.assign(statSnap(d.h), {gear: gearOnMight(p, d.h.id), gv: GV}); }
+  }
   // The first gear marked as worn switches the app to "worn gear only": other heroes' saved might then keeps the gear it
   // had inside the hero's own part, so nothing jumps.
-  if (!hadMarks && p.gear.some(g => g.worn)) p.heroes.forEach(h => { if (!gearHeroes.has(h.id) && h.powerAt && h.powerAt.gear > 0 && !done.some(d => d.h === h && d.might)){ h.powerAt.gear = 0; h.powerAt.gv = 2; } });
+  if (!hadMarks && p.gear.some(g => g.worn)) p.heroes.forEach(h => { if (!gearHeroes.has(h.id) && h.powerAt && h.powerAt.gear > 0 && !done.some(d => d.h === h && d.might)){ h.powerAt.gear = 0; h.powerAt.gv = GV; } });
   const forId = sh.for; shotFree();
   commit(p, true);
   S.undo = {pid: p.id, json: before, rev: p.rev, at: Date.now(), n: done.length};
@@ -3289,7 +3521,7 @@ function sheetShots(){
   const input = '<input type="file" accept="image/*" multiple id="shotin" data-chg="shot-files" hidden>';
   if (sh.phase === 'intro'){
     const body = input + '<p>Take screenshots of a hero’s screens in the game, then pick them here. The app reads them and shows you every change before anything is saved.</p>' +
-      '<div class="shtabs"><div><b>Stats</b><span>Level, might and the gear they wear</span></div><div><b>Stars</b><span>Stars and steps</span></div><div><b>Skill</b><span>Skill levels</span></div></div>' +
+      '<div class="shtabs"><div><b>Stats</b><span>Level, might, ATK and the gear they wear</span></div><div><b>Stars</b><span>Stars and steps</span></div><div><b>Skill</b><span>Skill levels</span></div></div>' +
       '<ul class="shtips"><li>Pick any of the three. All three gives the best result.</li>' +
       '<li>' + (T ? 'Pick ' + esc(meta(T).name) + '’s screens. Other heroes’ screens are fine too: each hero gets their own update.' : 'Pick as many heroes as you like, up to ' + SHOT_MAX + ' pictures at a time.') + '</li>' +
       '<li>Use the whole screenshot, not a cropped one, and close pop-ups first if you can.</li>' +
@@ -3504,7 +3736,7 @@ if (HAS_DOM){
   if (hot && typeof hot.ready === 'function'){ try { hot.ready(start); } catch (e) {} setTimeout(() => start((hot && hot.data) || {}), 2500); }
   else start((hot && hot.data) || {});
 }
-else if (typeof globalThis !== 'undefined') globalThis.__SF = {makePlan, normProfile, normHero, mainPlan, evalSet, pre, normRaven, ravenStars, ravenNextStar, ravenNextSkin, epiCheck, planFor, assignGear, badgePlan, shardPlan, antiPlan, gearPlan, antiRange, estPower, meta, hallBonus, hofRange, hofUnits, hofStacks, hofNext, cur, getPlan, fmt, heroPower, mightFull, gearOnMight, gearMight, ravenMight, ravenEst, ssrShardOptions, craftPlan, ssrOut, SHOT, shotNames, shotSkipped, shotGroups, shotPlan, shotFields, shotMatch, shotRead, gearMightV1, GEAR_PW, GEAR_ST, normGear, statSnap, heroById};
+else if (typeof globalThis !== 'undefined') globalThis.__SF = {makePlan, normProfile, normHero, mainPlan, evalSet, pre, normRaven, ravenStars, ravenNextStar, ravenNextSkin, epiCheck, planFor, assignGear, badgePlan, shardPlan, antiPlan, gearPlan, antiRange, estPower, meta, hallBonus, hofRange, hofUnits, hofStacks, hofNext, cur, getPlan, fmt, heroPower, mightFull, gearOnMight, gearMight, ravenMight, ravenEst, ssrShardOptions, craftPlan, ssrOut, SHOT, shotNames, shotSkipped, shotGroups, shotPlan, shotFields, shotMatch, shotRead, gearMightV1, GEAR_PW, GEAR_ST, normGear, statSnap, heroById, gearMightV2, GEAR_PW_LO, GV, monPct, gearAtk, atkSum, atkWith, atkCore, atkSnap, heroAtk, wornGear, dkGearVal, gearMax, gearInfo, DK_TODAY};
 })();
 </script>
 
