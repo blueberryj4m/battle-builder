@@ -284,6 +284,20 @@ details.gl[open] summary .ic{transform:rotate(180deg)}
 .banner.undo{flex-wrap:wrap;margin-bottom:12px;background:#0f2418;border-color:#2b6b45;color:#bdeccf} .banner.undo>span{flex:1 1 140px;min-width:0} .banner.undo .btn{flex:none}
 .shopen{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 12px} .shopen .muted{flex:1 1 160px;min-width:0}
 .btn:disabled{opacity:.45;cursor:default;filter:saturate(.5)}
+a.btn{text-decoration:none}
+.shtabs.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bagq{border-style:solid;background:var(--ink-2)} .bagq .art{width:30px;height:30px}
+.shrow .v.pic{display:flex;align-items:center;gap:10px}
+.bagpic{width:52px;height:52px;border-radius:9px;border:1px solid var(--line-2);flex:none;background:var(--ink-2)}
+.bagl{margin:-2px 0 4px 32px;font-size:13px;color:var(--muted)}
+.bagl summary{cursor:pointer;color:var(--amber-2);font-weight:600;padding:2px 0 4px}
+.bagl ul{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.bagl li{display:flex;align-items:center;gap:9px;min-width:0}
+.bagl li span{overflow-wrap:anywhere}
+.bagl .gmini{width:30px;height:30px;border-radius:7px} .bagl .gmini .art{width:23px;height:23px}
+.gclr .btnrow .btn{flex:1 1 150px}
+.sugl{margin:14px 0 4px;text-align:center}
+.linkb{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--amber-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .dkl{display:flex;flex-direction:column;margin:2px 0 10px}
 .dkr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:10px 0 4px;border-top:1px solid var(--line)}
 .dkr .gln{grid-column:1/-1}
@@ -809,6 +823,18 @@ function wornGear(p, hid){
   const pl = getPlan(p, 'pvp'); return SLOTS.map(sl => pl.gear.by[hid + '|' + sl]).filter(Boolean);
 }
 function gearOnMight(p, hid){ return Math.round(wornGear(p, hid).reduce((s, g) => s + gearMight(g), 0)); }
+// v25: a hero's own might, without gear: the saved might less the gear part saved with it (with no gear part saved, the gear
+// the app has on the hero now), scaled for level, stars and skills since. An estimate has no gear in it. pvpBy: the PvP
+// plan's own gear while that plan is being made (gearOnMight would ask for the plan that is being made).
+function ownMight(p, h, m, pvpBy){
+  m = m || meta(h);
+  if (!(h.power > 0)) return estPower(h, m);
+  let g = h.powerAt && h.powerAt.gear != null ? h.powerAt.gear : null;
+  if (g == null) g = !pvpBy || p.gear.some(x => x.worn) ? gearOnMight(p, h.id) : SLOTS.reduce((t, sl) => t + (pvpBy[h.id + '|' + sl] ? gearMight(pvpBy[h.id + '|' + sl]) : 0), 0);
+  return coreNow(h, m, g);
+}
+// v25: before gear changes in bulk, each saved might keeps the gear part it has now, so heroes' own might doesn't move
+function gearFreeze(p){ const g = {}; for (const h of p.heroes) if (h.power > 0 && h.powerAt && h.powerAt.gear == null) g[h.id] = gearOnMight(p, h.id); for (const h of p.heroes) if (g[h.id] != null){ h.powerAt.gear = g[h.id]; h.powerAt.gv = GV; } }
 function mightFull(p, h){   // null when the saved might is still current
   if (!(h.power > 0) || !h.powerAt) return null;
   const m = meta(h); const gNow = gearOnMight(p, h.id); const gThen = h.powerAt.gear != null ? h.powerAt.gear : gNow;
@@ -1150,17 +1176,31 @@ function makePlan(p, mode){
   const gear = assignGear(squads, p.gear || [], c);
   squads.forEach(s => s.members.forEach(mb => SLOTS.forEach(sl => { const g = gear.by[mb.id + '|' + sl]; if (g) mb.gear[sl] = g; })));
   if (c.atk) squads.forEach(dkScore);
+  // v25 (Blue, 2 Dec: "make sure the squad might on the front page also adds in whatever gear the app has allocated for
+  // them"): each hero's might with the gear this plan gives them (their own might plus that gear's), and the squad rating
+  // scaled to match, so the number on each board counts the plan's gear. Squads are still picked on saved might.
+  const pvpBy = mode === 'pvp' ? gear.by : null;
+  squads.forEach(s => {
+    let tot = 0, mt = 0;
+    s.members.forEach(mb => {
+      mb.own = ownMight(p, mb.h, mb.m, pvpBy);
+      mb.gearM = Math.round(SLOTS.reduce((t, sl) => t + (mb.gear[sl] ? gearMight(mb.gear[sl]) : 0), 0));
+      mb.mightG = Math.round(mb.own + mb.gearM); mt += mb.mightG;
+      mb.effG = c.atk || !(mb.base > 0) ? mb.eff : mb.eff * mb.mightG / mb.base; tot += mb.effG;
+    });
+    s.might = mt; s.r.totalG = c.atk ? s.r.total : tot;
+  });
   const troops = fillTroops(squads, p);
   let verdict = null;
   if (c.enemy && c.enemy.rating > 0 && squads[0].members.length){
     const t0 = c.troops ? troops[0].might : 0;
     const rv = ravenMight(p);   // the game counts the Raven's might in squad power (v17)
-    const mine = squads[0].r.total + t0 + rv;
+    const mine = squads[0].r.totalG + t0 + rv;
     const ratio = mine / c.enemy.rating;
     const cal = calib(p, mode);
     const adj = cal ? ratio * Math.exp(-cal.b) : ratio;
     const chance = cal && cal.n >= 5 ? 1 / (1 + Math.exp(-FIGHT_K * (Math.log(ratio) - cal.b))) : null;
-    verdict = {mine, heroes:squads[0].r.total, troops:t0, raven:rv, theirs:c.enemy.rating, ratio, adj, cal, chance, j:judge(adj)};
+    verdict = {mine, heroes:squads[0].r.totalG, troops:t0, raven:rv, theirs:c.enemy.rating, ratio, adj, cal, chance, j:judge(adj)};
   }
   return {c, squads, bench, gear, troops, where, verdict};
 }
@@ -1429,9 +1469,9 @@ function exampleProfile(){
 
 /* ================= state + storage ================= */
 /* ================= screenshot reader (v23) ================= */
-// Reads Last Asylum hero screens (Stats, Stars and Skill tabs) on the device: colour masks find the text, and each
-// glyph is matched to the game font's digits and letters (templates made from Blue's screenshots). No network, so it
-// works the same on the app's own address and inside Claude, and pictures never leave the phone.
+// Reads Last Asylum hero screens (Stats, Stars and Skill tabs) and the Bag's Gear tab (v25) on the device: colour masks
+// find the text, and each glyph is matched to the game font's digits and letters (templates made from Blue's screenshots).
+// No network, so it works the same on the app's own address and inside Claude, and pictures never leave the phone.
 const SHOT = (function(){
 /* Screenshot reader core (dev): pixel masks, connected components, text lines, glyph features. */
 var SRC = (function(){
@@ -2081,15 +2121,20 @@ var SR = (function(){
     return {w: w, h: h, d: x.getImageData(0, 0, w, h).data, scaled: k};
   }
   function read(img, opts){
-    var r = read1(grow(img, 1000), opts);
-    if (r.kind === 'hero' || img.w / img.h <= 0.5) return r;
+    var r = read2(grow(img, 1000), opts);
+    if (r.kind === 'hero' || r.kind === 'bag' || img.w / img.h <= 0.5) return r;
     [0.4615, 0.5, 0.5625].some(function(asp){
       if (img.w / img.h <= asp + 0.02) return false;
-      var cw = Math.round(img.h * asp), cx = Math.round((img.w - cw) / 2), r2 = read1(grow(cropImg(img, cx, 0, cw, img.h), 1000), opts);
-      if (r2.kind === 'hero'){ r2.crop = {x: cx, w: cw, asp: asp}; r = r2; return true; }
+      var cw = Math.round(img.h * asp), cx = Math.round((img.w - cw) / 2), r2 = read2(grow(cropImg(img, cx, 0, cw, img.h), 1000), opts);
+      if (r2.kind === 'hero' || r2.kind === 'bag'){ r2.crop = {x: cx, w: cw, asp: asp}; r = r2; return true; }
       return false;
     });
     return r;
+  }
+  // the Bag (v25) or a hero screen
+  function read2(img, opts){
+    var b = typeof SRB !== 'undefined' && img.w <= img.h && img.w >= 360 ? SRB.read(img, opts) : null;
+    return b || read1(img, opts);
   }
   function read1(img, opts){
     var W = img.w, H = img.h, out = {w: W, h: H, issues: []};
@@ -2125,16 +2170,363 @@ var SR = (function(){
     }
     return out;
   }
-  return {read: read, classify: classify, SETS: SETS, NAMES: NAMES};
+  return {read: read, classify: classify, SETS: SETS, NAMES: NAMES, parseLv: parseLv, glyphsOf: glyphsOf};
 })();
-return {read: SR.read, load: SRC.loadImage};
+/* Bag gear pictures: 10x10 RGB averages of each piece's icon (rows top to bottom), from Blue's Gear tab screenshots, 2 Dec 2026.
+   Green gear uses the blue pictures (the same art on a green tile), compared by brightness. */
+var SR_BAG = {"SR|armour":"7a80916f707fab958c735f4d644836a26e5069554e120b081c344e2062a32b6aab475e83b39478d0ae94b77b5a9c684c32251f130c081f3953216dad2674b33b4858cfb196caa891b57c5d82523d271913150c082a46622574b3297bb83e5368c29776c69f87a163466d3d292b1c172318142a587c297bb72f83bc3c77a1a56d4b925a3e743d28693c28341c142d27282f79ae3082bc378bc13689bf8b634c874d32683421552a1b482619405163378bc1368bc13e95c73e95c78c6e578b52356635215128194725184256663e95c73d95c7449fcc449fcc9887729a6a4a7a4a316c3e2a5c322244606f449fcc449fcc4ca8d24ca8d3695a567d513b5c32214a281d2f1c17334c594ca9d34ca8d353b1d853b2d8626568553f3832231f30211e2b1d1b344a5653b1d853b1d8","SR|boots":"7e758c7d6b8a44609f6c42304f3124623d2d5835267547324552692062a32f6aad2f6aad25649d6e42315a3f35654539583428422820325377216dad2674b32574b3266ea9673e2f563c34643f31653d2d5e4c473760842573b3297ab8297bb7297ab756423f4c2f245d392e5e352958453f306c9a297bb72f82bc3082bc327cb1875a415b34245334285c35264a31273177aa3082bc378bc13688bd776865ae76575d3526774b36784832533326377eac368bc13e95c7797a78b67652a56a4a6d412db179587e4b334d2e223f80a73d95c74494bcb57c53b175518b5436b2734db67a5678462e4c2f233f7592449ecc4c88a46d4231683b288e5b3ebc805992593c5532232c211e3c748e4ca8d350a3c4403733352825613f306f402a5934253734352e4d5a50a9ce53b1d8","SR|gloves":"7a798e726d7f3d68a92061a2205e9b563f37594337402c272944671f62a32c6bac2c6bad226dad216dad306592bf8e6a7a4832321e1828394c216dad2674b32574b32673b32673b0797068ae7d5a7b4830351e152a3b4d2573b3297ab7297bb7297ab66e787cc89970b9845d693b283c221b295377297bb62f82bc2f82bc73797ec7946cd4ac86a46a495e3b2f315c7e3082bc2f82bc378bc1567d98a87554ab7451b5805d653523504f57378bc1378bc1368bc13e95c7785a4e9b68489d6a4b88553a522b1a545e6a3e95c73e95c73d95c74695bc834e327b472e75452e574b47624537516a7944a0cc449fcc449fcc4c9bbf6c412b6c3a2369392449778e613c2d4c8ba74ca8d34ca8d34ca8d352aed3603a2b5d3422673b284e8ea8584e4952aed453b1d853b1d853b1d7","SR|weapon":"756c7e5c50613e60a21f60a15a7487afac9c4c7496567bb61f58971f61a13069ac3069ad236dad216dad21659e8567579d999b2b558d216dad216dad2574b32574b32673b32674b35288b4c9b5a6666d814167892674b32573b3297bb8297bb7297ab72b79b1c3cbd3b5afaf6655547b6d67297ab7297bb62f82bc2f82bc2f82bc7ca4c0d3d1d1bac3cc45789a7f4e343081bb2f82bc378bc1368bc14e90bbd7d6d7cacacd799eb9368ac03585b8378bc1368bc13e95c73d94c5b9c8d2cec8cbaab8c9418db83e95c73e95c73e95c73d95c7449ecc7db1cad1cccfbcbfc96098b9449fcc449fcc44a0cc449fcc449fcc4ca4cdc8c8cbbbb6bc849db64aa5cf4ba8d24ba8d24ca8d24ca8d24ba8d363adcac7c1c2a2b0c153a1c253b1d853b1d853b1d853b1d853b1d853b1d7","SSR|armour":"7a5564885f72aa99b7414a5e737e91aab3c4bdc9da99a4b873628b8118a6892da0c6bfd4a5afbfd1d6e39ea7b8a1aebcb9c3d53840513f37588e24b0922bb17f869bbbc5d4e1e9f39daabd8796af657186141a2461347a942bb49c33bb6a5189bcc8dbd3ddea828fa74d5a744e596f5056679033ad9b33baa33cc0854aa59eacc3b4bfd164728f56627a424959634b75a23cc0a23cbfac46c59a46b27b8aa792a1ba5a698353627a493e438a428cad46c5ac46c5b44fcbaa4bbe70758d8595ae5867804d5971523b36a04ea7b44fcbb44fccbf58d3b554c5926d608d7e7a6b676865473d654137ac52b4bf58d2bf58d3c862dac561d5896962936c5875584c6d402a5e3b33b664c3c962d9c962dad16ae0c165cf898fa67f728b745f815a5d6c5e677fa674bad26ae0d16ae0","SSR|boots":"6e4e5a7b5260953e85ac59308a4c2caa6c43935833a4653b8242658118a6922da7922ca88c24a99e53348244299b5230994f2c7d462d76336c8e24b0942bb4942bb4922bb27b4d4165423876514798502c6a39277b2e85942ab49b33bb9b33bb9a32b9653a404f3c3c5e45447c4e3c56474c6d377b9b33baa33cc0a23cc09943b2987f887042305e42435636304a424b6d347aa23cbfac46c4ac46c59674a0a9b2c16b4e448572758a62525e3f35a042b5ac46c5b44fcbaa59c1b9a2938f715f4e3d3fb8c2ca787985694135a54bb9b44fccbd57d1bbb2cabac8d99069568b7774ad8c6a605458524448a855bcbf58d3b75dc4929ca86f7e9281848fc3cedea8a0a1673e2d322c359e52abc962dabb61c35d4a4a4f4346797c8292a0b5616b7f493335623966c664d3d16ae0","SSR|gloves":"7a5662865d6d9535a18218a47e1c9ba28176bca181746d7e6360948218a6912ca7912ca88f24af8e24af8a5a98a7a9ac8b7c72a064475c6a8f8b23ac942bb4942bb4942bb47a368e757680999fa6696e7c875d4c64474e932ab39c33bb9b33bb9b38a9ad7062a09ea456585f605b646d3d2a71315e9b33bba33cc09f3eaec5774cdda057d7a96eac6a396a382677366aa13cbfa23dbfac46c5ae5c69ba743fbb7944c9864f864727834056ac46c4ad46c5ac46c5ac4dbb9d5d35b27544a96a3e96562d6b361e964c68b44fcbb44fcbb44fccad539e8647278e4c279d5d367941439859509b4e7cbf58d3bf58d2bf58d3ab55a97c3f206b361b773d209f509c8d4e33a6539bc962d9c962d9ca62dabc60b870392065302474382db35caf87475ccf6aded26be0d26ae0d16ae0","SSR|weapon":"7b59758761818f34a68219a5a45877cea87f904898623a867818998218a68d2caa8d2cab8f25b08f24b0832f8c9f6d4bdfb594702d7a8f23b08e24b0942bb4942bb4942bb4942bb4ab84b4c29862c6568d984285942bb4942bb49c33bb9b33bb9b32bb9a37b79e909fa17024644e49ac645e9b33bb9b33bba33cc0a33cc0a33cc0bb8ec77468776453617b688da66637a23cc0a23cbfac46c5ac46c5af60c1a39ba366576e8385a49147ab9b40aaad46c5ac46c5b44fcbb24fc9c1aec4574a5e828aa2a55bbeb44fccb44fcbb44fcbb44fccbf58d3bb83c4746b75615b6e9b82bcc058d2bf58d2bf58d3bf58d2bf58d3c362d29f959b44394a848aa6be62cfca62dac962d9c962d9c962d9c962daca7ad0776a706e6b7daa74c0d16ae0d26ae0d26be0d26be0d26ae0d16ae0","UR|armour":"a8560fb3a592d2aa54541a096a260ecb9842b5acaacccacab05d14b95907bb7022e4dbb6e0bc5eb0924cc79d42cb983eb3abaa6e6668b57c3bbf620fc27f2acaa259e9ce75d8ae51d59a33cc8f32a27b46735d50b9a469c06718bc7827ba7b24f8e88ce8c961d69c33a15d1c924f1a845b37a3783db66b23be7224a67024f0d261e6bc4eb474259c5a1e8643147f4a1f835b32c77427d38030c27c2feab940cf9333ad6b2197581e9254218a4b1db26a28d3802fd78839ce8438d99e3bb38640a7621f8e4c1aa6662bd78839d6883ad68939dd9242dd9242ac7a3c918a8a935e3186481aad6e34dd9242dd9242dd9242e49c4ade9848c67532927b727a4622692612bb7c43e49c4ae49c49e59c4ad89a4cca9147cfa13ba0532196561e965920a4763ed99b4cd89a4bd99a4b","UR|boots":"9b5214954d10be7b1edeb03ab56c1bdfaf40d8a33cbf822fa37334b75807be6311be6211b26513c58222a4611dd2a239d09026af6b1ea56e2cbf620fc46918c46918b66016bc6c2185361aa76c2bb36d1d985621a15d23c46818c76e20c76e20bf7122e1ba628c3c1e9c5929ab551e813a23ad6427c76f20cd7728cd7727c07e2bdeb552a2632bb99752ce9245844027b96d2acd7728d38030d17f2fc69244d6a244ab7330cca34fd39c3a975e30c47b31d3802fd78839c9903ee2b555aa6229b07934d7ac5ac38735ad7b38c28139d68939d69041edda82eac95cb78237bc8c43dea5479e5524aa7532c4823cde9242d4953fe2b84bc58c32c69648f4e185dfb7489b5d2d834928bf7f41e59c4ac2833dc0792da56125c8953ed3ad4bb07b2c91572889562fd3964adb9c4c","UR|gloves":"ae570cac550ab95a09b95907b15f13ddbd6fb87c2eb37729b66f1eb95907be6210be6210be620fbd610fcdac56f2cf62d69835b07029af6e20bf620fc46817c46918c46918b7691ed8b356b77a25dda039ab6b23a96822c46818c66e20c76e20c76e20d2b056d0a552c2832cab68249e5f22a66426c66e20cd7727cd7727d0873aeabf5ae2ad44df9e3298581d975b28bb6d27cd7728d3802fcd8335e39b4ccb843dab6221a25d1b8a4b22c4782dd2802fd2802fd78839c7823adb934bce8143a454288b3b1eae662ed78839d6883ad68839d88e3fc06d2fbf6e32bd7636813f1e873b1dba7136dd9242dd9242dd9242d48f44aa5627a35022a95521a46831934724c88541e49c49e49c49e59c49d29549a45824803c1a9e4a20a66933904a27d7984bdd9e4ddc9c4ddd9d4d","UR|weapon":"b0570cae560ab95a09b95907c69844cfab5fb46f22bd8f3ca45008b95907be6210be620fbe620fbe620f9e651fc89443edca89a15e1bbe620fbf620fc46917c46918c46918c36817c39e7ed09a63e48e27b67025c46918c46818c76e20c76e20c76e20c17533caa68ac99544875e36b47126c66e20c66e20cd7727cd7827cd7728c2a58bb97839b56a27937b64be7929cd7727cd7728d3802fd3802fcb8e53c0947caf5a1f9485819f6b39b36c26d2802fd3802fd78839d2873bd3bead9e4d21a5765db4916dd78939d7883ad78839d68939dd9242d2aa829b695298522ea8a18fdb9141de9242dd9242dd9242dd9242e39c4aae907f7e3616a7a09cd59851e49c49e39c4ae49c49e49c4ae59c4ad0954e9d7f74806257b59f7fdb9c4cdc9d4ddb9c4cdc9d4ddc9c4ddc9c4c"};
+/* Bag reader: the game's Bag screen with the Gear tab open. Finds the grid of tiles and reads each hero gear tile:
+   colour (rarity), which piece (slot), "Lv.N", orange stars, and whether a hero is wearing it (a face in the corner).
+   Items and Raven gear show how many you have in the bottom-right corner; hero gear never does, so those are skipped.
+   Needs SRC (core), SRL (layout), SR (label glyphs) and SR_BAG (piece pictures). Nothing leaves the device. */
+var SRB = (function(){
+  'use strict';
+  var C = SRC, Lay = SRL;
+  var SLOTS = ['weapon', 'armour', 'gloves', 'boots'];
+  // the Bag's light grey-blue panel, and the closed tabs' dark blue-grey
+  function PANEL(r, g, b){ return r >= 172 && r <= 222 && g >= 182 && g <= 232 && b >= 190 && b <= 240 && b >= r + 6 && b - r <= 34; }
+  function TABD(r, g, b){ return r >= 43 && r <= 90 && g >= 60 && g <= 106 && b >= 78 && b <= 124 && b >= r + 18 && b - r <= 52; }
+  function med(a){ a = a.slice().sort(function(x, y){ return x - y; }); return a.length ? a[a.length >> 1] : 0; }
+
+  // ---------- the five Bag tabs: Special, Resource, Speedup, Hero, Gear. The open one is panel-coloured. ----------
+  var TABS = ['special', 'resource', 'speedup', 'hero', 'gear'];
+  // The panel's top edge is the first row that is mostly panel-coloured; the tabs sit right on it. Just above the edge
+  // the tabs are plain (their names and the red "new" badges are higher up).
+  function tabRow(img, y){
+    var W = img.w, d = img.d, runs = [], cur = null, minW = W * 0.13, maxW = W * 0.21, gapMerge = Math.max(2, Math.round(W * 0.004));
+    for (var x = 0; x < W; x++){
+      var p = (y * W + x) * 4, r = d[p], g = d[p + 1], b = d[p + 2];
+      var c = PANEL(r, g, b) ? 1 : TABD(r, g, b) ? 2 : 0;
+      if (cur && cur.c === c){ cur.x1 = x; continue; }
+      cur = {c: c, x0: x, x1: x}; runs.push(cur);
+    }
+    // close tiny gaps inside a tab (anti-aliasing), never across the gap between two tabs
+    var m = [];
+    for (var i = 0; i < runs.length; i++){
+      var R = runs[i];
+      if (R.c === 0 && R.x1 - R.x0 + 1 <= gapMerge && m.length && i + 1 < runs.length && runs[i + 1].c === m[m.length - 1].c){ m[m.length - 1].x1 = runs[i + 1].x1; i++; continue; }
+      if (m.length && m[m.length - 1].c === R.c && R.c !== 0){ m[m.length - 1].x1 = R.x1; continue; }
+      m.push({c: R.c, x0: R.x0, x1: R.x1});
+    }
+    var tabs = m.filter(function(R){ return R.c !== 0 && R.x1 - R.x0 + 1 >= minW && R.x1 - R.x0 + 1 <= maxW; });
+    if (tabs.length !== 5) return null;
+    var lit = tabs.filter(function(R){ return R.c === 1; });
+    if (lit.length !== 1) return null;
+    // equal widths, even spacing
+    var ws = tabs.map(function(R){ return R.x1 - R.x0 + 1; }), wm = med(ws);
+    if (ws.some(function(v){ return Math.abs(v - wm) > wm * 0.08; })) return null;
+    var pitch = (tabs[4].x0 - tabs[0].x0) / 4;
+    for (var k = 1; k < 5; k++) if (Math.abs(tabs[k].x0 - tabs[k - 1].x0 - pitch) > pitch * 0.06) return null;
+    if (pitch < wm || pitch > wm * 1.25) return null;
+    return {sel: tabs.indexOf(lit[0]), tabs: tabs};
+  }
+  function findTabs(img){
+    var W = img.w, H = img.h, d = img.d, pTop = -1;
+    for (var y = Math.round(H * 0.05); y < H * 0.45 && pTop < 0; y++){
+      var n = 0, t = 0;
+      for (var x = 0; x < W; x += 2){ var p = (y * W + x) * 4; t++; if (PANEL(d[p], d[p + 1], d[p + 2])) n++; }
+      if (n >= t * 0.8) pTop = y;
+    }
+    if (pTop < 0) return null;
+    var votes = [0, 0, 0, 0, 0], rows = [];
+    for (var yy = pTop - 2; yy >= pTop - W * 0.035 && yy >= 0; yy--){
+      var r = tabRow(img, yy); if (!r) continue;
+      votes[r.sel]++; rows.push({y: yy, sel: r.sel, tabs: r.tabs});
+    }
+    var best = votes.indexOf(Math.max.apply(null, votes));
+    if (votes[best] < Math.max(3, W * 0.005)) return null;
+    var mine = rows.filter(function(r){ return r.sel === best; }), t2 = mine[mine.length >> 1].tabs;
+    return {sel: best, tab: TABS[best], pTop: pTop, x0: t2[0].x0, x1: t2[4].x1, tabs: t2.map(function(R){ return [R.x0, R.x1]; })};
+  }
+
+  // ---------- the grid of tiles under the tabs ----------
+  function grid(img, tb){
+    var W = img.w, H = img.h, d = img.d;
+    function isP(x, y){ var p = (y * W + x) * 4; return PANEL(d[p], d[p + 1], d[p + 2]); }
+    // columns: share of panel pixels down each x, from the tabs' bottom to the bottom of the screen. Faces stick out a
+    // little to the left of their tiles, so a column is where the share drops at least halfway to the lowest.
+    var xa = Math.max(0, Math.round(tb.x0 - W * 0.03)), xb = Math.min(W, Math.round(tb.x1 + W * 0.03)), ys = tb.pTop, frac = [];
+    for (var x = xa; x < xb; x++){ var n = 0, t = 0; for (var yy = ys; yy < H; yy += 3){ t++; if (isP(x, yy)) n++; } frac.push(n / t); }
+    var mx = Math.max.apply(null, frac), mn = Math.min.apply(null, frac), thr = Math.min(mx - 0.04, (mx + mn) / 2);
+    var bands = [], cur = null;
+    for (var i = 0; i < frac.length; i++){
+      if (frac[i] <= thr){ if (cur) cur.x1 = i + xa; else { cur = {x0: i + xa, x1: i + xa}; bands.push(cur); } }
+      else cur = null;
+    }
+    bands = bands.filter(function(b){ return b.x1 - b.x0 + 1 >= W * 0.12 && b.x1 - b.x0 + 1 <= W * 0.3; });
+    if (!bands.length) return null;
+    var colW = med(bands.map(function(b){ return b.x1 - b.x0 + 1; }));
+    // the panel's top and bottom, down a gap between two columns (or beside the first one)
+    var gx = bands.length > 1 ? Math.round((bands[0].x1 + bands[1].x0) / 2) : Math.max(0, bands[0].x0 - 2);
+    var py = tb.pTop; while (py < H && !isP(gx, py)) py++;
+    var pTop = py; while (py < H && isP(gx, py)) py++;
+    var pBot = py - 1;
+    if (pBot - pTop < colW) return null;
+    // runs of non-panel down the right part of every column together (a face in a tile's top-left corner sticks out
+    // above it; a part-filled last row still counts)
+    var runs = [], run = null;
+    for (var y2 = pTop; y2 <= pBot + 1; y2++){
+      var n2 = 0, t2 = 0;
+      if (y2 <= pBot) bands.forEach(function(b){ var w = b.x1 - b.x0 + 1; for (var x2 = Math.round(b.x0 + w * 0.4); x2 <= b.x1 - w * 0.12; x2 += 3){ t2++; if (!isP(x2, y2)) n2++; } });
+      var on = y2 <= pBot && n2 >= t2 * 0.12;
+      if (on){ if (run) run.y1 = y2; else run = {y0: y2, y1: y2}; }
+      else if (run){ if (run.y1 - run.y0 + 1 >= 3) runs.push(run); run = null; }
+    }
+    runs.forEach(function(r){ r.h = r.y1 - r.y0 + 1; });
+    // whole rows are a tile tall (about as tall as a column is wide) and repeat at a fixed step
+    var cand = runs.filter(function(r){ return r.y0 > pTop + 1 && r.y1 < pBot - 1 && r.h >= colW * 0.85 && r.h <= colW * 1.15; });
+    var full = cand.length ? med(cand.map(function(r){ return r.h; })) : Math.round(colW * 1.015);
+    var good = cand.filter(function(r){ return Math.abs(r.h - full) <= Math.max(2, full * 0.015); });
+    var steps = []; for (var k = 1; k < good.length; k++){ var dy = good[k].y0 - good[k - 1].y0; if (dy >= full * 1.04 && dy <= full * 1.35) steps.push(dy); }
+    var gapX = bands.length > 1 ? bands[1].x0 - bands[0].x1 - 1 : colW * 0.17;
+    var pitch = steps.length ? med(steps) : full + gapX * 0.92;
+    if (good.length > 2){ var span = good[good.length - 1].y0 - good[0].y0, nst = Math.round(span / pitch); if (nst > 0 && Math.abs(span / nst - pitch) < 2) pitch = span / nst; }
+    // rows on that step, anchored on a whole one (or the last run when none is whole)
+    var anchor = good.length ? good[0].y0 : (runs.length ? runs[runs.length - 1].y1 - full + 1 : pTop);
+    var firstTop = runs.length ? runs[0].y0 : pBot;
+    var rows = [];
+    for (var kk = -Math.ceil((anchor - pTop) / pitch) - 1; anchor + kk * pitch <= pBot; kk++){
+      var r0 = Math.round(anchor + kk * pitch), r1 = r0 + full - 1;
+      if (r1 < pTop) continue;
+      var vis0 = Math.max(r0, pTop), vis1 = Math.min(r1, pBot);
+      if (!runs.some(function(r){ return r.y1 >= vis0 && r.y0 <= vis1; })) continue;   // something must show in this row
+      rows.push({y0: r0, y1: r1, whole: r0 >= firstTop - 2 && r1 <= pBot - 1});
+    }
+    // a tile in each column of each row, where the cell's middle isn't panel
+    rows.forEach(function(r){
+      r.cells = bands.map(function(b){
+        var w = b.x1 - b.x0 + 1, ya = Math.max(r.y0 + full * 0.15, pTop), yb = Math.min(r.y1 - full * 0.15, pBot), n3 = 0, t3 = 0;
+        for (var y3 = Math.round(ya); y3 <= yb; y3 += 3) for (var x3 = Math.round(b.x0 + w * 0.15); x3 <= b.x1 - w * 0.15; x3 += 3){ t3++; if (!isP(x3, y3)) n3++; }
+        return t3 > 0 && n3 >= t3 * 0.3;
+      });
+      r.n = r.cells.filter(Boolean).length;
+    });
+    rows = rows.filter(function(r){ return r.n > 0; });
+    // the top of the list: the first row is whole and has the list's top margin above it; the end: a part-filled last
+    // row, or empty panel under a whole one
+    var atTop = rows.length > 0 && rows[0].whole && rows[0].y0 - pTop >= W * 0.03 && firstTop >= rows[0].y0 - 2;
+    var last = rows[rows.length - 1];
+    var atEnd = !!last && last.whole && (last.n < bands.length || pBot - last.y1 >= W * 0.04);
+    return {cols: bands.map(function(b){ return [b.x0, b.x1]; }), rows: rows, pTop: pTop, pBot: pBot, full: full, pitch: Math.round(pitch * 10) / 10, atTop: atTop, atEnd: atEnd};
+  }
+
+  // ---------- one tile ----------
+  function rarityOf(img, x0, y0, x1, y1){
+    var d = img.d, W = img.w, n = 0, cnt = {UR: 0, SSR: 0, SR: 0, R: 0, grey: 0};
+    for (var y = Math.round(y0); y < y1; y += 2) for (var x = Math.round(x0); x < x1; x += 2){
+      var p = (y * W + x) * 4, r = d[p], g = d[p + 1], b = d[p + 2]; n++;
+      if (r >= 175 && g >= 70 && g <= 185 && b <= 95 && r - b >= 110) cnt.UR++;
+      else if (r >= 110 && r <= 235 && g <= 120 && b >= 150 && b - g >= 70) cnt.SSR++;
+      else if (r <= 110 && g >= 90 && g <= 200 && b >= 170 && b - r >= 90) cnt.SR++;
+      else if (g >= 120 && r <= 150 && b <= 130 && g - r >= 35 && g - b >= 35) cnt.R++;
+      else if (Math.abs(r - g) <= 14 && Math.abs(g - b) <= 18 && b >= r && r >= 70 && r <= 175) cnt.grey++;
+    }
+    var best = 'UR'; ['SSR', 'SR', 'R', 'grey'].forEach(function(k){ if (cnt[k] > cnt[best]) best = k; });
+    return {rarity: best, frac: n ? cnt[best] / n : 0};
+  }
+  // white digits low on the right: how many of an item or a Raven piece you have
+  function countMark(img, t, S){
+    var mk = C.mask(img, t.x0 + S * 0.35, t.y0 + S * 0.66, t.x1 - S * 0.02, t.y0 + S * 0.98, C.WHITE), cs = C.comps(mk, Math.max(4, Math.round(S * S * 0.0006)));
+    return cs.list.filter(function(c){ return c.h >= S * 0.08 && c.h <= S * 0.2 && c.w <= c.h * 1.1 && c.w >= c.h * 0.15; }).length;
+  }
+  // a hero's face sits square in the top-left corner; without one, the tile's rounded corner shows the panel there
+  function cornerPanel(img, x, y, S){
+    var d = img.d, W = img.w, n = 0, t = 0, k = Math.max(2, Math.round(S * 0.025));
+    for (var yy = y; yy < y + k; yy++) for (var xx = x; xx < x + k; xx++){ var p = (yy * W + xx) * 4; t++; if (PANEL(d[p], d[p + 1], d[p + 2])) n++; }
+    return t ? n / t : 0;
+  }
+  // "Lv.N" in white across the top (no label: Lv 0)
+  function label(img, t, S){
+    var r = Lay.textLines(img, t.x0 + S * 0.12, t.y0, t.x1 - S * 0.04, t.y0 + S * 0.26, 'white', {minH: S * 0.06, maxH: S * 0.17, gap: 1.0, maxAsp: 1.6, minArea: 6});
+    var best = null, text = 0;
+    r.lines.forEach(function(L){
+      if (L.glyphs.length >= 3 && L.h >= S * 0.07) text++;
+      var p = SR.parseLv(SR.glyphsOf(r.cs, L, SR.SETS.label), L.marks); if (!p) return;
+      if (!best || p.worst < best.worst) best = {value: p.value, worst: p.worst};
+    });
+    return best || (text ? {value: null} : null);
+  }
+  // orange gear's five stars along the bottom: lit ones gold, the rest dark brown
+  function stars(img, t, S){
+    var d = img.d, W = img.w, lit = [];
+    var y0 = Math.round(t.y0 + S * 0.76), y1 = Math.round(t.y0 + S * 0.97);
+    for (var k = 0; k < 5; k++){
+      var xa = Math.round(t.x0 + S * (0.06 + 0.175 * k)), xb = Math.round(t.x0 + S * (0.06 + 0.175 * (k + 1))), g = 0, dk = 0, n = 0;
+      for (var y = y0; y < y1; y++) for (var x = xa; x < xb; x++){
+        var p = (y * W + x) * 4, r = d[p], gg = d[p + 1], b = d[p + 2]; n++;
+        if (r >= 220 && gg >= 165 && b <= 130) g++;
+        else if (r <= 120 && r >= 40 && gg <= 100 && b <= 80 && r - b >= 10) dk++;
+      }
+      lit.push({gold: g / n, dark: dk / n});
+    }
+    var out = 0; for (var k2 = 0; k2 < 5; k2++){ if (lit[k2].gold >= 0.1 && lit[k2].gold > lit[k2].dark) out = k2 + 1; else break; }
+    var row = lit.every(function(s, i){ return i < out ? s.gold >= 0.1 : s.dark >= 0.25; });
+    return {stars: out, row: row};
+  }
+  // coarse colour grids: the piece's picture (to tell which piece it is), the whole tile and the face (to tell the same
+  // tile in two screenshots)
+  function grid3(img, xa, ya, xb, yb, GW, GH){
+    var d = img.d, W = img.w, v = new Float32Array(GW * GH * 3), cnt = new Float32Array(GW * GH);
+    for (var y = Math.round(ya); y < yb; y++){
+      var gy = Math.min(GH - 1, ((y - ya) * GH / (yb - ya)) | 0);
+      for (var x = Math.round(xa); x < xb; x++){
+        var gx = Math.min(GW - 1, ((x - xa) * GW / (xb - xa)) | 0), k = gy * GW + gx, p = (y * W + x) * 4;
+        v[k * 3] += d[p]; v[k * 3 + 1] += d[p + 1]; v[k * 3 + 2] += d[p + 2]; cnt[k]++;
+      }
+    }
+    for (var k2 = 0; k2 < GW * GH; k2++) if (cnt[k2]){ v[k2 * 3] /= cnt[k2]; v[k2 * 3 + 1] /= cnt[k2]; v[k2 * 3 + 2] /= cnt[k2]; }
+    return v;
+  }
+  var IW = 10, IH = 10, NC = IW * IH, NV = NC * 3, TPL = {}, TPLL = {};
+  var USE = new Uint8Array(NC); for (var u = 0; u < NC; u++) USE[u] = ((u / IW) | 0) < 3 && (u % IW) < 3 ? 0 : 1;   // the face's corner doesn't count
+  function lum(v){ var o = new Float32Array(NC); for (var i = 0; i < NC; i++) o[i] = v[i * 3] * 0.299 + v[i * 3 + 1] * 0.587 + v[i * 3 + 2] * 0.114; return o; }
+  if (typeof SR_BAG !== 'undefined') Object.keys(SR_BAG).forEach(function(k){ var s = SR_BAG[k], v = new Float32Array(NV); for (var i = 0; i < NV; i++) v[i] = parseInt(s.substr(i * 2, 2), 16); TPL[k] = v; TPLL[k] = lum(v); });
+  function dRGB(a, b){ var s = 0, n = 0; for (var i = 0; i < NC; i++){ if (!USE[i]) continue; var e = 0; for (var c = 0; c < 3; c++){ var q = a[i * 3 + c] - b[i * 3 + c]; e += q * q; } s += e / 3; n++; } return Math.sqrt(s / n); }
+  function dL(a, b){ var s = 0, n = 0; for (var i = 0; i < NC; i++){ if (!USE[i]) continue; var q = a[i] - b[i]; s += q * q; n++; } return Math.sqrt(s / n); }
+  // which piece: the nearest picture of the same colour (green gear has blue gear's pictures, compared by brightness)
+  function slotOf(v, rarity){
+    var fam = rarity === 'R' ? 'SR' : rarity, L = rarity === 'R' ? lum(v) : null, best = null, bd = 1e9, d2 = 1e9;
+    SLOTS.forEach(function(sl){
+      var k = fam + '|' + sl; if (!TPL[k]) return;
+      var dd = L ? dL(L, TPLL[k]) : dRGB(v, TPL[k]);
+      if (dd < bd){ d2 = bd; bd = dd; best = sl; } else if (dd < d2) d2 = dd;
+    });
+    return {slot: best, d: bd, d2: d2};
+  }
+  function bytes(v){ var o = new Array(v.length); for (var i = 0; i < v.length; i++) o[i] = Math.round(v[i]); return o; }
+  function thumb(img, t, px){
+    if (typeof document === 'undefined') return '';
+    try {
+      var w = t.x1 - t.x0 + 1, h = t.y1 - t.y0 + 1, a = document.createElement('canvas'); a.width = w; a.height = h;
+      var ax = a.getContext('2d'), id = ax.createImageData(w, h);
+      for (var y = 0; y < h; y++) id.data.set(img.d.subarray(((y + t.y0) * img.w + t.x0) * 4, ((y + t.y0) * img.w + t.x0 + w) * 4), y * w * 4);
+      ax.putImageData(id, 0, 0);
+      var b = document.createElement('canvas'); b.width = px; b.height = px; var x = b.getContext('2d');
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, px, px);
+      return b.toDataURL('image/jpeg', 0.82);
+    } catch (e){ return ''; }
+  }
+  var DMAX = 20;   // a hero gear picture measures under 10 from its own; items and Raven gear 29 or more
+  function readTile(img, t, opts){
+    var S = t.x1 - t.x0 + 1, o = {box: [t.x0, t.y0, t.x1, t.y1]};
+    var rr = rarityOf(img, t.x0 + S * 0.08, t.y0 + S * 0.22, t.x1 - S * 0.08, t.y0 + S * 0.74);
+    o.rarity = rr.rarity;
+    o.count = countMark(img, t, S);
+    o.face = cornerPanel(img, t.x0, t.y0, S) < 0.2 && cornerPanel(img, t.x1 - Math.max(2, Math.round(S * 0.025)) + 1, t.y0, S) >= 0.4;
+    var vec = grid3(img, t.x0 + S * 0.1, t.y0 + S * 0.24, t.x1 - S * 0.06, t.y0 + S * 0.76, IW, IH);
+    o.sig = bytes(grid3(img, t.x0, t.y0, t.x1 + 1, t.y1 + 1, 8, 8));
+    if (o.face) o.fsig = bytes(grid3(img, t.x0 + S * 0.02, t.y0 + S * 0.02, t.x0 + S * 0.26, t.y0 + S * 0.26, 5, 5));
+    var sl = o.count === 0 && rr.rarity !== 'grey' && rr.frac >= 0.06 ? slotOf(vec, rr.rarity) : null;
+    if (!sl || !sl.slot || sl.d > DMAX){ o.kind = 'item'; return o; }
+    o.kind = 'gear'; o.slot = sl.slot; o.sd = Math.round(sl.d * 10) / 10; o.sr = Math.round(sl.d2 / Math.max(sl.d, 0.5) * 10) / 10;
+    var lb = label(img, t, S);
+    o.level = lb && lb.value != null ? lb.value : 0;
+    if (lb && lb.worst != null) o.lw = Math.round(lb.worst * 1000) / 1000;
+    if (lb && (lb.value == null || lb.worst > 0.1)) o.unsure = 'level';
+    o.stars = 0;
+    if (o.rarity === 'UR' && o.level >= 10){   // a star row only from Lv 10 (each star needs 10 more levels)
+      var st = stars(img, t, S), cap = o.level >= 60 ? 5 : Math.min(4, Math.floor(o.level / 10));
+      o.stars = Math.min(st.stars, cap);
+      if (!st.row || st.stars > cap) o.unsure = o.unsure || 'stars';
+    }
+    if (sl.d2 / Math.max(sl.d, 0.5) < 2) o.unsure = o.unsure || 'slot';
+    if (opts && opts.thumbs && o.unsure) o.thumb = thumb(img, t, opts.thumbs);   // a picture of the tile to check it by
+    return o;
+  }
+  function read(img, opts){
+    var tb = findTabs(img); if (!tb) return null;
+    var out = {kind: 'bag', tab: tb.tab, w: img.w, h: img.h};
+    if (tb.tab !== 'gear') return out;
+    var g = grid(img, tb);
+    if (!g){ out.rows = []; out.empty = true; return out; }
+    out.atTop = g.atTop; out.atEnd = g.atEnd; out.cols = g.cols.length;
+    out.rows = g.rows.map(function(r){
+      var o = {whole: r.whole, n: r.n, y0: r.y0, tiles: []};
+      if (r.whole) r.cells.forEach(function(on, ci){ if (on){ var c = g.cols[ci], tt = readTile(img, {x0: c[0], x1: c[1], y0: r.y0, y1: r.y1}, opts); tt.col = ci; o.tiles.push(tt); } });
+      return o;
+    });
+    return out;
+  }
+
+  // ---------- several screenshots of one scrolling list -> one list of pieces ----------
+  // Two screenshots overlap where the last whole rows of one are the first whole rows of the other: same pieces, same
+  // levels, same faces, and the tiles look the same. Rows that look alike (spare pieces with no face) can't be told
+  // apart, so the longest overlap is used.
+  function sameTile(a, b){
+    if (a.kind !== b.kind || a.col !== b.col) return false;
+    if (a.kind === 'gear' && (a.rarity !== b.rarity || a.slot !== b.slot || a.level !== b.level || a.stars !== b.stars || a.face !== b.face)) return false;
+    var s = 0; for (var i = 0; i < a.sig.length; i++) s += Math.abs(a.sig[i] - b.sig[i]);
+    if (s / a.sig.length > 14) return false;
+    if (a.fsig && b.fsig){ var f = 0; for (var j = 0; j < a.fsig.length; j++) f += Math.abs(a.fsig[j] - b.fsig[j]); if (f / a.fsig.length > 16) return false; }
+    return true;
+  }
+  function sameRow(a, b){ if (a.tiles.length !== b.tiles.length) return false; for (var i = 0; i < a.tiles.length; i++) if (!sameTile(a.tiles[i], b.tiles[i])) return false; return true; }
+  function wholeRows(s){ return s.rows.filter(function(r){ return r.whole; }); }
+  // the most rows at the bottom of A that are the rows at the top of B (0: none)
+  function overlap(A, B){
+    var ra = wholeRows(A), rb = wholeRows(B);
+    for (var i = 0; i < ra.length; i++){
+      var k = ra.length - i; if (k > rb.length) continue;
+      var ok = true; for (var j = 0; j < k && ok; j++) ok = sameRow(ra[i + j], rb[j]);
+      if (ok) return k;
+    }
+    return 0;
+  }
+  // every whole row of B is somewhere in A, in the same order
+  function contains(A, B){
+    var ra = wholeRows(A), rb = wholeRows(B);
+    if (!rb.length || rb.length > ra.length) return false;
+    for (var i = 0; i + rb.length <= ra.length; i++){
+      var ok = true; for (var j = 0; j < rb.length && ok; j++) ok = sameRow(ra[i + j], rb[j]);
+      if (ok) return true;
+    }
+    return false;
+  }
+  function merge(shots){
+    var n = shots.length, ov = [], i, j;
+    // a screenshot that is wholly inside another adds nothing
+    var inside = [];
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) if (i !== j && inside.indexOf(j) < 0 && contains(shots[j], shots[i])){ inside.push(i); break; }
+    var live = []; for (i = 0; i < n; i++) if (inside.indexOf(i) < 0 && wholeRows(shots[i]).length) live.push(i);
+    for (i = 0; i < n; i++){ ov.push([]); for (j = 0; j < n; j++) ov[i].push(i === j || live.indexOf(i) < 0 || live.indexOf(j) < 0 ? 0 : overlap(shots[i], shots[j])); }
+    // each screenshot's next one: the one its bottom rows overlap most (a two-way tie is left unjoined)
+    var next = {}, prev = {};
+    live.forEach(function(a){
+      var best = -1, bk = 0, tie = false;
+      live.forEach(function(b){ if (b === a) return; var k = ov[a][b]; if (k > bk){ bk = k; best = b; tie = false; } else if (k === bk && k > 0) tie = true; });
+      if (best >= 0 && !tie && prev[best] == null && ov[best][a] < bk){ next[a] = best; prev[best] = a; }
+    });
+    // chains from the screenshots nothing comes before; the one with the top of the list first, the end last
+    var chains = [], used = {};
+    live.forEach(function(a){
+      if (prev[a] != null) return;
+      var c = [], x = a; while (x != null && !used[x]){ c.push(x); used[x] = 1; x = next[x]; }
+      chains.push(c);
+    });
+    live.forEach(function(a){ if (!used[a]){ chains.push([a]); used[a] = 1; } });
+    function rank(c){ return shots[c[0]].atTop ? 0 : shots[c[c.length - 1]].atEnd ? 2 : 1; }
+    chains.sort(function(a, b){ return rank(a) - rank(b); });
+    var tiles = [];
+    chains.forEach(function(c){
+      c.forEach(function(s, k){
+        var skip = k ? ov[c[k - 1]][s] : 0;
+        wholeRows(shots[s]).slice(skip).forEach(function(r){ r.tiles.forEach(function(t){ t.shot = s; tiles.push(t); }); });
+      });
+    });
+    var top = chains.length > 0 && !!shots[chains[0][0]].atTop, lastC = chains[chains.length - 1], end = !!lastC && !!shots[lastC[lastC.length - 1]].atEnd;
+    return {tiles: tiles, gear: tiles.filter(function(t){ return t.kind === 'gear'; }), chains: chains, inside: inside, top: top, end: end, complete: top && end && chains.length === 1};
+  }
+  return {read: read, merge: merge, findTabs: findTabs, grid: grid, PANEL: PANEL};
+})();
+return {read: SR.read, load: SRC.loadImage, merge: SRB.merge};
 })();
 
 const S = {pics:{}, crop:null, profiles:{}, order:[], activeId:null, tab:'squads', heroF:'all', gearF:'all', sheet:null, draft:null, draftNew:false, confirm:null, pickQ:'', newP:null, restore:'', store:'local', sync:'', loading:true, memo:{}};
 // Storage keys never change between versions, so updates can't orphan anyone's saves.
-const APP_VERSION = 24;
+const APP_VERSION = 25;
 // Update notes: add an entry for EVERY release — what changed, and what (if anything) players need to do.
 const CHANGES = [
+  {v:25, date:'2 Dec', items:['Gear: new Start again buttons. “Take all off heroes” clears who wears what, and “Delete all gear” empties your gear so you can add it again. Both ask first and can be undone.', 'Gear from screenshots: screenshot the Bag’s Gear tab in the game from top to bottom and pick them on the Gear tab. The app reads every piece (colour, level and stars), skips items and Raven gear, matches what you already have, and shows every change before saving.', 'Each squad’s rating on the Squads tab now counts the gear the builder gives that squad, so it goes up and down with the gear.', 'New: Suggest or report, on the Guide tab. Tell Blue about anything that looks wrong, or an idea. Blue checks every message before anything in the app changes.'], you:'Starting fresh? On the Gear tab, delete all gear, then pick your Bag’s Gear tab screenshots with From screenshots.'},
   {v:24, date:'2 Dec', items:['Demon King now goes on attack only, because the Demon King doesn’t hit back: heroes are picked on their ATK, tanks too if they hit hardest, and rows don’t matter. The counter faction now gets +50% (the app had +20%).', 'New: Gloves and boots for the Demon King. For each Squad 1 hero it picks the gloves and boots that add the most damage and shows how much. Purple gloves add damage to monsters (12.25% at Lv 30) and the Demon King counts as one, so they can beat low-level orange gloves. Only blue and green boots have ATK.', 'ATK: Fill from screenshots now reads it from the Stats screen, and you can type it in each hero. Heroes without it get an estimate from their might.', 'Purple and blue gear might now comes from the game’s own tables, so might estimates for heroes wearing them are closer. Purple gear stops at Lv 30 (the app said 40).', 'The Demon King card shows each Blight’s days (Warlock Mon · Thu, Ranger Tue · Fri, Warrior Wed · Sat) and that your best single hit sets your rank.'], you:'Before your next Demon King, add your main heroes’ Stats screens with From screenshots so their ATK is exact.'},
   {v:23, date:'1 Dec', items:['Fill from screenshots: on the Heroes tab, or in a hero’s editor, pick screenshots of heroes’ Stats, Stars and Skill screens, as many heroes as you like. The app reads level, might, gear (rarity, level and stars), stars and skill levels, shows old → new for each, and saves only what you tick. Undo puts it all back.', 'A might read from a screenshot is saved with the gear the hero wears in it, so the gear’s might is kept apart from the hero’s own, and gear levelled up later adds on top.', 'Orange gear might now comes from per-level and per-star tables (lastasylum.gg, matching the wiki’s set totals), so might after upgrades is closer. Purple, blue and green gear are still estimates.', 'Screenshots are read on your phone. Nothing is uploaded.'], you:'Try it on one hero first: screenshot their Stats, Stars and Skill screens and pick all three.'},
   {v:22, date:'30 Nov', items:['Might after upgrades: change a hero’s level, stars or skills, or their gear, and the hero editor estimates their new might from your last real might. Curios, skins and the gear they wear stay counted. Tap Save, or type the exact number. Hero cards show the estimate with ≈ until you do.', 'The Raven gets the same: level it up and it estimates the new might, learned from the Raven might you’ve saved at different levels.', 'Squad ratings on the Squads tab now include your Raven’s might.', 'New in Upgrades: Gear to craft, which orange pieces to make next for your main squad, by role. Add your Tempered Steel and Gear Workshop level under What you have.', 'SSR heroes no longer get badges, antitoxin or star advice, except Claire, who can turn into UR Claire (Advanced) at 10★. SSR universal shards get their own list: Claire, Ash and Stellar to 10★, then your main faction’s SSRs, then Hall of Honor levels.'], you:'Nothing to do.'},
@@ -2282,7 +2674,7 @@ const IC = {
   '?':'<circle cx="12" cy="12" r="8"/><path d="M9.8 9.6a2.3 2.3 0 0 1 4.4.9c0 1.6-2.2 2-2.2 3.3M12 16.6v.2"/>',
   star:'<path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"/>',
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
-  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>', chat:'<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
   camera:'<path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.6"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>', down:'<path d="M6 9l6 6 6-6"/>', chev:'<path d="M9 6l6 6-6 6"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
@@ -2489,6 +2881,7 @@ function boardHTML(s, pl, p){
   for (const f of F){ const a = s.r.sy.an[f]; if (a && s.r.cn[f]) pills.push('<span class="pill" style="--fc:' + FC[f] + '">' + roleArt('Support') + esc(s.r.sy.src[f]) + ' +' + a.toFixed(1) + '% ' + f + ' ATK</span>'); }
   if (s.r.sy.mon) pills.push('<span class="pill amber">' + esc(s.r.sy.monSrc) + ' +' + s.r.sy.mon.toFixed(1) + '% vs monsters</span>');
   const ten = mem.filter(x => tenMult(x, i) > 1).length; if (ten) pills.push('<span class="pill amber">Tenacity on ×' + ten + '</span>');
+  if (pl.c.atk && s.might) pills.push('<span class="pill">Might ' + fmt(s.might) + ' with this gear</span>');
   const rv = ravenMight(p); if (rv && !pl.c.atk) pills.push('<button class="pill" data-act="raven-open">' + svg('raven') + 'Raven +' + fmt(rv) + ' might</button>');
   const ec = epiCheck(planFor(p, i), s.r.cn);
   if (ec && ec.n) pills.push(ec.off.length ? '<button class="pill bad" data-act="raven-open">Epigraphs for ' + esc(ec.off.join(' & ')) + 's, but none here</button>'
@@ -2502,7 +2895,7 @@ function boardHTML(s, pl, p){
   }
   const gl = '<details class="gl"' + (i === 0 ? ' open' : '') + '><summary>Gear for Squad ' + (i + 1) + svg('down') + '</summary>' + mem.map(mb => '<div class="glr"><span class="gln">' + avatar(mb.h, mb.m, 'sm') + '<b>' + esc(mb.m.name) + '</b></span><span class="gls">' + SLOTS.map(sl => mb.gear[sl] ? gearMini(mb.gear[sl]) : '<span class="gmini none" title="' + SLOT_N[sl] + ': nothing spare">' + art(sl, 'ghost') + '</span>').join('') + '</span></div>').join('') + '</details>';
   const trl = tr && tr.cap ? '<div class="trow">' + art('troops') + (tr.n ? '<b>' + comma(tr.n) + '</b> of ' + comma(tr.cap) + ' soldiers · ' + (tr.used.map(u => 'T' + u.tier).join(', ')) + ' · ' + fmt(tr.might) + ' might' : comma(tr.cap) + ' soldier slots' + (p.troops.length ? ' · no troops left' : '')) + '</div>' : '';
-  return '<section class="board" style="--fc:' + (dom ? FC[dom] : 'var(--line-2)') + '"><header class="bh"><div class="sqn"><small>Squad</small><b>' + (i + 1) + '</b></div><div class="bm"><div class="rt num">' + (pl.c.atk ? fmt(s.dk.total) + '<small>' + (i === 0 ? 'main squad ' : '') + 'attack score</small>' : fmt(s.r.total + rv) + '<small>' + (i === 0 ? 'main squad rating' : 'rating') + (rv ? ', Raven included' : '') + '</small>') + '</div><div class="pills">' + pills.join('') + '</div></div></header>' +
+  return '<section class="board" style="--fc:' + (dom ? FC[dom] : 'var(--line-2)') + '"><header class="bh"><div class="sqn"><small>Squad</small><b>' + (i + 1) + '</b></div><div class="bm"><div class="rt num">' + (pl.c.atk ? fmt(s.dk.total) + '<small>' + (i === 0 ? 'main squad ' : '') + 'attack score</small>' : fmt(s.r.totalG + rv) + '<small>' + (i === 0 ? 'main squad rating' : 'rating') + ' with this gear' + (rv ? ' and the Raven' : '') + '</small>') + '</div><div class="pills">' + pills.join('') + '</div></div></header>' +
     '<div class="field"><div class="frow"><span class="rl">Front</span><div class="toks">' + front.map(x => token(x, s, pl)).join('') + '</div></div><div class="frow"><span class="rl">Back</span><div class="toks">' + back.map(x => token(x, s, pl)).join('') + '</div></div></div>' + close + gl + trl + '</section>';
 }
 function movesOf(p, pl){
@@ -2522,7 +2915,8 @@ function setupHTML(p, pl){
     mv.gm.map(x => '<div class="mv">' + gearMini(x.g) + '<span>' + (x.from ? esc(nameOf(p, x.from)) : 'Bag') + ' → <b>' + (x.to ? esc(nameOf(p, x.to)) : 'Bag (spare)') + '</b></span></div>').join('');
   return '<section class="card"><h3>Swaps to make (' + (mv.gm.length + mv.hm.length) + ')</h3><p class="muted small">Compared with the last time you tapped “I’ve set this up”.</p><div class="movel">' + rows + '</div><button class="btn pri" data-act="setup-done">' + svg('check') + 'Done — update</button></section>';
 }
-function viewSquads(p){
+function viewSquads(p){ return viewSquads1(p) + (p.heroes.length ? '<p class="sugl"><button class="linkb" data-act="suggest" data-where="squads">Something look wrong? Tell Blue</button></p>' : ''); }
+function viewSquads1(p){
   if (!p.heroes.length) return modeBar(p) + '<section class="card"><h3>Add your heroes first</h3><p class="muted">Pop in your heroes (level, stars, skills) and your gear. The builder does the rest.</p><div class="btnrow"><button class="btn pri" data-act="hero-add">' + svg('plus') + 'Add a hero</button><button class="btn" data-act="tab" data-v="gear">Add gear</button></div></section>';
   const pl = getPlan(p, p.mode);
   const bench = pl.bench.length ? '<section class="card"><h3>Not in a squad</h3><div class="row">' + pl.bench.map(x => '<button class="pill" data-act="hero-edit" data-id="' + x.id + '" style="--fc:' + FC[x.fac] + '">' + art(x.fac) + esc(x.m.name) + (x.h.lock === 'x' ? ' · benched by you' : '') + '</button>').join('') + '</div></section>' : '';
@@ -2618,10 +3012,16 @@ function viewGear(p){
   const sum = '<div class="slotsum">' + SLOTS.map(sl => { const n = p.gear.filter(g => g.slot === sl).length; return '<div>' + art(sl) + '<span><b>' + n + '</b><br>' + SLOT_N[sl] + '</span></div>'; }).join('') + '</div>';
   const cell = g => { const e = pl.gear.of[g.id]; const fav = g.fav.dk || g.fav.mon || g.fav.pvp;
     return '<button class="gcell" data-act="gear-edit" data-id="' + g.id + '" aria-label="' + esc(gearLabel(g)) + '">' + gearTile(g, (e ? '<span class="gwho">' + avatar(e.mb.h, e.mb.m, 'sm') + '</span>' : '') + (fav ? '<span class="gfav">' + svg('heart') + '</span>' : '')) + '<span class="gcap">' + (e ? esc(short(e.mb.m.name)) : 'Spare') + '</span></button>'; };
+  const marks = p.gear.filter(g => g.worn || g.pin).length;
+  const fresh = '<section class="card gclr"><h3>Start again</h3><p class="muted small">Take every piece off your heroes in the app, or delete all your gear and read it again from the Bag. You can undo either.</p>' +
+    '<div class="btnrow"><button class="btn" data-act="gclr" data-v="off"' + (marks ? '' : ' disabled') + '>Take all off heroes</button><button class="btn danger" data-act="gclr" data-v="del">Delete all gear</button></div>' +
+    (marks ? '' : '<span class="muted small">No piece is marked as worn or set to “Always put it on”, so there’s nothing to take off.</span>') + '</section>';
+  const none = '<section class="card"><p class="muted">No gear yet. Read it all from the game’s Bag (Gear tab), or add each piece by hand.</p><div class="btnrow"><button class="btn pri" data-act="shot-open" data-mode="bag">' + svg('camera') + 'From screenshots</button><button class="btn" data-act="gear-add">' + svg('plus') + 'Add gear</button></div></section>';
   return '<div class="vh"><h1>Gear</h1><button class="btn pri" data-act="gear-add">' + svg('plus') + 'Add gear</button></div>' +
-    '<p class="muted sub">Tap a piece to change its level or stars. The small face shows who wears it in ' + MODE_N[p.mode] + ' mode.</p>' + sum +
+    '<div class="shopen"><button class="btn sm" data-act="shot-open" data-mode="bag">' + svg('camera') + 'From screenshots</button><span class="muted small">Read all your gear from the game’s Bag (Gear tab).</span></div>' +
+    (p.gear.length ? '<p class="muted sub">Tap a piece to change its level or stars. The small face shows who wears it in ' + MODE_N[p.mode] + ' mode.</p>' + sum +
     '<div class="seg"><button class="sg ' + (f === 'all' ? 'on' : '') + '" data-act="gf" data-v="all">All</button>' + SLOTS.map(sl => '<button class="sg ' + (f === sl ? 'on' : '') + '" data-act="gf" data-v="' + sl + '">' + art(sl) + SLOT_N[sl] + '</button>').join('') + '</div>' +
-    (list.length ? '<div class="ggrid">' + list.map(cell).join('') + '</div>' : '<section class="card"><p class="muted">No gear here yet. Add each piece from your bag (level and stars).</p><button class="btn pri" data-act="gear-add">' + svg('plus') + 'Add gear</button></section>');
+    (list.length ? '<div class="ggrid">' + list.map(cell).join('') + '</div>' : '<section class="card"><p class="muted">No ' + SLOT_N[f].toLowerCase() + ' yet.</p><button class="btn pri" data-act="gear-add">' + svg('plus') + 'Add gear</button></section>') + fresh : none);
 }
 
 /* ================= Upgrades view ================= */
@@ -2769,6 +3169,7 @@ function viewGuide(){
   const hofWho = F.map(f => '<li><b>' + f + 's:</b> ' + ['HP','ATK','DEF'].map(s => s + ' from ' + DBL.filter(d => d.faction === f && HOF_STAT[d.key] === s).map(d => d.name).join(', ')).join(' · ') + '</li>').join('') + '<li><b>SR heroes:</b> soldier load from ' + DBL.filter(d => d.rarity === 'SR').map(d => d.name).join(', ') + '</li>';
   const antiRows = [[10,1500],[20,8700],[30,19900],[45,137900],[60,1550000],[90,20800000],[100,34600000],[120,72200000],[130,96500000],[150,176000000]].map(([l, v]) => '<tr><td>Lv ' + l + '</td><td class="n">' + comma(v) + '</td></tr>').join('');
   return '<h1>Guide</h1><p class="muted sub">The rules the builder uses, checked against community wikis and your own screenshots.</p>' +
+  '<section class="card sug"><h2>Suggest or report</h2><p class="muted">Something look wrong, or an idea for the app? Tell Blue. Every message is checked before anything in the app changes.</p><div class="btnrow"><button class="btn pri" data-act="suggest" data-where="guide">' + svg('chat') + 'Send a message</button></div></section>' +
   '<section class="card"><details class="gl" style="margin:0;border:0"><summary style="padding-top:0">Update log' + svg('down') + '</summary>' + notesHTML(CHANGES) + '</details></section>' +
   '<section class="card"><h2>Fill from screenshots</h2><div class="gtext"><p>On the Heroes tab tap <b>From screenshots</b>, or use the button in a hero’s editor. Pick screenshots of heroes’ <b>Stats</b> (level, might, gear), <b>Stars</b> (stars and steps) and <b>Skill</b> (skill levels) screens, as many heroes as you like.</p><p>Every change shows old → new and only ticked ones are saved. Numbers that look off (lower than saved, above a cap, a big jump) come unticked with a note, and Undo puts everything back.</p><p>The might is saved together with the gear the hero wears on the Stats screen, so the gear’s own might stays separate and later gear upgrades add on top. If a name doesn’t read, for example under a banner or with the game in another language, you pick the hero. Use whole screenshots. They’re read on your phone and never uploaded.</p></div></section>' +
   '<section class="card"><h2>Keeping your save safe</h2><div class="gtext"><p>Your save lives in the app or browser you use, not on a server. Opening the link somewhere else starts a fresh copy.</p><p><b>Use the app’s own address: blueberryj4m.github.io/battle-builder.</b> There it saves by itself on any phone. On iPhone and iPad, add it to your Home Screen (Share, then Add to Home Screen) and your save is kept for good.</p><p><b>Inside the Claude link, iPhones and iPads forget your save when the app fully closes.</b> Apple keeps pages that run inside another site (like Claude’s page) in memory only. Tap <b>Move my save</b> there and it comes across to the app’s own address.</p><p>Moving to a new phone? Tap your save name at the top, then <b>Copy backup code</b>, and paste it on the start screen of the new phone. Photos come too.</p></div></section>' +
@@ -2919,7 +3320,8 @@ function sheetHeroView(){
     rows.push(['ATK with this gear' + (mb.atkEst ? (mb.atkSaved ? ' (updated for upgrades)' : ' (estimated from might)') : ''), (mb.atkEst ? '≈' : '') + fmt(mb.atkNow)]);
     rows.push(['Row', 'doesn’t matter here']);
   } else {
-    rows.push(['Power' + (mb.h.power > 0 ? '' : ' (estimated)'), fmt(mb.base)]);
+    rows.push(['Might with this gear' + (mb.h.power > 0 ? '' : ' (estimated)'), fmt(mb.mightG)]);
+    if (mb.gearM) rows.push(['…of which gear', fmt(mb.gearM)]);
     if (c.dmg) rows.push([mb.role + ' in a damage fight', sign(mb.rm)]);
     const pf = POSF[mb.pos][mb.role]; rows.push([(mb.pos === 'front' ? 'Front row' : 'Back row') + ' as ' + mb.role, pf === 1 ? '✓' : sign(pf)]);
   }
@@ -2930,13 +3332,13 @@ function sheetHeroView(){
   if (c.atk){ if (mb.dkMon) rows.push(['Damage to monsters (' + [s.r.sy.mon ? s.r.sy.monSrc : '', mb.dkMon > (s.r.sy.mon || 0) + 1e-9 ? 'purple gear' : ''].filter(Boolean).join(' + ') + ')', '<span class="up">+' + mb.dkMon.toFixed(1) + '%</span>']); }
   else if (s.r.sy.mon) rows.push([s.r.sy.monSrc + ' vs monsters', '<span class="up">+' + (s.r.sy.mon * OFF_FRAC[mb.role]).toFixed(1) + '%</span>']);
   if (s.r.fb) rows.push(['Squad faction bonus', '<span class="up">+' + s.r.fb + '%</span>']);
-  rows.push(['Counts towards Squad ' + (s.idx + 1), fmt(mb.eff)]);
+  rows.push(['Counts towards Squad ' + (s.idx + 1), fmt(mb.effG != null ? mb.effG : mb.eff)]);
   const gearRows = SLOTS.map(sl => { const g = mb.gear[sl]; if (!g) return '<div class="mv"><span class="gmini none">' + art(sl, 'ghost') + '</span><span class="muted">No spare ' + SLOT_N[sl].toLowerCase() + ' left for this hero</span></div>';
     return '<div class="mv">' + gearMini(g) + '<span><b>' + esc(gearLabel(g)) + '</b>' + (g.worn && g.worn !== mb.id ? '<br><span class="muted small">Take it from ' + esc(nameOf(p, g.worn)) + '</span>' : '') + (g.fav[c.favKey] ? ' <span class="pill amber">favourite</span>' : '') + '</span></div>'; }).join('');
   const body = '<div class="idrow">' + avatar(mb.h, mb.m, 'lg') + '<div class="stack" style="gap:5px"><h3>' + esc(mb.m.name) + '</h3><span class="muted">Squad ' + (s.idx + 1) + ' · ' + (mb.pos === 'front' ? 'front row' : 'back row') + ' · Lv ' + mb.h.level + ' · ' + fmtStars(mb.h.stars) + '</span></div></div>' +
     '<div class="blk"><div class="lbl">Why here (' + MODE_N[p.mode] + ')</div><div class="kv">' + rows.map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + v + '</b></div>').join('') + '</div></div>' +
     '<div class="blk"><div class="lbl">Gear for this hero</div><div class="movel">' + gearRows + '</div></div>';
-  return sheetWrap(mb.m.name, body, '<button class="btn pri wide" data-act="hero-edit" data-id="' + mb.id + '">Edit hero</button>');
+  return sheetWrap(mb.m.name, body + '<p class="sugl"><button class="linkb" data-act="suggest" data-where="hero:' + esc(mb.m.name) + '">Something look wrong here? Tell Blue</button></p>', '<button class="btn pri wide" data-act="hero-edit" data-id="' + mb.id + '">Edit hero</button>');
 }
 function sheetBarracks(){
   const p = cur(); const pl = getPlan(p, p.mode); let n = 0, mt = 0; for (const t of p.troops){ n += t.count; mt += t.count * TM[t.tier]; }
@@ -2994,7 +3396,7 @@ function sheetFights(){
 function sheetHTML(){
   const t = S.sheet.type;
   if (t === 'hero') return sheetHero(); if (t === 'pick') return sheetPick(); if (t === 'gear') return sheetGear(); if (t === 'gres') return sheetGearResult();
-  if (t === 'hview') return sheetHeroView(); if (t === 'barracks') return sheetBarracks(); if (t === 'prof') return sheetProfiles(); if (t === 'fights') return sheetFights(); if (t === 'raven') return sheetRaven(); if (t === 'shots') return sheetShots(); return '';
+  if (t === 'hview') return sheetHeroView(); if (t === 'barracks') return sheetBarracks(); if (t === 'prof') return sheetProfiles(); if (t === 'fights') return sheetFights(); if (t === 'raven') return sheetRaven(); if (t === 'shots') return sheetShots(); if (t === 'gclr') return sheetGearClear(); if (t === 'suggest') return sheetSuggest(); return '';
 }
 
 /* ================= render ================= */
@@ -3016,7 +3418,7 @@ function render(){
   } catch (e) {
     // A screen that fails to draw must never look like a lost save.
     try { console.error(e); } catch (er) {}
-    html = '<section class="card"><h3>This screen hit a snag</h3><p class="muted">Your saves haven’t been touched. Try another tab, and message Blue about what you were doing so it can be fixed.</p><div class="btnrow"><button class="btn" data-act="tab" data-v="heroes">Heroes</button><button class="btn" data-act="tab" data-v="guide">Guide</button><button class="btn" data-act="prof-open">Your saves</button></div></section>';
+    html = '<section class="card"><h3>This screen hit a snag</h3><p class="muted">Your saves haven’t been touched. Try another tab, and tell Blue what you were doing so it can be fixed.</p><div class="btnrow"><button class="btn pri" data-act="suggest" data-where="snag">Tell Blue</button><button class="btn" data-act="tab" data-v="heroes">Heroes</button><button class="btn" data-act="tab" data-v="guide">Guide</button><button class="btn" data-act="prof-open">Your saves</button></div></section>';
   }
   // iPhone/iPad/Safari inside Claude: this embedded app's storage is wiped when the app closes, so send them to the
   // app's own address, where it saves by itself. One tap moves the save there.
@@ -3223,10 +3625,51 @@ A['gear-save'] = A['gear-done'];
 ['d-lvset','d-skset','d-pow','d-atk','d-name','d-honset'].forEach(k => { const f = C[k]; C[k] = (t, e) => { const was = S.draftLive; f(t, e); liveHero(); if (!was) renderSheet(); }; });
 ['g-slot','g-rar','g-lv','g-star','g-fav'].forEach(k => { const f = A[k]; A[k] = (t, e) => { f(t, e); liveGear(); renderSheet(); }; });
 ['g-lvset','g-range','g-pin','g-worn'].forEach(k => { const f = C[k]; C[k] = (t, e) => { f(t, e); liveGear(); renderSheet(); }; });
+// v25 (Blue, 2 Dec: "make sure there's an option to get rid of all the gear from the heros, as well as wipe the gear you've got
+// saved and upload new or upload from screenshot"). Both ask first and can be undone. Saved might keeps its gear part
+// (gearFreeze), so heroes' own might doesn't move.
+A['gclr'] = t => openSheet({type: 'gclr', k: 'gclr:' + t.dataset.v, v: t.dataset.v});
+function sheetGearClear(){
+  const p = cur(), off = S.sheet.v === 'off', n = p.gear.length, worn = p.gear.filter(g => g.worn).length, pins = p.gear.filter(g => g.pin).length;
+  const pl = k => k === 1 ? ' piece' : ' pieces';
+  const body = off
+    ? '<p>The app forgets ' + [worn ? 'who wears what (' + worn + pl(worn) + ')' : '', pins ? 'every “Always put it on” (' + pins + pl(pins) + ')' : ''].filter(Boolean).join(' and ') + '. Your gear stays saved, and the builder shares it all out again in every mode.</p><p class="muted small">Saved might isn’t changed, and you can undo this.</p>'
+    : '<p>All ' + n + pl(n) + ' of gear go from this save, so you can read them again from your Bag screenshots or add them by hand.</p><p class="muted small">Saved might isn’t changed, and you can undo this.</p>';
+  const foot = '<button class="btn" data-act="sheet-close">Cancel</button>' + (off ? '<button class="btn pri wide" data-act="gclr-go" data-v="off">Take all off heroes</button>' : '<button class="btn danger wide" data-act="gclr-go" data-v="del">Delete all ' + n + '</button>');
+  return sheetWrap(off ? 'Take all gear off heroes?' : 'Delete all gear?', body, foot);
+}
+A['gclr-go'] = t => {
+  const p = cur(); if (!p) return; const off = t.dataset.v === 'off', before = JSON.stringify(p);
+  gearFreeze(p);
+  const n = off ? p.gear.filter(g => g.worn || g.pin).length : p.gear.length;
+  if (off) p.gear.forEach(g => { g.worn = ''; g.pin = ''; }); else p.gear = [];
+  closeSheet(); commit(p, true);
+  S.undo = {pid: p.id, json: before, rev: p.rev, at: Date.now(), msg: off ? 'Took all gear off your heroes.' : 'Deleted all ' + n + ' pieces of gear.', back: off ? 'Gear put back on' : 'Gear back'};
+  render(); toast(off ? 'All gear taken off' : 'All gear deleted');
+};
 A['gear-del'] = () => {
   if (S.confirm !== 'gear'){ S.confirm = 'gear'; renderSheet(); return; }
-  const p = cur(); p.gear = p.gear.filter(g => g.id !== S.draft.id); closeSheet(); commit(p); toast('Gear deleted');
+  const p = cur(); gearBase(p); p.gear = p.gear.filter(g => g.id !== S.draft.id); closeSheet(); commit(p); toast('Gear deleted');
 };
+/* ================= suggest or report (v25) ================= */
+// Blue (2 Dec 2026): "add a suggestions page or where a player can report a discrepancy. then the messages come here and we can
+// review them together before you make any changes", and "have the suggestions reach this chat only when i ask u though".
+// So the form is a Tally form (tally.so): messages wait there until Blue asks to go through them, and nothing changes in the
+// app until she agrees. The link carries only the app's version, the screen it came from, where the app runs and the kind of
+// phone and its width, never anything from the save.
+const SUGGEST_URL = 'https://tally.so/r/o9MyyX';
+function devKind(){ try { const u = navigator.userAgent || ''; return (/iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' : 'other') + ' ' + Math.round(window.innerWidth || 0); } catch (e) { return 'other'; } }
+function suggestURL(where){ return SUGGEST_URL + '?v=' + APP_VERSION + '&where=' + encodeURIComponent(String(where || S.tab || '').slice(0, 40)) + '&app=' + (ON_SITE ? 'site' : 'claude') + '&dev=' + encodeURIComponent(devKind()); }
+A['suggest'] = t => openSheet({type: 'suggest', k: 'suggest', where: (t && t.dataset && t.dataset.where) || S.tab});
+A['suggest-copy'] = () => { copyQuiet(suggestURL(S.sheet && S.sheet.where)); toast('Link copied'); };
+function sheetSuggest(){
+  const url = suggestURL(S.sheet.where);
+  const body = '<p>A number that looks wrong, something that doesn’t work, or an idea for the app? Tell Blue. Blue reads every message and checks it before anything in the app changes.</p>' +
+    '<ul class="shtips"><li>Say which hero, gear or squad, and what the game shows.</li><li>A screenshot of the game helps a lot.</li><li>The form opens in a new tab. It gets the app’s version, this screen’s name and your phone type, nothing from your save.</li></ul>' +
+    '<p class="muted small">Nothing opens? <button class="linkb" data-act="suggest-copy">Copy the link</button> and paste it in your browser.</p>';
+  const foot = '<button class="btn" data-act="sheet-close">Close</button><a class="btn pri wide" href="' + esc(url) + '" target="_blank" rel="noopener">' + svg('chat') + 'Open the form</a>';
+  return sheetWrap('Suggest or report', body, foot);
+}
 /* ================= fill from screenshots (v23) ================= */
 // Blue (1 Dec 2026): "it is a good way to upload things easier", "with heroes it would be multiple screenshots", and "if
 // they send you a pic of their hero with gear on... subtract the might of the gear, its level and stars". Players pick
@@ -3235,7 +3678,7 @@ A['gear-del'] = () => {
 // from a screenshot is saved with the gear that screenshot shows on the hero (its rarity, level and stars), so the gear's
 // might stays apart from the hero's own and later gear changes are added or taken off correctly.
 const SHOT_MAX = 40;
-const SHOT_WHY = {landscape:'Sideways picture', small:'Too small to read', notab:'Not a hero’s Stats, Stars or Skill screen', open:'Couldn’t open this picture', might:'Couldn’t find the hero’s might on it', cropped:'Looks cropped: use the whole screenshot'};
+const SHOT_WHY = {landscape:'Sideways picture', small:'Too small to read', notab:'Not a hero screen or the Bag’s Gear tab', open:'Couldn’t open this picture', might:'Couldn’t find the hero’s might on it', cropped:'Looks cropped: use the whole screenshot'};
 const SHOT_TAB = {stats:'Stats', stars:'Stars', skill:'Skill'};
 function shotNames(){ return DBL.map(o => ({key: o.key, name: o.name, rarity: o.rarity})); }
 function shotUniq(a){ return a.filter((v, i) => a.indexOf(v) === i); }
@@ -3245,7 +3688,7 @@ A['shot-open'] = t => {
   if (S.sheet && S.sheet.type === 'hero' && S.draft && !S.draftLive) liveHero();   // a hero being added is kept first
   const forId = (t && t.dataset && t.dataset.id) || (S.sheet && S.sheet.type === 'hero' && S.draft ? S.draft.id : '');
   shotFree(); S.draft = null; S.confirm = null;
-  S.shot = {for: forId && heroById(p, forId) ? forId : '', phase: 'intro', results: [], seen: {}, pick: {}, tog: {}, done: 0, total: 0, stop: false, note: ''};
+  S.shot = {for: forId && heroById(p, forId) ? forId : '', mode: t && t.dataset && t.dataset.mode === 'bag' ? 'bag' : '', bagId: uid(''), phase: 'intro', results: [], seen: {}, pick: {}, tog: {}, done: 0, total: 0, stop: false, note: ''};
   openSheet({type: 'shots', k: 'shots'});
 };
 A['shot-pick'] = () => { const i = document.getElementById('shotin'); if (i){ i.value = ''; i.click(); } };
@@ -3264,7 +3707,7 @@ async function shotRun(files){
   for (const f of list){
     if (S.shot !== sh || sh.stop) break;
     let r;
-    try { const img = await SHOT.load(f); r = SHOT.read(img, {names}); }
+    try { const img = await SHOT.load(f); r = SHOT.read(img, {names, thumbs: 56}); }
     catch (e) { r = {kind: 'other', why: 'open'}; }
     if (r.kind === 'other' && r.why === 'notab' && r.h && r.w && r.h / r.w < 1.6) r.why = 'cropped';
     r.at = f.lastModified || 0; r.n = sh.results.length;
@@ -3439,12 +3882,108 @@ function shotRead(sh, p, grp, used){
   return V;
 }
 function sameGear(a, b){ return (a.level || 0) === (b.level || 0) && (a.stars || 0) === (b.stars || 0); }
+// Bag screenshots go first: heroes' Stats screens are then matched to the gear as it will be after the Bag's changes, so a
+// piece just added from the Bag is the one a hero wears, not a second copy.
 function shotPlan(sh, p){
-  const used = new Set();
-  return shotGroups(sh, p).map(grp => Object.assign(grp, {V: shotRead(sh, p, grp, used)}));
+  const used = new Set(), B = bagPlan(sh, p);
+  const q = B && B.changes ? Object.assign({}, p, {gear: bagApply(p.gear, B, B.on), rev: 'bag' + p.rev}) : p;
+  const out = shotGroups(sh, q).map(grp => Object.assign(grp, {V: shotRead(sh, q, grp, used)}));
+  out.bag = B;
+  return out;
 }
 function shotSkipped(sh){
-  return sh.results.filter(r => r.kind !== 'hero' || !r.might || !r.might.value).map(r => ({r, why: SHOT_WHY[r.kind === 'hero' ? 'might' : r.why] || SHOT_WHY.notab}));
+  return sh.results.filter(r => !(r.kind === 'bag' && r.tab === 'gear') && (r.kind !== 'hero' || !r.might || !r.might.value)).map(r => ({r, why: r.kind === 'bag' ? 'The Bag’s ' + (BAG_TAB_N[r.tab] || '') + ' tab. Open its Gear tab for your gear.' : SHOT_WHY[r.kind === 'hero' ? 'might' : r.why] || SHOT_WHY.notab}));
+}
+/* ---- the Bag's Gear tab (v25) ---- */
+// Blue (2 Dec 2026): "wipe the gear you've got saved and upload new or upload from screenshot". Players screenshot the Bag's
+// Gear tab from top to bottom. SHOT reads each tile (colour, piece, level, stars, a hero's face) and merges the screenshots
+// into one list, each piece once (overlapping rows are matched by their pieces, faces and looks). Items and Raven gear are
+// skipped. Each piece read is matched to the save: the same piece (same colour, piece, level and stars), else the piece it was
+// levelled up from (gear never loses levels), else a new piece. Pieces in the save that aren't in the screenshots are only
+// ticked for deletion when the screenshots run from the top of the tab to its end with no gaps.
+const BAG_TAB_N = {special:'Special', resource:'Resource', speedup:'Speedup', hero:'Hero', gear:'Gear'};
+const BAG_WHY = {level:'The level was hard to read. Tick it if the picture shows this level.', stars:'The stars were hard to read. Tick it if the picture shows these stars.', slot:'Not sure which piece this is. Tick it if the picture shows this piece.', cap:'This level is above what this gear can reach, so it’s probably misread. Tick it only if the picture shows it.'};
+function bagMerged(sh){
+  const shots = sh.results.filter(r => r.kind === 'bag' && r.tab === 'gear' && r.rows);
+  if (!shots.length) return null;
+  const key = shots.map(r => r.n).join(',');
+  if (!sh.bagM || sh.bagM.key !== key) sh.bagM = {key, m: SHOT.merge(shots), shots};
+  return sh.bagM;
+}
+function bagMatch(gear, list){
+  const used = new Set(), K = x => x.rarity + '|' + x.slot, got = list.map(() => null);
+  // the same piece, first where the save's "wearing it now" agrees with the face in the Bag
+  [true, false].forEach(strict => list.forEach((t, i) => {
+    if (got[i]) return;
+    const g = gear.find(x => !used.has(x.id) && K(x) === K(t) && (x.level || 0) === t.level && (x.stars || 0) === t.stars && (!strict || !!x.worn === t.face));
+    if (g){ got[i] = {t, g, how: 'same'}; used.add(g.id); }
+  }));
+  // levelled up since: the highest piece below it
+  list.map((t, i) => i).filter(i => !got[i]).sort((a, b) => list[b].level - list[a].level || list[b].stars - list[a].stars).forEach(i => {
+    const t = list[i];
+    const c = gear.filter(x => !used.has(x.id) && K(x) === K(t) && (x.level || 0) <= t.level && (x.stars || 0) <= t.stars)
+      .sort((a, b) => (b.level || 0) - (a.level || 0) || (b.stars || 0) - (a.stars || 0) || (!!b.worn === t.face) - (!!a.worn === t.face));
+    if (c.length){ got[i] = {t, g: c[0], how: 'up'}; used.add(c[0].id); }
+  });
+  return {pairs: got.filter(Boolean), news: list.filter((t, i) => !got[i]), gone: gear.filter(x => !used.has(x.id))};
+}
+function bagPlan(sh, p){
+  const BM = bagMerged(sh); if (!BM) return null;
+  const M = BM.m;
+  const all = M.gear.map((t, i) => {
+    const o = {i, rarity: t.rarity, slot: t.slot, level: t.level || 0, stars: t.rarity === 'UR' ? (t.stars || 0) : 0, face: !!t.face, unsure: t.unsure || '', pic: t.thumb || ''};
+    if (!o.unsure && o.level > gearMax(o)) o.unsure = 'cap';
+    return o;
+  });
+  const use = all.filter(t => !t.unsure || sh.tog['bag:u' + t.i] === true);
+  const mt = bagMatch(p.gear, use);
+  const B = {M, all, shots: BM.shots, news: mt.news, gone: mt.gone, up: mt.pairs.filter(x => x.how === 'up'), same: mt.pairs.filter(x => x.how === 'same'), off: mt.pairs.filter(x => x.g.worn && !x.t.face), rows: [], id: t => 'g' + sh.bagId + '_' + t.i};
+  // a piece in the save above the same kind of piece read now: these screenshots are older than the save (gear never loses
+  // levels), or from another account. Then nothing is ticked, like a hero's older screens.
+  B.stale = B.gone.some(g => B.news.some(t => t.rarity === g.rarity && t.slot === g.slot && ((g.level || 0) > t.level || (g.stars || 0) > t.stars)));
+  const doubt = all.some(t => t.unsure && sh.tog['bag:u' + t.i] !== true);
+  const R = o => { if (B.stale) o.def = false; o.key = o.k; o.on = sh.tog[o.key] != null ? sh.tog[o.key] : o.def; B.rows.push(o); return o; };
+  const pcs = n => n + (n === 1 ? ' piece' : ' pieces');
+  const lines = list => { const by = {}; list.slice().sort(gearSort).forEach(g => { const k = gearLabel(g); (by[k] = by[k] || {g, n: 0}).n++; }); return Object.keys(by).map(k => gearMini(by[k].g) + '<span>' + esc(k) + (by[k].n > 1 ? ' ×' + by[k].n : '') + '</span>'); };
+  if (B.news.length) R({k: 'bag:new', label: 'New gear', to: 'Add ' + pcs(B.news.length), def: true, list: lines(B.news)});
+  if (B.up.length) R({k: 'bag:up', label: 'Levelled up', to: 'Update ' + pcs(B.up.length), def: true, list: B.up.map(x => gearMini(x.t) + '<span>' + esc(gearLabel(x.g)) + ' → ' + esc(gearLabel(x.t)) + '</span>')});
+  if (B.off.length) R({k: 'bag:off', label: 'Taken off in the game', to: pcs(B.off.length), def: true, info: 'The app has ' + (B.off.length === 1 ? 'this piece' : 'these') + ' on a hero, but there’s no face on ' + (B.off.length === 1 ? 'it' : 'them') + ' in the Bag, so nobody wears ' + (B.off.length === 1 ? 'it' : 'them') + ' now.', list: B.off.map(x => gearMini(x.g) + '<span>' + esc(gearLabel(x.g)) + ' · was on ' + esc(nameOf(p, x.g.worn)) + '</span>')});
+  if (B.gone.length) R({k: 'bag:gone', label: 'Not in these screenshots', to: 'Delete ' + pcs(B.gone.length), def: M.complete && !doubt, warn: !M.complete ? 'Only tick this if your screenshots cover the whole Gear tab.' : doubt ? 'Some pieces below couldn’t be read for sure. Check them first.' : '', info: M.complete ? 'Your screenshots run from the top of the Gear tab to the end, so these aren’t in the game any more (used up or dismantled).' : '', list: lines(B.gone)});
+  all.filter(t => t.unsure).forEach(t => R({k: 'bag:u' + t.i, label: 'Check this one', to: gearLabel(t), pic: t.pic, def: false, warn: BAG_WHY[t.unsure] || BAG_WHY.level}));
+  B.on = k => { const r = B.rows.find(x => x.k === k); return !!(r && r.on); };
+  B.changes = (B.on('bag:new') ? B.news.length : 0) + (B.on('bag:up') ? B.up.length : 0) + (B.on('bag:off') ? B.off.length : 0) + (B.on('bag:gone') ? B.gone.length : 0);
+  return B;
+}
+// the save's gear after the Bag's ticked changes (new pieces get ids that stay the same while the review is open)
+function bagApply(gear, B, on){
+  let out = gear.map(g => Object.assign({}, g, {fav: Object.assign({}, g.fav || {})}));
+  const byId = {}; out.forEach(g => { byId[g.id] = g; });
+  if (on('bag:up')) B.up.forEach(x => { const g = byId[x.g.id]; if (!g) return; g.stars = g.rarity === 'UR' ? x.t.stars : 0; g.level = clamp(x.t.level, 0, gearMax(g)); });
+  if (on('bag:off')) B.off.forEach(x => { const g = byId[x.g.id]; if (g) g.worn = ''; });
+  if (on('bag:gone')){ const del = new Set(B.gone.map(g => g.id)); out = out.filter(g => !del.has(g.id)); }
+  if (on('bag:new')) B.news.forEach(t => { const g = normGear({id: B.id(t), slot: t.slot, rarity: t.rarity, level: 0, stars: t.stars}); if (g){ g.level = clamp(t.level, 0, gearMax(g)); out.push(g); } });
+  return out;
+}
+function bagRowHTML(r){
+  const pic = r.pic ? '<img class="bagpic" src="' + esc(r.pic) + '" alt="The piece in your screenshot">' : '';
+  return '<label class="shrow' + (r.warn ? ' w' : '') + '"><input type="checkbox" data-chg="shot-tog" data-k="' + esc(r.key) + '"' + (r.on ? ' checked' : '') + '><span class="t">' + esc(r.label) + '</span>' +
+    '<span class="v' + (pic ? ' pic' : '') + '">' + pic + esc(r.to) + '</span>' + (r.warn ? '<small class="w">' + esc(r.warn) + '</small>' : '') + (r.info ? '<small>' + esc(r.info) + '</small>' : '') + '</label>' +
+    (r.list && r.list.length ? '<details class="bagl"><summary>' + (r.list.length === 1 ? 'See it' : 'See the list') + '</summary><ul>' + r.list.map(x => '<li>' + x + '</li>').join('') + '</ul></details>' : '');
+}
+function bagCardHTML(B, sh){
+  const M = B.M, n = B.all.length, cnt = r => B.all.filter(t => t.rarity === r).length;
+  const cols = GR.filter(r => cnt(r)).map(r => cnt(r) + ' ' + GR_N[r].toLowerCase()).join(', ');
+  const order = [].concat.apply([], M.chains).concat(M.inside), shots = order.map(i => B.shots[i]).filter(Boolean);
+  const thumbs = '<div class="shths">' + shots.map(r => r.url ? '<img class="shth" src="' + esc(r.url) + '" alt="Bag screenshot">' : '').join('') + '</div>';
+  const head = '<div class="shg-h"><span class="shq bagq">' + art('weapon') + '</span><div class="grow1 stack" style="gap:3px"><b>Gear from your Bag</b><span class="muted small">' + (n ? n + (n === 1 ? ' piece' : ' pieces') + ': ' + cols : 'No hero gear in these') + '</span></div></div>';
+  const gaps = [!M.top ? 'These don’t start at the top of the Gear tab.' : '', !M.end ? 'They don’t reach the end of the Gear tab.' : '', M.chains.length > 1 ? 'Some screenshots don’t overlap the others, so a row may be missing between them. Scroll a bit less than a screen each time.' : ''].filter(Boolean);
+  const cover = !n ? '<p class="shnote">Only items and Raven gear here. Hero gear has no number in its corner.</p>' : M.complete ? '<p class="okline small">' + svg('check') + ' From the top of the Gear tab to the end.</p>' : '<p class="shnote">' + esc(gaps.join(' ')) + '</p>';
+  const faces = B.all.filter(t => t.face).length, stats = sh.results.some(r => r.kind === 'hero' && r.tab === 'stats');
+  const fn = faces && !stats ? '<p class="muted small">' + faces + ' of these ' + (faces === 1 ? 'has' : 'have') + ' a hero’s face: a hero wears ' + (faces === 1 ? 'it' : 'them') + ' in the game. Add those heroes’ Stats screens too and the app marks who wears what.</p>' : '';
+  const body = B.rows.length ? B.rows.map(bagRowHTML).join('') : (n ? '<p class="okline small">' + svg('check') + ' Your gear is already up to date.</p>' : '');
+  const same = B.same.length && B.rows.length ? '<p class="muted small">' + B.same.length + (B.same.length === 1 ? ' piece is' : ' pieces are') + ' already in the app as they are.</p>' : '';
+  const old = B.stale ? '<p class="shnote">Some pieces read lower than in your save, so these screenshots look older than your save, or from another account. Nothing is ticked: tick only what’s right.</p>' : '';
+  return '<section class="shg bagc">' + head + thumbs + cover + old + fn + body + same + '</section>';
 }
 C['shot-tog'] = t => { const sh = S.shot; if (!sh) return; sh.tog[t.dataset.k] = !!t.checked; renderSheet(); };
 C['shot-hero'] = t => { const sh = S.shot; if (!sh) return; sh.pick[t.dataset.g] = t.value; renderSheet(); };
@@ -3453,9 +3992,12 @@ A['shot-cancel'] = () => { const id = S.shot && S.shot.for; shotFree(); if (id &
 function shotBackTo(id){ const p = cur(), h = heroById(p, id); if (!h){ closeSheet(); render(); return; } S.draft = clone(h); S.draftNew = false; S.draftLive = true; S.confirm = null; S.sheet = {type: 'hero', k: 'hero:' + id}; render(); renderSheet(); }
 A['shot-apply'] = () => {
   const sh = S.shot, p = cur(); if (!sh || !p || sh.phase !== 'review') return;
-  const plan = shotPlan(sh, p).filter(g => g.ref && g.V.h && g.V.rows.some(r => r.on && r.k !== 'new') && (!g.V.isNew || g.V.rows.some(r => r.k === 'new' && r.on)));
-  if (!plan.length){ toast('Nothing ticked to update'); return; }
+  const full = shotPlan(sh, p), B = full.bag, bagN = B ? B.changes : 0;
+  const plan = full.filter(g => g.ref && g.V.h && g.V.rows.some(r => r.on && r.k !== 'new') && (!g.V.isNew || g.V.rows.some(r => r.k === 'new' && r.on)));
+  if (!plan.length && !bagN){ toast('Nothing ticked to update'); return; }
   const before = JSON.stringify(p), hadMarks = p.gear.some(g => g.worn), gearHeroes = new Set(), done = [];
+  // the Bag first: the heroes' gear rows were matched to the gear as it is after it
+  if (bagN){ gearFreeze(p); p.gear = bagApply(p.gear, B, B.on).map(normGear).filter(Boolean); }
   for (const grp of plan){
     const V = grp.V, on = k => V.rows.some(r => r.k === k && r.on), row = k => V.rows.find(r => r.k === k);
     if (V.isNew && !on('new')) continue;
@@ -3487,20 +4029,21 @@ A['shot-apply'] = () => {
   if (!hadMarks && p.gear.some(g => g.worn)) p.heroes.forEach(h => { if (!gearHeroes.has(h.id) && h.powerAt && h.powerAt.gear > 0 && !done.some(d => d.h === h && d.might)){ h.powerAt.gear = 0; h.powerAt.gv = GV; } });
   const forId = sh.for; shotFree();
   commit(p, true);
-  S.undo = {pid: p.id, json: before, rev: p.rev, at: Date.now(), n: done.length};
-  const msg = 'Updated ' + done.length + (done.length === 1 ? ' hero' : ' heroes') + ' from screenshots';
+  const hn = done.length + (done.length === 1 ? ' hero' : ' heroes');
+  const msg = bagN && done.length ? 'Updated your gear and ' + hn + ' from screenshots' : bagN ? 'Updated your gear from screenshots' : 'Updated ' + hn + ' from screenshots';
+  S.undo = {pid: p.id, json: before, rev: p.rev, at: Date.now(), n: done.length, msg: msg + '.'};
   if (forId && heroById(p, forId)) shotBackTo(forId); else { closeSheet(); render(); }
   toast(msg);
 };
 function undoBarHTML(p){
   const u = S.undo;
   if (!u || !p || u.pid !== p.id || u.rev !== p.rev || Date.now() - u.at > 10 * 60 * 1000) return '';
-  return '<div class="banner undo">' + svg('check') + '<span><b>Updated ' + u.n + (u.n === 1 ? ' hero' : ' heroes') + ' from screenshots.</b> Not right? Undo puts everything back.</span><button class="btn sm" data-act="shot-undo">Undo</button><button class="icob" data-act="undo-x" aria-label="Hide">' + svg('x') + '</button></div>';
+  return '<div class="banner undo">' + svg('check') + '<span><b>' + esc(u.msg || ('Updated ' + u.n + (u.n === 1 ? ' hero' : ' heroes') + ' from screenshots.')) + '</b> Not right? Undo puts everything back.</span><button class="btn sm" data-act="shot-undo">Undo</button><button class="icob" data-act="undo-x" aria-label="Hide">' + svg('x') + '</button></div>';
 }
 A['shot-undo'] = () => {
   const u = S.undo, p = cur(); if (!u || !p || u.pid !== p.id) return;
   const back = normProfile(JSON.parse(u.json)); back.rev = (p.rev || 0) + 1;
-  S.profiles[u.pid] = back; S.memo = {}; S.undo = null; closeSheet(); commit(back); toast('Screenshot update undone');
+  S.profiles[u.pid] = back; S.memo = {}; S.undo = null; closeSheet(); commit(back); toast(u.back || 'Screenshot update undone');
 };
 A['undo-x'] = () => { S.undo = null; render(); };
 function shotHeroOptions(p, ref){
@@ -3517,11 +4060,17 @@ function shotRowHTML(r){
 }
 function sheetShots(){
   const sh = S.shot, p = cur(); if (!sh || !p) return '';
-  const T = sh.for ? heroById(p, sh.for) : null, title = T ? 'Fill ' + meta(T).name + ' from screenshots' : 'Fill from screenshots';
+  const T = sh.for ? heroById(p, sh.for) : null, title = T ? 'Fill ' + meta(T).name + ' from screenshots' : sh.mode === 'bag' ? 'Gear from screenshots' : 'Fill from screenshots';
   const input = '<input type="file" accept="image/*" multiple id="shotin" data-chg="shot-files" hidden>';
   if (sh.phase === 'intro'){
+    if (sh.mode === 'bag'){
+      const bag = input + '<p>In the game, open the <b>Bag</b> and tap its <b>Gear</b> tab. Take a screenshot, scroll down a bit less than a screen, take another, and so on to the end. Then pick them all here.</p>' +
+        '<ul class="shtips"><li>Each screenshot should share a row with the one before, so nothing is missed or counted twice.</li><li>Items and Raven gear in that tab are skipped.</li>' +
+        '<li>A face on a piece means a hero wears it. Add that hero’s Stats screen too and the app marks who wears what.</li><li>Nothing changes until you’ve checked it, and you can undo it afterwards. Pictures are read on this phone. They aren’t uploaded or kept.</li></ul>';
+      return sheetWrap('Gear from screenshots', bag, '<button class="btn pri wide" data-act="shot-pick">' + svg('camera') + 'Choose screenshots</button>');
+    }
     const body = input + '<p>Take screenshots of a hero’s screens in the game, then pick them here. The app reads them and shows you every change before anything is saved.</p>' +
-      '<div class="shtabs"><div><b>Stats</b><span>Level, might, ATK and the gear they wear</span></div><div><b>Stars</b><span>Stars and steps</span></div><div><b>Skill</b><span>Skill levels</span></div></div>' +
+      '<div class="shtabs four"><div><b>Stats</b><span>Level, might, ATK and the gear they wear</span></div><div><b>Stars</b><span>Stars and steps</span></div><div><b>Skill</b><span>Skill levels</span></div><div><b>Bag · Gear</b><span>All your gear: colour, level and stars</span></div></div>' +
       '<ul class="shtips"><li>Pick any of the three. All three gives the best result.</li>' +
       '<li>' + (T ? 'Pick ' + esc(meta(T).name) + '’s screens. Other heroes’ screens are fine too: each hero gets their own update.' : 'Pick as many heroes as you like, up to ' + SHOT_MAX + ' pictures at a time.') + '</li>' +
       '<li>Use the whole screenshot, not a cropped one, and close pop-ups first if you can.</li>' +
@@ -3533,7 +4082,7 @@ function sheetShots(){
     const body = input + '<div class="shprog" role="status"><b>Reading picture ' + Math.min(sh.done + 1, sh.total) + ' of ' + sh.total + '…</b><div class="bar"><i style="width:' + pct + '%"></i></div><span class="muted small">Read on this phone. Nothing is uploaded.</span></div>';
     return sheetWrap(title, body, '<button class="btn wide" data-act="shot-stop">Stop</button>');
   }
-  const plan = shotPlan(sh, p), skipped = shotSkipped(sh);
+  const plan = shotPlan(sh, p), skipped = shotSkipped(sh), B = plan.bag, bagN = B ? B.changes : 0;
   let n = 0;
   const cards = plan.map(grp => {
     const V = grp.V, h = V.h;
@@ -3551,9 +4100,10 @@ function sheetShots(){
   }).join('');
   const skip = skipped.length ? '<section class="shg skip"><h3>' + skipped.length + (skipped.length === 1 ? ' picture' : ' pictures') + ' skipped</h3>' + skipped.map(x => '<div class="shskip">' + (x.r.url ? '<img class="shth" src="' + esc(x.r.url) + '" alt="">' : '') + '<span>' + esc(x.why) + '</span></div>').join('') + '</section>' : '';
   const body = input + (sh.note ? '<p class="shnote">' + esc(sh.note) + '</p>' : '') +
-    (plan.length ? '<p class="muted small">Untick anything that’s wrong. Only ticked changes are saved, and you can undo it afterwards.</p>' + cards : '<p class="muted">No hero screens found in these pictures.</p>') + skip +
+    (plan.length || B ? '<p class="muted small">Untick anything that’s wrong. Only ticked changes are saved, and you can undo it afterwards.</p>' + (B ? bagCardHTML(B, sh) : '') + cards : '<p class="muted">No hero screens or Bag gear found in these pictures.</p>') + skip +
     '<button class="btn sm" data-act="shot-more">' + svg('plus') + 'Add more screenshots</button>';
-  const foot = '<button class="btn" data-act="shot-cancel">Cancel</button><button class="btn pri wide" data-act="shot-apply"' + (n ? '' : ' disabled') + '>' + svg('check') + (n ? 'Update ' + n + (n === 1 ? ' hero' : ' heroes') : 'Nothing to update') + '</button>';
+  const what = n && bagN ? 'Update gear and ' + n + (n === 1 ? ' hero' : ' heroes') : n ? 'Update ' + n + (n === 1 ? ' hero' : ' heroes') : bagN ? 'Update gear' : 'Nothing to update';
+  const foot = '<button class="btn" data-act="shot-cancel">Cancel</button><button class="btn pri wide" data-act="shot-apply"' + (n || bagN ? '' : ' disabled') + '>' + svg('check') + what + '</button>';
   return sheetWrap(title, body, foot);
 }
 
@@ -3736,7 +4286,7 @@ if (HAS_DOM){
   if (hot && typeof hot.ready === 'function'){ try { hot.ready(start); } catch (e) {} setTimeout(() => start((hot && hot.data) || {}), 2500); }
   else start((hot && hot.data) || {});
 }
-else if (typeof globalThis !== 'undefined') globalThis.__SF = {makePlan, normProfile, normHero, mainPlan, evalSet, pre, normRaven, ravenStars, ravenNextStar, ravenNextSkin, epiCheck, planFor, assignGear, badgePlan, shardPlan, antiPlan, gearPlan, antiRange, estPower, meta, hallBonus, hofRange, hofUnits, hofStacks, hofNext, cur, getPlan, fmt, heroPower, mightFull, gearOnMight, gearMight, ravenMight, ravenEst, ssrShardOptions, craftPlan, ssrOut, SHOT, shotNames, shotSkipped, shotGroups, shotPlan, shotFields, shotMatch, shotRead, gearMightV1, GEAR_PW, GEAR_ST, normGear, statSnap, heroById, gearMightV2, GEAR_PW_LO, GV, monPct, gearAtk, atkSum, atkWith, atkCore, atkSnap, heroAtk, wornGear, dkGearVal, gearMax, gearInfo, DK_TODAY};
+else if (typeof globalThis !== 'undefined') globalThis.__SF = {makePlan, normProfile, normHero, mainPlan, evalSet, pre, normRaven, ravenStars, ravenNextStar, ravenNextSkin, epiCheck, planFor, assignGear, badgePlan, shardPlan, antiPlan, gearPlan, antiRange, estPower, meta, hallBonus, hofRange, hofUnits, hofStacks, hofNext, cur, getPlan, fmt, heroPower, mightFull, gearOnMight, gearMight, ravenMight, ravenEst, ssrShardOptions, craftPlan, ssrOut, SHOT, shotNames, shotSkipped, shotGroups, shotPlan, shotFields, shotMatch, shotRead, gearMightV1, GEAR_PW, GEAR_ST, normGear, statSnap, heroById, gearMightV2, GEAR_PW_LO, GV, monPct, gearAtk, atkSum, atkWith, atkCore, atkSnap, heroAtk, wornGear, dkGearVal, gearMax, gearInfo, DK_TODAY, ownMight, gearFreeze, bagPlan, bagApply, bagMatch, bagMerged, suggestURL, undoBarHTML, viewGear, sheetShots, shotState: () => S.shot, renderSheet};
 })();
 </script>
 
