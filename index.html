@@ -110,6 +110,7 @@ body.kb .view{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .rvpic.lg{width:96px;height:96px}
 .rvpic.xs{width:30px;height:30px;display:inline-block;vertical-align:middle;margin-right:8px}
 .rvh{display:flex;align-items:center}
+.birb{margin:-4px 0 10px;font-style:italic;opacity:.8}
 .rvhead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
 .rvin{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .rgin{position:relative}
@@ -2630,6 +2631,10 @@ var SR = (function(){
     var W = img.w, H = img.h, out = {w: W, h: H, issues: []};
     if (W > H){ out.kind = 'other'; out.why = 'landscape'; return out; }
     if (W < 360){ out.kind = 'other'; out.why = 'small'; return out; }
+    // v30 (Blue, 21 Dec): a Raven screen could pass for a hero screen and then ask "Which hero is this?". Opened from the Raven,
+    // the Raven's tabs are tried first; anywhere else, a screen whose name reads as no hero at all is checked for the Raven's tabs.
+    var rv0 = opts && opts.raven ? ravenTab(img) : null;
+    if (rv0) return readRaven(img, rv0);
     var tab = Lay.findTab(img);
     if (!tab){ var rt = ravenTab(img); if (rt) return readRaven(img, rt); out.kind = 'other'; out.why = 'notab'; return out; }
     out.kind = 'hero'; out.tab = tab.tab;
@@ -2644,6 +2649,7 @@ var SR = (function(){
       if (nm.dim) out.name.dim = true;
     } else out.name = null;
     if (nm) out.nameBox = nm.box;
+    if (!out.name || (!out.name.key && !out.name.guess)){ var rv1 = ravenTab(img); if (rv1) return readRaven(img, rv1); }
     var mt = findMight(img, tab);
     out.might = mt ? {value: mt.value, commaOK: mt.commaOK, worst: Math.round(mt.worst * 1000) / 1000, box: mt.box} : null;
     if (!mt){ out.issues.push('might'); return out; }
@@ -3013,9 +3019,10 @@ return {read: SR.read, load: SRC.loadImage, merge: SRB.merge};
 
 const S = {pics:{}, crop:null, profiles:{}, order:[], activeId:null, tab:'squads', heroF:'all', gearF:'all', sheet:null, draft:null, draftNew:false, confirm:null, pickQ:'', newP:null, restore:'', store:'local', sync:'', loading:true, memo:{}};
 // Storage keys never change between versions, so updates can't orphan anyone's saves.
-const APP_VERSION = 29;
+const APP_VERSION = 30;
 // Update notes: add an entry for EVERY release — what changed, and what (if anything) players need to do.
 const CHANGES = [
+  {v:30, date:'21 Dec', items:['Raven screenshots: a Raven screen is no longer mistaken for a hero screen that asks “Which hero is this?”. From the Raven page, your screenshots are read as Raven screens first.']},
   {v:29, date:'21 Dec', items:['Blue’s HQ now fills in your heroes. Log in to Blue’s HQ on this phone, then open the Battle Builder: your heroes’ levels and stars from the tracker go into your save, and they update after each refresh.', 'In the hero editor, level and stars say “from tracker” when they came from there. Skills, might, gear, Raven and epigraphs say “add this yourself”, because the tracker can’t see them. The app never lowers a level or stars you typed in.'], you:'In Blue’s HQ? Open it once on this phone, then come back here and tap Fill this save.'},
   {v:28, date:'9 Dec', items:['Raven epigraphs now count in squad picks and Demon King damage. Frenzied Flock’s ATK and Reversal Power’s damage boost go to the squad each open plan is set to, at their real share of the fight (they last 3 s after each Fireworks, every 13 s), with your Raven Evolve boost added. The squad board and the Raven card show what each plan adds.', 'New: From lastasylum.gg on the Heroes tab. Download your squad data file from lastasylum.gg (signed in), pick it, and the app reads every hero’s level, stars, skills, might and Stats-screen ATK, your whole gear list with who wears what, and your Raven’s might and evolve level. You see old → new and tick what to keep, and you can undo it.', 'Expedition goes to level 50, like the game (the app had 60).'], you:'Set your epigraph plans and Raven evolve level on the Raven card (Heroes tab). Plans count once your evolve level opens them.'},
   {v:27, date:'9 Dec', items:['Demon King: the builder now counts how hard each hero’s skills hit, not just their ATK. Every hero’s basic attack, active and ultimate come from lastasylum.gg, with your own skill levels and stars, so a hero with levelled skills beats a higher-ATK hero whose skills are still Lv 1. The Demon King fights with 5 enemies, and every hit on them counts, so skills that hit several at once count for more.', 'Demon King team skills now count too: Claire’s Call of the Brave, Ash’s Focus, Grenwald’s Exorcism, Red Lady’s Bloodthirsty Slaughter, Zoya’s whirlwind, Harper’s 2★ War Flute and Billy’s 10★ ultimate. Tap a hero on the board to see their skill damage.', 'Demon King card: tips from Blue’s guide (all 10 attacks with one squad, War Frenzy Mode, swords and gloves), and a log of your hits that shows how each squad you tried compares with the builder’s pick.', 'Raven from screenshots: on the Raven card, pick screenshots of the Raven’s Stats, Raven Gear and Raven Evolve tabs, and the app reads its level, might, all 8 gear pieces and the evolve level. Raven screens can go in with hero screenshots too.', 'New in the Guide: Raven epigraphs. How to unlock them, what each one does, crafting, stars and what to do first. UR epigraphs now go to 8★ (the app had 6★).', 'The public Claude link is retired. The app lives at blueberryj4m.github.io/battle-builder, and the old link now moves your saves there.'], you:'Before your next Demon King, check your damage dealers’ skill levels are saved (From screenshots, Skill tab), and add your Raven from screenshots on the Raven card.'},
@@ -3544,7 +3551,7 @@ function sheetRaven(){
   const p = cur(); const r = p.raven; const pl = getPlan(p, 'pvp');
   const nin = (chg, v, ph) => '<input type="number" inputmode="numeric" min="0" value="' + (v || '') + '" data-chg="' + chg + '" placeholder="' + ph + '">';
   const st = ravenStars(r.level); const ns = ravenNextStar(r.level); const sk = ravenNextSkin(r.level);
-  const top = '<div class="rvhead"><span class="rvpic lg">' + RAVEN_ART + '</span><div class="rvin"><label class="field-in"><span>Raven level</span>' + nin('rv-level', r.level, 'Lv on the Raven screen') + '</label><label class="field-in"><span>Raven might</span>' + nin('rv-power', r.power, 'Under the Raven') + '</label></div></div>' + ravenUpHTML(r) +
+  const top = '<div class="rvhead"><span class="rvpic lg">' + RAVEN_ART + '</span><div class="rvin"><label class="field-in"><span>Raven level</span>' + nin('rv-level', r.level, 'Lv on the Raven screen') + '</label><label class="field-in"><span>Raven might</span>' + nin('rv-power', r.power, 'Under the Raven') + '</label></div></div><p class="muted small birb" translate="no">a.k.a. the greedy birb 🐦 · Raven Essence = birb juice 🧃</p>' + ravenUpHTML(r) +
     '<button class="btn sm" data-act="shot-open" data-mode="raven">' + svg('camera') + 'Read from screenshots</button>' +
     '<p class="muted small">The game counts this might in every squad’s power, so it’s added to every squad’s rating on the Squads tab and to Squad 1 in win checks.</p>' +
     '<div class="facts"><div class="fact fw"><i class="fwimg im" data-im="fireworks" aria-hidden="true"></i><div><b>Fireworks <span class="fwst" role="img" aria-label="' + st + ' of 5 stars">' + [1, 2, 3, 4, 5].map(i => '<i class="' + (i <= st ? 'on' : '') + '">★</i>').join('') + '</span></b>Hits the 2 enemies with the highest HP.' + (ns ? ' Next star at Lv ' + ns + '.' : ' All 5 stars.') + '</div></div>' +
@@ -4434,7 +4441,7 @@ async function shotRun(files){
   for (const f of list){
     if (S.shot !== sh || sh.stop) break;
     let r;
-    try { const img = await SHOT.load(f); r = SHOT.read(img, {names, thumbs: 56}); }
+    try { const img = await SHOT.load(f); r = SHOT.read(img, {names, thumbs: 56, raven: sh.mode === 'raven'}); }
     catch (e) { r = {kind: 'other', why: 'open'}; }
     if (r.kind === 'other' && r.why === 'notab' && r.h && r.w && r.h / r.w < 1.6) r.why = 'cropped';
     r.at = f.lastModified || 0; r.n = sh.results.length;
