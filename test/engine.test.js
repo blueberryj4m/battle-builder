@@ -119,3 +119,12 @@ test('update note: version, and every line in every language', () => {
   const c = SF.CHANGES[0]; assert.equal(c.v, SF.APP_VERSION);
   for (const lang of Object.keys(SF.I18N)) for (const t of [...c.items, ...(c.you ? ['👉 ' + c.you] : [])]) assert.ok(SF.I18N[lang][t], lang + ': ' + t.slice(0, 60));
 });
+test('sync.json holds only save ids, hero names, levels and star steps', () => {
+  const d = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'sync.json'), 'utf8')), names = new Set(Object.values(SF.DB).map(d => d.name));
+  assert.deepEqual(Object.keys(d), ['v', 'saves']); assert.equal(d.v, 1);
+  for (const [id, a] of Object.entries(d.saves)){
+    assert.match(id, /^[a-z0-9]{8,20}$/); assert.deepEqual(Object.keys(a).sort(), ['at', 'sq', 'srv']); assert.match(a.srv, /^\d{1,4}$/); assert.ok(a.at > 1.79e9 && a.at < 4e9, 'at is in seconds');
+    assert.ok(a.sq.length > 0 && a.sq.length <= 8);
+    for (const [n, hs] of a.sq){ assert.ok(String(n).length <= 2 && hs.length <= 5); for (const h of hs){ assert.equal(h.length, 3); assert.ok(names.has(h[0]), h[0]); assert.ok(Number.isInteger(h[1]) && h[1] >= 1 && h[1] <= 150 && Number.isInteger(h[2]) && h[2] >= 0 && h[2] <= 50, h.join(' ')); } }
+  }
+});
