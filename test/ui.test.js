@@ -131,3 +131,37 @@ test('#s and a server number opens that server’s save (Blue’s HQ links each 
   await pg.evaluate(() => { location.hash = 's999'; }); await pg.waitForTimeout(200); assert.equal(await top(), 'Save A', 'a server with no save changes nothing');
   assert.deepEqual(errs, []);
 });
+test('next focus: picked under Focus faction, saved, cleared when it becomes the main focus, and fits a 320 px phone', async t => {
+  for (const lang of ['en', 'ru']){
+    const {pg, errs, act} = await open(t, Object.assign(JSON.parse(JSON.stringify(made.strong)), {focus: 'Warrior'}), 320, lang);
+    const saved = () => pg.evaluate(() => { const p = Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0]; return [p.focus, p.focus2 || '']; });
+    await act('prof-open'); assert.ok(await pg.evaluate(() => !document.querySelector('[data-act="p-focus2"][data-v="Warrior"]')), lang + ': the main focus isn’t offered again');
+    await act('p-focus2', 'Warlock'); assert.deepEqual(await saved(), ['Warrior', 'Warlock'], lang);
+    assert.ok(await pg.evaluate(() => document.querySelector('[data-act="p-focus2"][data-v="Warlock"]').classList.contains('on')), lang + ': shows as picked');
+    assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), lang + ': nothing wider than the screen');
+    await act('p-focus', 'Warlock'); assert.deepEqual(await saved(), ['Warlock', ''], lang + ': next focus clears when it becomes the main one');
+    await act('p-focus2', 'Ranger'); await act('p-focus2', ''); assert.deepEqual(await saved(), ['Warlock', ''], lang + ': None clears it');
+    await act('p-focus', ''); assert.ok(await pg.evaluate(() => !document.querySelector('[data-act="p-focus2"]')), lang + ': no next focus without a main one');
+    assert.deepEqual(errs, [], lang);
+  }
+});
+
+test('Who gets upgrades lists the next focus heroes, and its switch reads plainly (v38)', async t => {
+  for (const lang of ['en', 'ru']){
+    const sv = Object.assign(JSON.parse(JSON.stringify(made.strong)), {focus: 'Warrior', focus2: 'Warlock'});
+    const {pg, errs, act} = await open(t, sv, 320, lang);
+    await act('tab', 'grow');
+    const card = () => pg.evaluate(() => { const c = [...document.querySelectorAll('section.card')].find(s => s.querySelector('[data-chg="focus-boost"]')); return c ? c.innerText : ''; });
+    const txt = await card();
+    assert.ok(txt, lang + ': the card is there');
+    assert.ok(!/build up Warriors to join/.test(txt), lang + ': no more “build up Warriors to join”');
+    if (lang === 'en'){
+      assert.match(txt, /Warriors first, including Warriors who could take a spot in your main squad/);
+      const SF = require('./load')(), p = SF.normProfile(JSON.parse(JSON.stringify(sv))), later = SF.mainPlan(p, SF.makePlan(p, 'pvp')).later.map(x => x.m.name);
+      assert.ok(later.length, 'the test save has next focus heroes');
+      assert.match(txt, /then your next focus, Warlocks/); for (const n of later) assert.ok(txt.includes(n + ' · next focus'), n + ' shows as next focus');
+    } else assert.ok(!/Warriors first|next focus, upgrades/.test(txt), 'ru: translated');
+    assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), lang + ': nothing wider than the screen');
+    assert.deepEqual(errs, [], lang);
+  }
+});
