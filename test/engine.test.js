@@ -51,6 +51,26 @@ for (const [id, raw] of Object.entries(made)) test('save ' + id + ': every mode'
     if (!process.env.BB_UPDATE) assert.equal(s1, expected[k][at], at + ': Squad 1 changed. If that’s on purpose, run with BB_UPDATE=1');
   }
 });
+test('next focus: its strongest heroes come straight after the main focus, and squads don’t change', () => {
+  let seen = 0; const F3 = ['Warrior', 'Ranger', 'Warlock'];
+  for (const [id, raw] of Object.entries(made)) for (const focus of F3) for (const focus2 of F3){
+    const at = id + ' / ' + focus + ' then ' + focus2, p0 = SF.normProfile(Object.assign(copy(raw), {focus})), p = SF.normProfile(Object.assign(copy(raw), {focus, focus2}));
+    if (focus2 === focus){ assert.equal(p.focus2, '', at + ': the next focus can’t be the main one'); continue; }
+    assert.equal(p.focus2, focus2, at);
+    const pl0 = SF.makePlan(p0, 'pvp'), pl = SF.makePlan(p, 'pvp');
+    assert.deepEqual(pl.squads.map(s => s.members.map(name)), pl0.squads.map(s => s.members.map(name)), at + ': squads stay the same');
+    const mp0 = SF.mainPlan(p0, pl0), mp = SF.mainPlan(p, pl), ones = m => Object.keys(m.tier).filter(k => m.tier[k] === 1).sort();
+    assert.deepEqual(ones(mp), ones(mp0), at + ': the main focus still comes first');
+    assert.ok(mp.later.length + mp.keep.filter(mb => mb.fac === focus2).length <= 5, at + ': five next-focus heroes at most');
+    for (const x of mp.later){ assert.equal(x.m.faction, focus2, at); assert.equal(mp.tier[x.h.id], 2, at); assert.match(SF.mpTag(mp, x.h.id), /^Next focus/, at); }
+    for (const mb of mp.keep) assert.equal(mp.tier[mb.id], mb.fac === focus2 ? 2 : 4, at + ': other heroes wait behind the next focus');
+    seen += mp.later.length;
+    const bp = [...SF.badgePlan(p, pl, 1e9).list.map(x => x.tier)]; assert.deepEqual(bp, [...bp].sort((a, b) => a - b), at + ': badges go main focus, then next focus, then the rest');
+    for (const r of ['UR', 'SSR']) assert.ok(new Set(SF.shardPlan(p, pl, r).map(x => x.tier)).size <= 1, at + ': shards go to one group at a time');
+    assert.ok(new Set(SF.antiPlan(p, pl).list.map(x => x.tier)).size <= 1, at + ': antitoxin goes to one group at a time');
+  }
+  assert.ok(seen > 0, 'some save has next-focus heroes');
+});
 test('expected squads are written when asked', {skip: !process.env.BB_UPDATE}, () => { seen.forEach((o, k) => { if (expFile[k]) fs.writeFileSync(expFile[k], JSON.stringify(o, null, 1) + '\n'); }); });
 
 for (const [id, raw] of Object.entries(made)) test('save ' + id + ': upgrades', () => {

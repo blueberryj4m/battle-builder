@@ -131,3 +131,17 @@ test('#s and a server number opens that server’s save (Blue’s HQ links each 
   await pg.evaluate(() => { location.hash = 's999'; }); await pg.waitForTimeout(200); assert.equal(await top(), 'Save A', 'a server with no save changes nothing');
   assert.deepEqual(errs, []);
 });
+test('next focus: picked under Focus faction, saved, cleared when it becomes the main focus, and fits a 320 px phone', async t => {
+  for (const lang of ['en', 'ru']){
+    const {pg, errs, act} = await open(t, Object.assign(JSON.parse(JSON.stringify(made.strong)), {focus: 'Warrior'}), 320, lang);
+    const saved = () => pg.evaluate(() => { const p = Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0]; return [p.focus, p.focus2 || '']; });
+    await act('prof-open'); assert.ok(await pg.evaluate(() => !document.querySelector('[data-act="p-focus2"][data-v="Warrior"]')), lang + ': the main focus isn’t offered again');
+    await act('p-focus2', 'Warlock'); assert.deepEqual(await saved(), ['Warrior', 'Warlock'], lang);
+    assert.ok(await pg.evaluate(() => document.querySelector('[data-act="p-focus2"][data-v="Warlock"]').classList.contains('on')), lang + ': shows as picked');
+    assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), lang + ': nothing wider than the screen');
+    await act('p-focus', 'Warlock'); assert.deepEqual(await saved(), ['Warlock', ''], lang + ': next focus clears when it becomes the main one');
+    await act('p-focus2', 'Ranger'); await act('p-focus2', ''); assert.deepEqual(await saved(), ['Warlock', ''], lang + ': None clears it');
+    await act('p-focus', ''); assert.ok(await pg.evaluate(() => !document.querySelector('[data-act="p-focus2"]')), lang + ': no next focus without a main one');
+    assert.deepEqual(errs, [], lang);
+  }
+});
