@@ -166,7 +166,7 @@ test('Who gets upgrades lists the next focus heroes, and its switch reads plainl
   }
 });
 
-test('✓ on a suggestion puts it in the save, takes what it used off What you have, and Undo puts it back (v39)', async t => {
+test('✓ on a suggestion puts it in the save, takes what it used off What you have, and Undo puts it back (v40)', async t => {
   for (const lang of ['en', 'ru']){
     const sv = Object.assign(JSON.parse(JSON.stringify(made.strong)), {focus: 'Warrior'}); sv.res = Object.assign({}, sv.res, {badges: 5000, anti: 50000000, bp: 100});
     const {pg, errs, act} = await open(t, sv, 320, lang);
