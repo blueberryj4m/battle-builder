@@ -120,3 +120,14 @@ test('a linked save says what to add in every language', async t => {
     await act('sync-off'); assert.doesNotMatch(await card(), /Hero level|Turn/, lang); assert.deepEqual(errs, []);
   }
 });
+test('#s and a server number opens that server’s save (Blue’s HQ links each alliance to its own save)', async t => {
+  const a = Object.assign(JSON.parse(JSON.stringify(made.strong)), {id: 'pa', name: 'Save A', server: '376', updatedAt: 1}), c2 = Object.assign(JSON.parse(JSON.stringify(made['low-level-annie'])), {id: 'pb', name: 'Save B', server: '402', updatedAt: 2});
+  const c = await b.newContext({viewport: {width: 390, height: 800}, isMobile: true}), pg = await c.newPage(), errs = []; t.after(() => c.close());
+  pg.on('pageerror', e => errs.push(e.message));
+  await pg.addInitScript(([a, c2]) => { if (!localStorage.getItem('squadforge.v1')) localStorage.setItem('squadforge.v1', JSON.stringify({appVer: 36, profiles: {pa: a, pb: c2}, order: ['pa', 'pb'], activeId: 'pa', tab: 'squads'})); }, [a, c2]);
+  const top = () => pg.evaluate(() => document.querySelector('.prof b').textContent);
+  await pg.goto(URL + '#s402'); await pg.waitForSelector('[data-act="tab"]'); assert.equal(await top(), 'Save B', '#s402 opens the 402 save');
+  await pg.evaluate(() => { location.hash = 's376'; }); await pg.waitForTimeout(200); assert.equal(await top(), 'Save A', '#s376 opens the 376 save');
+  await pg.evaluate(() => { location.hash = 's999'; }); await pg.waitForTimeout(200); assert.equal(await top(), 'Save A', 'a server with no save changes nothing');
+  assert.deepEqual(errs, []);
+});
