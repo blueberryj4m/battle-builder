@@ -1,0 +1,67 @@
+// Opens the app in Chrome at phone sizes, in every language, and taps through every tab and mode.
+// Run: node --test test/ui.test.js    (needs playwright; on GitHub it uses playwright-core with the Chrome that's there)
+const test = require('node:test'), assert = require('node:assert/strict'), path = require('path');
+let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
+const {made} = require('./saves'), URL = 'file://' + (process.env.BB_FILE || path.join(__dirname, '..', 'index.html'));
+let b; test.before(async () => { b = await pw.chromium.launch(process.env.CI ? {channel: 'chrome'} : {}); }); test.after(() => b.close());
+
+async function open(t, save, width, lang){
+  const c = await b.newContext({viewport: {width, height: 800}, isMobile: true}), pg = await c.newPage(), errs = [];
+  t.after(() => c.close());
+  pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) errs.push(m.text()); });
+  await pg.addInitScript(([p, lang]) => { if (!localStorage.getItem('squadforge.v1')) localStorage.setItem('squadforge.v1', JSON.stringify({v: 1, cur: p.id, active: p.id, profiles: {[p.id]: p}})); localStorage.setItem('bbb.lang', lang); }, [save, lang]);
+  await pg.goto(URL); await pg.waitForSelector('[data-act="tab"]');
+  const act = async (a, v) => { assert.ok(await pg.evaluate(([a, v]) => { const e = [...document.querySelectorAll('[data-act="' + a + '"]')].find(e => v == null || e.dataset.v === v); if (e) e.click(); return !!e; }, [a, v]), 'button ' + a + ' ' + (v || '')); await pg.waitForTimeout(60); };
+  const set = (a, v) => pg.evaluate(([a, v]) => { const e = document.querySelector('[data-chg="' + a + '"]'); e.value = v; e.dispatchEvent(new Event('change', {bubbles: true})); }, [a, v]);
+  const hero = key => pg.evaluate(key => { const s = JSON.parse(localStorage.getItem('squadforge.v1')); return Object.values(s.profiles)[0].heroes.find(h => h.key === key); }, key);
+  return {pg, errs, act, set, hero};
+}
+for (const width of [320, 390]) for (const lang of ['en', 'ru', 'es', 'ja']) test(width + ' px, ' + lang, async t => {
+  for (const id of ['low-level-annie', 'strong', 'beginner']){
+    const {pg, errs, act} = await open(t, made[id], width, lang);
+    const look = async at => { const [over, len] = await pg.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.body.innerText.length]); assert.ok(over <= 0, at + ': nothing wider than the screen'); assert.ok(len > 200, at + ': not blank'); assert.deepEqual(errs, [], at); };
+    for (const v of ['heroes', 'gear', 'grow', 'guide', 'squads']){ await act('tab', v); await look(id + ' ' + v); }
+    for (const v of ['pvp', 'enemy', 'dk', 'boss', 'mon', 'exp']){ await act('mode', v); await look(id + ' ' + v); }
+  }
+});
+test('adding a hero: might and ATK typed before the level belong to the level picked', async t => {
+  const {errs, act, set, hero} = await open(t, made['low-level-annie'], 390, 'en');
+  await act('tab', 'heroes'); await act('hero-add'); await act('pick', 'joker');
+  await set('d-atk', '9000'); await set('d-pow', '300000'); await set('d-lvset', '60'); await act('d-star', '4');
+  await new Promise(r => setTimeout(r, 500));
+  const h = await hero('joker'); assert.deepEqual([h.level, h.atkAt.level, h.atkAt.stars, h.powerAt.level, h.powerAt.stars], [60, 60, 4, 60, 4]); assert.deepEqual(errs, []);
+});
+test('a number that can’t be right shows a warning and stays as typed', async t => {
+  const save = JSON.parse(JSON.stringify(made['low-level-annie'])); save.heroes.find(h => h.key === 'stellar').atk = 895000;
+  const {pg, errs, act, hero} = await open(t, save, 320, 'en');
+  await act('tab', 'squads'); assert.match(await pg.evaluate(() => document.body.innerText), /Stellar’s ATK \(895,000\) looks wrong/);
+  await act('tab', 'heroes'); assert.match(await pg.evaluate(() => document.body.innerText), /Check ATK/);
+  assert.equal((await hero('stellar')).atk, 895000); assert.deepEqual(errs, []);
+});
+test('the warning is there in every language', async t => {
+  const save = JSON.parse(JSON.stringify(made['low-level-annie'])); save.heroes.find(h => h.key === 'stellar').atk = 895000;
+  for (const lang of ['ru', 'es', 'ja']){
+    const {pg, act} = await open(t, save, 320, lang); await act('tab', 'squads'); await act('hero-edit');
+    assert.doesNotMatch(await pg.evaluate(() => document.body.innerText), /looks wrong|Check it/, lang);
+  }
+});
+test('old ATK: a tag on the hero, and one reminder after two weeks', async t => {
+  const day = 864e5, save = days => { const s = JSON.parse(JSON.stringify(made['low-level-annie'])), m = s.heroes.find(h => h.key === 'marlena'); s.heroes.forEach(h => { if (h.atkAt) h.atkAt.t = Date.now() - days * day; }); m.atkAt.level = 110; s.mode = 'dk'; return s; };
+  const body = pg => pg.evaluate(() => document.body.innerText), ask = /levelled up since you saved their ATK:\s*Marlena/;
+  const a = await open(t, save(10), 320, 'en'); await a.act('tab', 'squads'); assert.doesNotMatch(await body(a.pg), ask, 'not in the first two weeks');
+  await a.act('tab', 'heroes'); assert.equal(await a.pg.evaluate(() => [...document.querySelectorAll('.warnchip')].filter(e => e.textContent === 'Check ATK').length), 2, 'a tag on Marlena and Annie only');
+  const b2 = await open(t, save(15), 320, 'en'); await b2.act('tab', 'squads'); assert.match(await body(b2.pg), ask);
+  assert.ok(await b2.pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await b2.act('atk-later'); assert.doesNotMatch(await body(b2.pg), ask); await b2.act('tab', 'heroes'); assert.doesNotMatch(await body(b2.pg), ask); await b2.pg.waitForTimeout(400);
+  assert.ok(await b2.pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0].atkAsk > 0)); assert.deepEqual([...a.errs, ...b2.errs], []);
+});
+test('a save that fills in from the tracker says what to add and what comes by itself', async t => {
+  for (const lang of ['en', 'ru', 'es', 'ja']){
+    const save = JSON.parse(JSON.stringify(made['low-level-annie'])); save.trk = {uid: '1', srv: '1', name: 'Test', at: 1}; save.heroes[0].sk.act = null;
+    const {pg, errs, act} = await open(t, save, 320, lang); await act('tab', 'heroes');
+    const list = await pg.evaluate(() => [...document.querySelectorAll('.trkl li')].map(e => e.innerText.trim()));
+    if (lang === 'en') assert.deepEqual(list, ['Skills 1 hero to add', 'Might done', 'ATK 1 hero to add', 'Gear done', 'Raven to add']);
+    else assert.doesNotMatch(list.join(' '), /to add|done|Skills|Might|Gear|Raven/, lang);
+    assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepEqual(errs, []);
+  }
+});
