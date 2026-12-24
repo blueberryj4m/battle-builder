@@ -165,3 +165,39 @@ test('Who gets upgrades lists the next focus heroes, and its switch reads plainl
     assert.deepEqual(errs, [], lang);
   }
 });
+
+test('✓ on a suggestion puts it in the save, takes what it used off What you have, and Undo puts it back (v40)', async t => {
+  for (const lang of ['en', 'ru']){
+    const sv = Object.assign(JSON.parse(JSON.stringify(made.strong)), {focus: 'Warrior'}); sv.res = Object.assign({}, sv.res, {badges: 5000, anti: 50000000, bp: 100});
+    const {pg, errs, act} = await open(t, sv, 320, lang);
+    await act('tab', 'grow');
+    const save = () => pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0]);
+    const btns = () => pg.evaluate(() => [...document.querySelectorAll('[data-act="sg-done"]')].map(b => b.dataset.v));
+    const all = await btns(), kinds = new Set(all.map(v => v.split('~')[0]));
+    assert.ok(kinds.has('sk') && kinds.has('lv') && kinds.has('gl'), lang + ': badges, antitoxin and gear each have a ✓ (' + [...kinds] + ')');
+    assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), lang + ': nothing wider than the screen');
+    const hint = await pg.evaluate(() => document.body.innerText.includes('Tap ✓ on a suggestion'));
+    assert.equal(hint, lang === 'en', lang + ': the how-to line is there in English and translated otherwise');
+    // a skill badge
+    const sk = all.find(v => v.startsWith('sk~')), [, hid, key, to, , cost] = sk.split('~'), b0 = (await save()).res.badges;
+    await act('sg-done', sk);
+    let p = await save(), h = p.heroes.find(x => x.id === hid);
+    assert.equal(h.sk[key], +to, lang + ': the skill is at its new level');
+    assert.equal(p.res.badges, b0 - +cost, lang + ': the badges it used came off');
+    assert.ok(await pg.evaluate(() => !!document.querySelector('.banner.undo [data-act="shot-undo"]')), lang + ': Undo shows');
+    if (lang === 'en') assert.ok(await pg.evaluate(() => /Done ✓ .+’s skill is Lv \d+/.test(document.querySelector('.banner.undo').innerText)), 'en: says what was done');
+    else assert.ok(await pg.evaluate(() => !/Done ✓/.test(document.querySelector('.banner.undo').innerText)), lang + ': translated');
+    await act('shot-undo');
+    p = await save(); h = p.heroes.find(x => x.id === hid);
+    assert.notEqual(h.sk[key], +to, lang + ': Undo puts the skill back'); assert.equal(p.res.badges, b0, lang + ': and the badges');
+    // antitoxin and a gear level
+    const lv = (await btns()).find(v => v.startsWith('lv~')), [, lid, , lto] = lv.split('~'), a0 = (await save()).res.anti;
+    await act('sg-done', lv); p = await save();
+    assert.equal(p.heroes.find(x => x.id === lid).level, +lto, lang + ': antitoxin: the hero is at the new level'); assert.ok(p.res.anti < a0, lang + ': and the antitoxin came off');
+    const gl = (await btns()).find(v => v.startsWith('gl~')), [, gid, , gto] = gl.split('~');
+    await act('sg-done', gl); p = await save();
+    assert.equal(p.gear.find(x => x.id === gid).level, +gto, lang + ': gear: the piece is at the new level');
+    assert.ok((await btns()).length > 0, lang + ': the next suggestions show');
+    assert.deepEqual(errs, [], lang);
+  }
+});
