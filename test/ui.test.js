@@ -145,3 +145,23 @@ test('next focus: picked under Focus faction, saved, cleared when it becomes the
     assert.deepEqual(errs, [], lang);
   }
 });
+
+test('Who gets upgrades lists the next focus heroes, and its switch reads plainly (v38)', async t => {
+  for (const lang of ['en', 'ru']){
+    const sv = Object.assign(JSON.parse(JSON.stringify(made.strong)), {focus: 'Warrior', focus2: 'Warlock'});
+    const {pg, errs, act} = await open(t, sv, 320, lang);
+    await act('tab', 'grow');
+    const card = () => pg.evaluate(() => { const c = [...document.querySelectorAll('section.card')].find(s => s.querySelector('[data-chg="focus-boost"]')); return c ? c.innerText : ''; });
+    const txt = await card();
+    assert.ok(txt, lang + ': the card is there');
+    assert.ok(!/build up Warriors to join/.test(txt), lang + ': no more “build up Warriors to join”');
+    if (lang === 'en'){
+      assert.match(txt, /Warriors first, including Warriors who could take a spot in your main squad/);
+      const SF = require('./load')(), p = SF.normProfile(JSON.parse(JSON.stringify(sv))), later = SF.mainPlan(p, SF.makePlan(p, 'pvp')).later.map(x => x.m.name);
+      assert.ok(later.length, 'the test save has next focus heroes');
+      assert.match(txt, /then your next focus, Warlocks/); for (const n of later) assert.ok(txt.includes(n + ' · next focus'), n + ' shows as next focus');
+    } else assert.ok(!/Warriors first|next focus, upgrades/.test(txt), 'ru: translated');
+    assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), lang + ': nothing wider than the screen');
+    assert.deepEqual(errs, [], lang);
+  }
+});
