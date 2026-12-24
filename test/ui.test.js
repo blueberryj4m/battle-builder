@@ -65,3 +65,58 @@ test('a save that fills in from the tracker says what to add and what comes by i
     assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepEqual(errs, []);
   }
 });
+// The app at its own address, with this sync.json next to it (null: the file can't be reached)
+const SITE = 'https://blueberryj4m.github.io/battle-builder/';
+async function openSite(t, saves, file, lang = 'en'){
+  const c = await b.newContext({viewport: {width: 320, height: 800}, isMobile: true}), pg = await c.newPage(), errs = [], state = {file};
+  t.after(() => c.close()); pg.on('pageerror', e => errs.push(e.message));
+  await c.route('**/*', r => { const u = r.request().url();
+    if (/sync\.json/.test(u)) return state.file ? r.fulfill({contentType: 'application/json', body: JSON.stringify(state.file)}) : r.abort();
+    return u.split(/[?#]/)[0] === SITE ? r.fulfill({contentType: 'text/html', body: require('fs').readFileSync(process.env.BB_FILE || path.join(__dirname, '..', 'index.html'), 'utf8')}) : r.fulfill({status: 404, body: ''}); });
+  await pg.addInitScript(([list, lang]) => { if (!localStorage.getItem('squadforge.v1')) localStorage.setItem('squadforge.v1', JSON.stringify({v: 1, cur: list[0].id, active: list[0].id, profiles: Object.fromEntries(list.map(p => [p.id, p]))})); localStorage.setItem('bbb.lang', lang); }, [saves, lang]);
+  const go = async () => { await pg.goto(SITE); await pg.waitForSelector('[data-act="tab"]'); await pg.waitForTimeout(500); };
+  const act = async (a, v) => { assert.ok(await pg.evaluate(([a, v]) => { const e = [...document.querySelectorAll('[data-act="' + a + '"]')].find(e => v == null || e.dataset.v === v); if (e) e.click(); return !!e; }, [a, v]), 'button ' + a); await pg.waitForTimeout(500); };
+  const get = id => pg.evaluate(id => JSON.parse(localStorage.getItem('squadforge.v1')).profiles[id], id), body = () => pg.evaluate(() => document.body.innerText);
+  await go(); return {pg, errs, state, go, act, get, body};
+}
+const copy = o => JSON.parse(JSON.stringify(o)), T0 = 1798000000;
+const sync = (id, at, heroes) => ({v: 1, saves: {[id]: {srv: '1', at, sq: [['1', heroes]]}}});
+const lv = (p, k) => { const h = p.heroes.find(h => h.key === k); return h && [h.level, h.stars]; };
+test('a linked save fills in from sync.json when the app opens, and nothing typed gets lowered', async t => {
+  const mine = copy(made['low-level-annie']), other = Object.assign(copy(made['low-level-annie']), {id: 'someone-else'});
+  const {errs, state, go, act, get, body} = await openSite(t, [mine, other], sync(mine.id, T0, [['Arthur', 121, 45], ['Marlena', 100, 10], ['Annie', 30, 25], ['Zoya', 60, 20], ['Not a hero', 150, 50]]));
+  let p = await get(mine.id); const was = k => mine.heroes.find(h => h.key === k), now = k => p.heroes.find(h => h.key === k);
+  assert.deepEqual([lv(p, 'arthur'), lv(p, 'marlena'), lv(p, 'annie'), lv(p, 'zoya')], [[121, 9], [118, 7], [30, 5], [60, 4]]);
+  assert.equal(p.heroes.length, mine.heroes.length + 1); assert.deepEqual([now('annie').atk, now('annie').atkAt.level, now('arthur').power], [was('annie').atk, 1, was('arthur').power], 'typed numbers stay');
+  assert.deepEqual([p.gear.length, now('arthur').sk], [mine.gear.length, was('arthur').sk]);
+  assert.deepEqual([lv(await get('someone-else'), 'arthur'), !!(await get('someone-else')).trk], [[118, 8], false], 'other saves are left alone');
+  await act('tab', 'heroes'); let txt = await body(); assert.match(txt, /Last filled in: \S+/); assert.match(txt, /level and stars yourself: (?!.*(Arthur|Marlena|Annie|Zoya)).*Harper/); assert.doesNotMatch(txt, /\(\)/);
+  // the same file again changes nothing; a newer one does
+  const rev = p.rev; await go(); assert.equal((await get(mine.id)).rev, rev);
+  state.file = sync(mine.id, T0 + 9, [['Arthur', 122, 45]]); await go(); assert.deepEqual(lv(await get(mine.id), 'arthur'), [122, 9]);
+  // turned off: it stays off, also when the file is newer. Turned on: it fills in again
+  await act('tab', 'heroes'); await act('sync-off'); state.file = sync(mine.id, T0 + 20, [['Arthur', 125, 45]]); await go(); assert.deepEqual(lv(await get(mine.id), 'arthur'), [122, 9]);
+  await act('tab', 'heroes'); assert.doesNotMatch(await body(), /from tracker|add this yourself/); await act('sync-on'); assert.deepEqual(lv(await get(mine.id), 'arthur'), [125, 9]); assert.deepEqual(errs, []);
+});
+test('a linked save keeps filling in after a restore, never loses an open edit, and works offline', async t => {
+  const mine = Object.assign(copy(made['low-level-annie']), {id: 'new-id', syncKey: 'old-id'});
+  const {pg, errs, state, act, get, go} = await openSite(t, [mine], null);
+  assert.deepEqual(lv(await get('new-id'), 'arthur'), [118, 8], 'offline: nothing changes');
+  await act('tab', 'heroes'); await act('hero-edit'); state.file = sync('old-id', T0, [['Arthur', 121, 40]]);
+  await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await pg.waitForTimeout(400);
+  assert.ok(await pg.evaluate(() => !!document.querySelector('[data-chg="d-lvset"]')), 'the open hero stays open');
+  await go(); assert.deepEqual(lv(await get('new-id'), 'arthur'), [121, 8]); assert.deepEqual(errs, []);
+});
+test('a save filled by Blue’s HQ isn’t touched by sync.json', async t => {
+  const mine = Object.assign(copy(made['low-level-annie']), {trk: {uid: '7', srv: '1', name: 'Test', at: 1}});
+  const {get} = await openSite(t, [mine], sync(mine.id, T0, [['Arthur', 121, 45]])); const p = await get(mine.id); assert.deepEqual([lv(p, 'arthur'), p.trk.uid], [[118, 8], '7']);
+});
+test('a linked save says what to add in every language', async t => {
+  for (const lang of ['ru', 'es', 'ja']){
+    const mine = copy(made['low-level-annie']), {pg, errs, act} = await openSite(t, [mine], sync(mine.id, T0, [['Arthur', 121, 45]]), lang);
+    assert.doesNotMatch(await pg.evaluate(() => document.querySelector('#toast').textContent), /^$|Updated/, lang);
+    await act('tab', 'heroes'); const card = () => pg.evaluate(() => document.querySelector('.bhqn').innerText);
+    assert.doesNotMatch(await card(), /Last filled|squads|yourself|Stop/, lang); assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await act('sync-off'); assert.doesNotMatch(await card(), /Hero level|Turn/, lang); assert.deepEqual(errs, []);
+  }
+});

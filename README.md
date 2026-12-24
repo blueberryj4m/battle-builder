@@ -18,3 +18,7 @@ The tests in `test/` run by themselves on every pull request, and nothing gets m
 - `node --test test/ui.test.js` opens the app at phone sizes in every language.
 - The saves here are made up. Real players' saves are private: run the same tests on them with `BB_SAVES=<folder>`.
 - Found a bug? Add a save or a test that shows it first, then fix it.
+
+## sync.json
+
+Hero levels and stars from the tracker for a few linked saves: `{v:1, saves:{<save id>:{srv, at, sq:[[squad, [[hero, level, star steps]]]]}}}` (50 star steps = 10★). There are no player names in it. The app downloads the whole file when it opens and fills in the save with the same id. It only raises levels and stars, and the player can turn it off on the Heroes tab.
