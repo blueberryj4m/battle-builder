@@ -51,6 +51,26 @@ for (const [id, raw] of Object.entries(made)) test('save ' + id + ': every mode'
     if (!process.env.BB_UPDATE) assert.equal(s1, expected[k][at], at + ': Squad 1 changed. If that’s on purpose, run with BB_UPDATE=1');
   }
 });
+test('next focus: its strongest heroes come straight after the main focus, and squads don’t change', () => {
+  let seen = 0; const F3 = ['Warrior', 'Ranger', 'Warlock'];
+  for (const [id, raw] of Object.entries(made)) for (const focus of F3) for (const focus2 of F3){
+    const at = id + ' / ' + focus + ' then ' + focus2, p0 = SF.normProfile(Object.assign(copy(raw), {focus})), p = SF.normProfile(Object.assign(copy(raw), {focus, focus2}));
+    if (focus2 === focus){ assert.equal(p.focus2, '', at + ': the next focus can’t be the main one'); continue; }
+    assert.equal(p.focus2, focus2, at);
+    const pl0 = SF.makePlan(p0, 'pvp'), pl = SF.makePlan(p, 'pvp');
+    assert.deepEqual(pl.squads.map(s => s.members.map(name)), pl0.squads.map(s => s.members.map(name)), at + ': squads stay the same');
+    const mp0 = SF.mainPlan(p0, pl0), mp = SF.mainPlan(p, pl), ones = m => Object.keys(m.tier).filter(k => m.tier[k] === 1).sort();
+    assert.deepEqual(ones(mp), ones(mp0), at + ': the main focus still comes first');
+    assert.ok(mp.later.length + mp.keep.filter(mb => mb.fac === focus2).length <= 5, at + ': five next-focus heroes at most');
+    for (const x of mp.later){ assert.equal(x.m.faction, focus2, at); assert.equal(mp.tier[x.h.id], 2, at); assert.match(SF.mpTag(mp, x.h.id), /^Next focus/, at); }
+    for (const mb of mp.keep) assert.equal(mp.tier[mb.id], mb.fac === focus2 ? 2 : 4, at + ': other heroes wait behind the next focus');
+    seen += mp.later.length;
+    const bp = [...SF.badgePlan(p, pl, 1e9).list.map(x => x.tier)]; assert.deepEqual(bp, [...bp].sort((a, b) => a - b), at + ': badges go main focus, then next focus, then the rest');
+    for (const r of ['UR', 'SSR']) assert.ok(new Set(SF.shardPlan(p, pl, r).map(x => x.tier)).size <= 1, at + ': shards go to one group at a time');
+    assert.ok(new Set(SF.antiPlan(p, pl).list.map(x => x.tier)).size <= 1, at + ': antitoxin goes to one group at a time');
+  }
+  assert.ok(seen > 0, 'some save has next-focus heroes');
+});
 test('expected squads are written when asked', {skip: !process.env.BB_UPDATE}, () => { seen.forEach((o, k) => { if (expFile[k]) fs.writeFileSync(expFile[k], JSON.stringify(o, null, 1) + '\n'); }); });
 
 for (const [id, raw] of Object.entries(made)) test('save ' + id + ': upgrades', () => {
@@ -105,6 +125,47 @@ test('60 random accounts', () => {
     checkPlan(p, pl, mode, 'random ' + i + ' / ' + label(mode, b));
     const pv = SF.makePlan(p, 'pvp'); SF.mainPlan(p, pv); SF.gearPlan(p, pv);
   }
+});
+// v39: upgrades follow Blue's hero and squad guides. These are the guides' own numbers: change them only when a guide changes.
+const maxed = (key, o) => { const m = SF.DB[key], h = hero([key, 135, 8, 1, 1e6, 0]); if (m.rarity === 'SR') delete h.sk.pas; return Object.assign(h, o); };
+const squad = (keys, o, extra) => { const p = SF.normProfile(Object.assign({id: 'g', name: 'g', heroes: keys.map(k => maxed(k, o)), gear: [], squadCount: 1, battle: {}, mode: 'pvp', focus: SF.DB[keys[0]].faction}, extra)); return {p, pl: SF.makePlan(p, 'pvp')}; };
+const FIVE = {Warrior: ['marlena', 'daskal', 'zoya', 'harper', 'arthur'], Ranger: ['cynthia', 'redlady', 'louis', 'bell', 'shadow'], Warlock: ['joker', 'annie', 'nicole', 'billy', 'ulfrid']};
+test('every hero has their skill names, and every main UR hero has a guide', () => {
+  for (const [k, d] of Object.entries(SF.DB)) if (k !== 'claireadv'){ const n = Object.values(d.sk || {}).filter(Boolean); assert.equal(n.length, d.rarity === 'SR' ? 3 : 4, k + ' has skill names'); assert.equal(new Set(n).size, n.length, k); }
+  for (const f of Object.keys(FIVE)) for (const k of FIVE[f]) assert.ok(SF.GUIDE[k], k + ' has a guide');
+});
+test('skill badges: the guides’ order, levels and stops', () => {
+  const FIRST = {marlena: 'auto15 act20 ult25 pas25', daskal: 'act10 ult20 pas20', zoya: 'auto15 act20 ult25 pas25', harper: 'act15 ult20 pas20', arthur: 'act10 ult20 pas20', cynthia: 'auto15 act20 ult25 pas20', redlady: 'auto15 act20 ult20 pas20',
+    louis: 'act20 ult25 pas20', bell: 'act20 ult20 pas20', shadow: 'act20 ult25 pas15', joker: 'auto15 act25 ult30 pas30', annie: 'auto15 act20 ult25 pas25', nicole: 'act25 ult30 pas30', billy: 'act25 ult30 pas25', ulfrid: 'act20 ult20 pas10', claire: 'auto15 act20 ult20 pas20'};
+  for (const [k, want] of Object.entries(FIRST)){
+    const lv = {}; for (const [t, to, round] of SF.skillSteps(SF.DB[k])) if (round === 1) lv[t] = Math.max(lv[t] || 0, to);
+    assert.equal(['auto', 'act', 'ult', 'pas'].filter(t => lv[t]).map(t => t + lv[t]).join(' '), want, k);
+    for (const [t, to] of SF.skillSteps(SF.DB[k])){ if (k === 'ulfrid' && t === 'pas') assert.ok(to <= 15, 'Wolf Bloodline stops at 15'); if (t === 'auto' && SF.DB[k].role !== 'DPS' && k !== 'nicole') assert.ok(to <= 10, k + '’s basic attack stays low'); }
+  }
+  for (const [f, keys] of Object.entries(FIVE)){
+    const {p, pl} = squad(keys), list = SF.badgePlan(p, pl, 1e9).list, first = [...new Set(list.map(x => x.h.key))];
+    assert.deepEqual([...first], keys, f + ': build order');
+    const at = {}; for (const x of list){ const id = x.h.key + x.t; assert.equal(x.from, at[id] || 1, id + ' goes up without gaps'); assert.ok(x.to <= x.cap, id + ' stays under the star cap'); at[id] = x.to; }
+    for (const b of [0, 50, 5000, 60000]){ const r = SF.badgePlan(p, pl, b); if (b) assert.ok(r.spent <= b && r.left === b - r.spent, 'never over budget'); assert.equal(r.list[0].h.key, keys[0], f + ': first hero first'); }
+  }
+});
+test('stars: every main hero to 8★ before anyone goes to 10★', () => {
+  const {p, pl} = squad(FIVE.Warrior); p.heroes.forEach(h => { h.stars = {marlena: 9, daskal: 8, zoya: 6, harper: 7, arthur: 5}[h.key]; });
+  assert.deepEqual([...SF.shardPlan(p, pl, 'UR').map(x => x.h.key)], ['zoya', 'harper', 'arthur', 'marlena', 'daskal']);
+});
+test('gear: the guides’ order inside a hero, and positions', () => {
+  const o = k => SF.gearOrd(SF.DB[k]).slice(0, 2).join(' ');
+  for (const k of ['marlena', 'zoya', 'cynthia', 'redlady', 'joker', 'annie', 'bell']) assert.equal(o(k), 'weapon gloves', k);
+  assert.equal(o('nicole'), 'gloves weapon'); for (const k of ['arthur', 'daskal', 'harper', 'shadow', 'louis', 'ulfrid', 'billy']) assert.equal(o(k), 'armour boots', k);
+  const g = ['weapon', 'gloves', 'armour', 'boots'].flatMap(sl => Array.from({length: 5}, () => [sl, 'UR', 0]));
+  for (const f of Object.keys(FIVE)){
+    const {p, pl} = squad(FIVE[f], null, {gear: gear(g)}), tips = SF.gearPlan(p, pl).tips;
+    assert.equal(tips[0].g.slot + ' ' + tips[0].mb.m.key, 'weapon ' + FIVE[f][0], f + ': the main damage dealer’s sword first'); assert.equal(tips[0].to, 10, 'steps of 10');
+    for (const x of tips) assert.ok(x.to % 10 === 0 || x.from >= 40, 'steps of 10');
+  }
+});
+test('Guide tab: Demon King days and positions', () => {
+  const h = SF.viewGuide(); assert.match(h, /every day except Sunday/); assert.doesNotMatch(h, /Wednesday and Saturday, 10 solo/); assert.match(h, /Support<br><span class="muted">back, right/);
 });
 test('saves are never lost or cut', () => {
   assert.equal(SF.LS_KEY, 'squadforge.v1', 'the place saves are kept never changes');
