@@ -129,7 +129,7 @@ test('60 random accounts', () => {
 // v39: upgrades follow Blue's hero and squad guides. These are the guides' own numbers: change them only when a guide changes.
 const maxed = (key, o) => { const m = SF.DB[key], h = hero([key, 135, 8, 1, 1e6, 0]); if (m.rarity === 'SR') delete h.sk.pas; return Object.assign(h, o); };
 const squad = (keys, o, extra) => { const p = SF.normProfile(Object.assign({id: 'g', name: 'g', heroes: keys.map(k => maxed(k, o)), gear: [], squadCount: 1, battle: {}, mode: 'pvp', focus: SF.DB[keys[0]].faction}, extra)); return {p, pl: SF.makePlan(p, 'pvp')}; };
-const FIVE = {Warrior: ['marlena', 'daskal', 'zoya', 'harper', 'arthur'], Ranger: ['cynthia', 'redlady', 'louis', 'bell', 'shadow'], Warlock: ['joker', 'annie', 'nicole', 'billy', 'ulfrid']};
+const FIVE = {Warrior: ['marlena', 'daskal', 'zoya', 'harper', 'arthur'], Ranger: ['cynthia', 'redlady', 'louis', 'bell', 'shadow'], Warlock: ['ulfrid', 'joker', 'annie', 'nicole', 'billy']};
 test('every hero has their skill names, and every main UR hero has a guide', () => {
   for (const [k, d] of Object.entries(SF.DB)) if (k !== 'claireadv'){ const n = Object.values(d.sk || {}).filter(Boolean); assert.equal(n.length, d.rarity === 'SR' ? 3 : 4, k + ' has skill names'); assert.equal(new Set(n).size, n.length, k); }
   for (const f of Object.keys(FIVE)) for (const k of FIVE[f]) assert.ok(SF.GUIDE[k], k + ' has a guide');
@@ -138,16 +138,24 @@ test('skill badges: the guides’ order, levels and stops', () => {
   const FIRST = {marlena: 'auto15 act20 ult25 pas25', daskal: 'act10 ult20 pas20', zoya: 'auto15 act20 ult25 pas25', harper: 'act15 ult20 pas20', arthur: 'act10 ult20 pas20', cynthia: 'auto15 act20 ult25 pas20', redlady: 'auto15 act20 ult20 pas20',
     louis: 'act20 ult25 pas20', bell: 'act20 ult20 pas20', shadow: 'act20 ult25 pas15', joker: 'auto15 act25 ult30 pas30', annie: 'auto15 act20 ult25 pas25', nicole: 'act25 ult30 pas30', billy: 'act25 ult30 pas25', ulfrid: 'act20 ult20 pas10', claire: 'auto15 act20 ult20 pas20'};
   for (const [k, want] of Object.entries(FIRST)){
-    const lv = {}; for (const [t, to, round] of SF.skillSteps(SF.DB[k])) if (round === 1) lv[t] = Math.max(lv[t] || 0, to);
+    const lv = {}; for (const [t, to, round] of SF.skillSteps(SF.DB[k])) if (round <= 2) lv[t] = Math.max(lv[t] || 0, to);
     assert.equal(['auto', 'act', 'ult', 'pas'].filter(t => lv[t]).map(t => t + lv[t]).join(' '), want, k);
+    const dps = SF.DB[k].role === 'DPS', base = [...SF.skillSteps(SF.DB[k])].filter(x => x[2] === 1);
+    assert.equal(base.map(x => x[0] + x[1]).join(' '), SF.DB[k].pri.filter(t => t !== 'auto').map(t => t + (dps ? 15 : 10)).join(' '), k + ': the first levels');
     for (const [t, to] of SF.skillSteps(SF.DB[k])){ if (k === 'ulfrid' && t === 'pas') assert.ok(to <= 15, 'Wolf Bloodline stops at 15'); if (t === 'auto' && SF.DB[k].role !== 'DPS' && k !== 'nicole') assert.ok(to <= 10, k + '’s basic attack stays low'); }
   }
   for (const [f, keys] of Object.entries(FIVE)){
     const {p, pl} = squad(keys), list = SF.badgePlan(p, pl, 1e9).list, first = [...new Set(list.map(x => x.h.key))];
     assert.deepEqual([...first], keys, f + ': build order');
     const at = {}; for (const x of list){ const id = x.h.key + x.t; assert.equal(x.from, at[id] || 1, id + ' goes up without gaps'); assert.ok(x.to <= x.cap, id + ' stays under the star cap'); at[id] = x.to; }
+    // the whole squad gets its first levels (15 for damage dealers, 10 for tanks and supports) before anyone goes higher
+    const base = x => SF.DB[x.h.key].role === 'DPS' ? 15 : 10, n = list.findIndex(x => x.t === 'auto' || x.to > base(x)); assert.equal(n, keys.length * 3, f + ': first levels first');
+    assert.equal(list[n].h.key, keys[0], f + ': then one hero at a time');
     for (const b of [0, 50, 5000, 60000]){ const r = SF.badgePlan(p, pl, b); if (b) assert.ok(r.spent <= b && r.left === b - r.spent, 'never over budget'); assert.equal(r.list[0].h.key, keys[0], f + ': first hero first'); }
   }
+});
+test('second skills in the 25 Dec guides: Crimson Bloom and Mountain God Wrath', () => {
+  for (const k of ['marlena', 'zoya']) assert.equal([...SF.DB[k].pri].join(' '), 'ult act pas auto', k);
 });
 test('stars: every main hero to 8★ before anyone goes to 10★', () => {
   const {p, pl} = squad(FIVE.Warrior); p.heroes.forEach(h => { h.stars = {marlena: 9, daskal: 8, zoya: 6, harper: 7, arthur: 5}[h.key]; });
@@ -160,7 +168,8 @@ test('gear: the guides’ order inside a hero, and positions', () => {
   const g = ['weapon', 'gloves', 'armour', 'boots'].flatMap(sl => Array.from({length: 5}, () => [sl, 'UR', 0]));
   for (const f of Object.keys(FIVE)){
     const {p, pl} = squad(FIVE[f], null, {gear: gear(g)}), tips = SF.gearPlan(p, pl).tips;
-    assert.equal(tips[0].g.slot + ' ' + tips[0].mb.m.key, 'weapon ' + FIVE[f][0], f + ': the main damage dealer’s sword first'); assert.equal(tips[0].to, 10, 'steps of 10');
+    assert.equal(tips[0].g.slot + ' ' + tips[0].mb.m.key, (f === 'Warlock' ? 'armour ' : 'weapon ') + FIVE[f][0], f + ': the main damage dealer’s sword first, or Ulfrid’s armour'); assert.equal(tips[0].to, 10, 'steps of 10');
+    if (f === 'Warlock') assert.deepEqual([...tips.slice(0, 3)].map(x => x.g.slot + ' ' + x.mb.m.key), ['armour ulfrid', 'boots ulfrid', 'weapon joker']);
     for (const x of tips) assert.ok(x.to % 10 === 0 || x.from >= 40, 'steps of 10');
   }
 });
