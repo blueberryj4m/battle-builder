@@ -24,6 +24,16 @@ for (const width of [320, 390]) for (const lang of ['en', 'ru', 'es', 'ja']) tes
     for (const v of ['pvp', 'enemy', 'dk', 'boss', 'mon', 'exp']){ await act('mode', v); await look(id + ' ' + v); }
   }
 });
+test('back row: the damage dealer the guide builds first stands left, the second in the middle, support right', async t => {
+  const BACK = {Warrior: ['Marlena', 'Zoya', 'Harper', 'daskal', 'arthur'], Ranger: ['Cynthia', 'Red Lady', 'Bell', 'louis', 'shadow'], Warlock: ['Annie', 'Joker', 'Nicole', 'ulfrid', 'billy']};
+  for (const [f, five] of Object.entries(BACK)){
+    const keys = five.map(n => n.toLowerCase().replace(' ', '')), save = JSON.parse(JSON.stringify(made.strong)), h = save.heroes[0];
+    // the second damage dealer is the stronger one here, so only the guide's order can put them in the middle
+    Object.assign(save, {id: f, name: f, focus: f, squadCount: 1, heroes: keys.map((k, i) => Object.assign(JSON.parse(JSON.stringify(h)), {id: 'h_' + k, key: k, level: 100, power: i === 1 ? 900000 : 700000, powerAt: null, atk: 0, atkAt: null}))});
+    const {pg, errs} = await open(t, save, 390, 'en');
+    assert.deepEqual((await pg.evaluate(() => [...document.querySelector('section.board').querySelectorAll('.tok .tn')].map(e => e.innerText.replace(/\s+/g, ' ').trim()))).slice(2), five.slice(0, 3).map((n, i) => '1-' + (i + 3) + n), f); assert.deepEqual(errs, []);
+  }
+});
 test('adding a hero: might and ATK typed before the level belong to the level picked', async t => {
   const {errs, act, set, hero} = await open(t, made['low-level-annie'], 390, 'en');
   await act('tab', 'heroes'); await act('hero-add'); await act('pick', 'joker');
