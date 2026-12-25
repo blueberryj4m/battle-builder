@@ -129,7 +129,7 @@ test('60 random accounts', () => {
 // v39: upgrades follow Blue's hero and squad guides. These are the guides' own numbers: change them only when a guide changes.
 const maxed = (key, o) => { const m = SF.DB[key], h = hero([key, 135, 8, 1, 1e6, 0]); if (m.rarity === 'SR') delete h.sk.pas; return Object.assign(h, o); };
 const squad = (keys, o, extra) => { const p = SF.normProfile(Object.assign({id: 'g', name: 'g', heroes: keys.map(k => maxed(k, o)), gear: [], squadCount: 1, battle: {}, mode: 'pvp', focus: SF.DB[keys[0]].faction}, extra)); return {p, pl: SF.makePlan(p, 'pvp')}; };
-const FIVE = {Warrior: ['marlena', 'daskal', 'zoya', 'harper', 'arthur'], Ranger: ['cynthia', 'redlady', 'louis', 'bell', 'shadow'], Warlock: ['ulfrid', 'joker', 'annie', 'nicole', 'billy']};
+const FIVE = {Warrior: ['marlena', 'daskal', 'zoya', 'harper', 'arthur'], Ranger: ['cynthia', 'redlady', 'louis', 'bell', 'shadow'], Warlock: ['ulfrid', 'annie', 'joker', 'nicole', 'billy']};
 test('every hero has their skill names, and every main UR hero has a guide', () => {
   for (const [k, d] of Object.entries(SF.DB)) if (k !== 'claireadv'){ const n = Object.values(d.sk || {}).filter(Boolean); assert.equal(n.length, d.rarity === 'SR' ? 3 : 4, k + ' has skill names'); assert.equal(new Set(n).size, n.length, k); }
   for (const f of Object.keys(FIVE)) for (const k of FIVE[f]) assert.ok(SF.GUIDE[k], k + ' has a guide');
@@ -174,7 +174,7 @@ const upgrades = (f, start, next) => {   // follows the app's first suggestion u
 };
 const GEAR40 = {Warrior: ['marlena weapon', 'zoya weapon', 'daskal boots', 'arthur boots', 'marlena gloves', 'zoya gloves', 'daskal armour', 'arthur armour'],
   Ranger: ['cynthia weapon', 'redlady weapon', 'louis armour', 'louis boots', 'shadow armour', 'shadow boots', 'cynthia gloves', 'redlady gloves'],
-  Warlock: ['joker weapon', 'annie weapon', 'ulfrid armour', 'ulfrid boots', 'billy armour', 'billy boots', 'joker gloves', 'annie gloves']};
+  Warlock: ['annie weapon', 'joker weapon', 'ulfrid armour', 'ulfrid boots', 'billy armour', 'billy boots', 'annie gloves', 'joker gloves']};
 const HELP = {Warrior: ['harper boots', 'harper armour'], Ranger: ['bell weapon', 'bell gloves'], Warlock: ['nicole gloves', 'nicole weapon']};
 test('gear levels: everything to 20, then 40 in the guide’s order, support last, then past 40', () => {
   for (const f of Object.keys(FIVE)){
