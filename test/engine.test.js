@@ -161,17 +161,41 @@ test('stars: every main hero to 8★ before anyone goes to 10★', () => {
   const {p, pl} = squad(FIVE.Warrior); p.heroes.forEach(h => { h.stars = {marlena: 9, daskal: 8, zoya: 6, harper: 7, arthur: 5}[h.key]; });
   assert.deepEqual([...SF.shardPlan(p, pl, 'UR').map(x => x.h.key)], ['zoya', 'harper', 'arthur', 'marlena', 'daskal']);
 });
-test('gear: the guides’ order inside a hero, and positions', () => {
+test('gear: the guides’ order inside a hero', () => {
   const o = k => SF.gearOrd(SF.DB[k]).slice(0, 2).join(' ');
   for (const k of ['marlena', 'zoya', 'cynthia', 'redlady', 'joker', 'annie', 'bell']) assert.equal(o(k), 'weapon gloves', k);
-  assert.equal(o('nicole'), 'gloves weapon'); for (const k of ['arthur', 'daskal', 'harper', 'shadow', 'louis', 'ulfrid', 'billy']) assert.equal(o(k), 'armour boots', k);
-  const g = ['weapon', 'gloves', 'armour', 'boots'].flatMap(sl => Array.from({length: 5}, () => [sl, 'UR', 0]));
+  assert.equal(o('nicole'), 'gloves weapon'); for (const k of ['arthur', 'daskal', 'harper']) assert.equal(o(k), 'boots armour', k); for (const k of ['shadow', 'louis', 'ulfrid', 'billy']) assert.equal(o(k), 'armour boots', k);
+});
+// The gear upgrade guide of 25 Dec. Each piece is written as "hero slot"; every step below is one line of the guide.
+const upgrades = (f, start, next) => {   // follows the app's first suggestion until nothing is left, and lists what it said
+  const {p, pl} = squad(FIVE[f], null, {gear: gear(['weapon', 'gloves', 'armour', 'boots'].flatMap(sl => Array.from({length: 5}, () => [sl, 'UR', start])))}), out = [];
+  for (let n = 0; n < 400; n++){ const x = next(SF.gearPlan(p, pl)); if (!x) return out; out.push(x); }
+  assert.fail(f + ': the gear plan never ends');
+};
+const GEAR40 = {Warrior: ['marlena weapon', 'zoya weapon', 'daskal boots', 'arthur boots', 'marlena gloves', 'zoya gloves', 'daskal armour', 'arthur armour'],
+  Ranger: ['cynthia weapon', 'redlady weapon', 'louis armour', 'louis boots', 'shadow armour', 'shadow boots', 'cynthia gloves', 'redlady gloves'],
+  Warlock: ['joker weapon', 'annie weapon', 'ulfrid armour', 'ulfrid boots', 'billy armour', 'billy boots', 'joker gloves', 'annie gloves']};
+const HELP = {Warrior: ['harper boots', 'harper armour'], Ranger: ['bell weapon', 'bell gloves'], Warlock: ['nicole gloves', 'nicole weapon']};
+test('gear levels: everything to 20, then 40 in the guide’s order, support last, then past 40', () => {
   for (const f of Object.keys(FIVE)){
-    const {p, pl} = squad(FIVE[f], null, {gear: gear(g)}), tips = SF.gearPlan(p, pl).tips;
-    assert.equal(tips[0].g.slot + ' ' + tips[0].mb.m.key, (f === 'Warlock' ? 'armour ' : 'weapon ') + FIVE[f][0], f + ': the main damage dealer’s sword first, or Ulfrid’s armour'); assert.equal(tips[0].to, 10, 'steps of 10');
-    if (f === 'Warlock') assert.deepEqual([...tips.slice(0, 3)].map(x => x.g.slot + ' ' + x.mb.m.key), ['armour ulfrid', 'boots ulfrid', 'weapon joker']);
-    for (const x of tips) assert.ok(x.to % 10 === 0 || x.from >= 40, 'steps of 10');
+    const said = upgrades(f, 0, g => { const x = g.tips[0]; if (!x) return null; assert.ok(x.to % 10 === 0 || x.from >= 40, 'steps of 10'); x.g.level = x.to; return [x.mb.m.key + ' ' + x.g.slot, x.to]; });
+    const top = lv => said.filter(x => x[1] === lv).map(x => x[0]), last = said.findLastIndex(x => x[1] === 20), first = said.findIndex(x => x[1] === 30);
+    assert.ok(last < first, f + ': every piece to 20 before any goes higher');
+    for (const lv of [20, 40]){ const t = top(lv); assert.equal(t.length, 20, f); assert.deepEqual(t.slice(0, 8), GEAR40[f], f + ' to ' + lv); assert.deepEqual(t.slice(16, 18), HELP[f], f + ': support last'); }
+    assert.ok(said.findIndex(x => x[1] > 40) > said.findLastIndex(x => x[1] === 40), f + ': past 40 only after that'); assert.equal(said.length, 20 * 5);
   }
+});
+test('gear stars: blueprints in the guide’s order, and the level a star needs', () => {
+  for (const f of Object.keys(FIVE)){
+    const said = upgrades(f, 40, g => { const b = g.bp; if (!b) return null; assert.equal(b.lv, 0); b.g.stars = b.st + 1; return b.mb.m.key + ' ' + b.g.slot + ' ' + b.g.stars; });
+    const [a, b] = GEAR40[f].map(x => x.split(' ')[0]), tanks = GEAR40[f].filter(x => /armour|boots/.test(x)), h = HELP[f][0].split(' ')[0];
+    assert.deepEqual(said.slice(0, 10), [a, b].flatMap(k => [k + ' weapon 1', k + ' weapon 2', k + ' gloves 1']).concat([a + ' weapon 3', a + ' weapon 4', b + ' weapon 3', b + ' weapon 4']), f);
+    assert.deepEqual(said.slice(10, 18).filter(x => / 2$/.test(x)).map(x => x.slice(0, -2)).sort(), [...tanks].sort(), f + ': then the tanks to 2★');
+    assert.deepEqual(said.slice(18, 24), [a, b, h].flatMap(k => [k + ' boots 1', k + ' boots 2']), f + ': then everyone’s boots to 2★, support last');
+    assert.equal(said.length, 20 * 4, f + ': every star once');
+  }
+  const {p, pl} = squad(FIVE.Warrior, null, {gear: gear([['weapon', 'UR', 9]])}), lv = n => { p.gear[0].level = n; return SF.gearPlan(p, pl).bp.lv; };
+  assert.deepEqual([lv(9), lv(10)], [10, 0]); p.gear[0].stars = 1; assert.deepEqual([lv(19), lv(20)], [20, 0]);
 });
 test('Guide tab: Demon King days and positions', () => {
   const h = SF.viewGuide(); assert.match(h, /every day except Sunday/); assert.doesNotMatch(h, /Wednesday and Saturday, 10 solo/); assert.match(h, /Support<br><span class="muted">back, right/);
