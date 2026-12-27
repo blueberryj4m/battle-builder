@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const SF = require('./load')(), {made, hero, gear} = require('./saves');
 const copy = x => JSON.parse(JSON.stringify(x));
-const MODES = [['pvp', {}], ['mon', {}], ['boss', {bossType: 'alliance'}], ...['Warrior', 'Ranger', 'Warlock'].flatMap(f => [['pvp', {pvpF: f}], ['dk', {dk: f}], ['boss', {bossType: 'abyss', bossF: f}], ['exp', {expArena: f}]])];
+const MODES = [['day', {}], ['mon', {}], ...['Warrior', 'Ranger', 'Warlock'].flatMap(f => [['pvp', {pvpF: f}], ['dk', {dk: f}]]), ['tri', {tri: 'def'}], ['tri', {tri: 'atk'}]];
 const label = (mode, b) => [mode, ...Object.values(b)].join(' ');
 function plan(raw, mode, b){ const q = copy(raw); q.mode = mode; q.battle = Object.assign({}, q.battle, b); const p = SF.normProfile(q); return {p, pl: SF.makePlan(p, mode)}; }
 const name = mb => mb.m.name, slots = ['weapon', 'gloves', 'armour', 'boots'];
@@ -16,7 +16,6 @@ function checkPlan(p, pl, mode, at){
     assert.ok(s.members.length <= 5, at + ': five heroes at most');
     for (const mb of s.members){
       assert.ok(!heroes.has(mb.id), at + ': ' + name(mb) + ' is used once'); heroes.add(mb.id);
-      if (mode === 'exp') assert.equal(mb.m.faction, p.battle.expArena, at + ': only that battlefield’s heroes');
       for (const sl of slots){ const g = mb.gear[sl]; if (!g) continue; assert.equal(g.slot, sl, at + ': right slot'); assert.ok(!pieces.has(g.id), at + ': each piece is used once'); pieces.add(g.id); }
       if (mb.core && mb.h.atk > 0 && !SF.atkBad(p, mb.h, mb.m)) assert.ok(mb.core <= mb.h.atk + SF.atkOwn(mb.m, 150, 10), at + ': ' + name(mb) + '’s ATK ' + mb.core + ' from a saved ' + mb.h.atk);
     }
@@ -24,10 +23,10 @@ function checkPlan(p, pl, mode, at){
 }
 // true for any account with a real main squad
 function checkSense(p, pl, mode, at){
-  const s1 = pl.squads[0]; if (!s1 || mode === 'exp') return;
+  const s1 = pl.squads[0]; if (!s1 || mode === 'tri') return;
   const fifth = p.heroes.map(h => h.level).sort((a, b) => b - a)[4];
   if (s1.members.length === 5 && fifth >= 60) for (const mb of s1.members) assert.ok(mb.h.level >= .6 * fifth, at + ': ' + name(mb) + ' (Lv ' + mb.h.level + ') is far too low for Squad 1');
-  if (!['mon', 'boss', 'dk'].includes(mode)) return;
+  if (!['mon', 'dk'].includes(mode)) return;
   const sword = mb => mb.gear.weapon || {rarity: '', level: -1}, dps = s1.members.filter(mb => mb.m.role === 'DPS');
   const rest = s1.members.filter(mb => mb.m.role !== 'DPS');
   if (dps.some(mb => sword(mb).rarity !== 'UR')) assert.ok(!rest.some(mb => sword(mb).rarity === 'UR'), at + ': orange swords go to damage dealers first');
@@ -51,13 +50,47 @@ for (const [id, raw] of Object.entries(made)) test('save ' + id + ': every mode'
     if (!process.env.BB_UPDATE) assert.equal(s1, expected[k][at], at + ': Squad 1 changed. If that’s on purpose, run with BB_UPDATE=1');
   }
 });
+// v44: Triangular Arena
+test('triangular arena: three even teams to defend, two strong ones and a decoy to attack', () => {
+  for (const [id, raw] of Object.entries(made)){
+    const free = raw.heroes.filter(h => h.lock !== 'x' && SF.DB[h.key]).length; if (free < 15) continue;
+    const def = plan(raw, 'tri', {tri: 'def'}).pl, atk = plan(raw, 'tri', {tri: 'atk'}).pl, rate = pl => pl.squads.map(s => s.r.total);
+    for (const [pl, at] of [[def, id + ' defence'], [atk, id + ' attack']]){
+      assert.deepEqual([...pl.squads.map(s => s.members.length)], [5, 5, 5], at + ': three full teams');
+      const t = [...rate(pl)]; assert.deepEqual(t, [...t].sort((a, b) => b - a), at + ': strongest first');
+    }
+    // the guides: one of the 3 best tanks in each defending team, the 2 best tanks in different attacking teams
+    const might = pl => pl.squads.flatMap(s => s.members).concat(pl.bench).filter(x => x.role === 'Tank' && x.h.lock !== 'x').sort((a, b) => b.base * b.hon - a.base * a.hon).map(x => x.id), team = (pl, t) => pl.where[t] && pl.where[t].sq;
+    const t3 = might(def).slice(0, 3), t2 = might(atk).slice(0, 2);
+    assert.equal(new Set(t3.map(t => team(def, t))).size, t3.length, id + ': one of the best tanks in each defending team');
+    assert.equal(new Set(t2.map(t => team(atk, t))).size, t2.length, id + ': the best tanks split over the attacking teams');
+    assert.ok(t2.every(t => team(atk, t) < 2), id + ': no top tank in the decoy');
+    const d = rate(def), a = rate(atk);
+    assert.ok(d[2] / d[0] > .8, id + ': defending teams are close (' + d.map(Math.round) + ')');
+    assert.ok(a[0] * a[1] >= d[0] * d[1] && a[2] <= d[2], id + ': the attacking pair is stronger and the decoy weaker than in defence');
+  }
+});
+test('triangular arena: benched heroes stay out, and a small account still gets teams', () => {
+  const raw = copy(made.strong), out = plan(raw, 'tri', {tri: 'def'}).pl.squads[0].members[0].id; raw.heroes.find(h => h.id === out).lock = 'x';
+  for (const tri of ['def', 'atk']){
+    assert.ok(!plan(raw, 'tri', {tri}).pl.where[out], tri + ': a hero marked Bench isn’t used');
+    for (const n of [0, 1, 4, 5, 7, 11, 14]){ const {pl} = plan(Object.assign(copy(made.strong), {heroes: copy(made.strong).heroes.slice(0, n)}), 'tri', {tri}); assert.equal(pl.squads.reduce((t, s) => t + s.members.length, 0), n, tri + ' with ' + n + ' heroes uses them all'); assert.ok(pl.squads.length <= 3); }
+  }
+});
+test('modes from before v44 open on the closest one that’s left, and nothing typed there is lost', () => {
+  const old = (mode, battle) => { const q = Object.assign(copy(made.strong), {mode, battle: Object.assign({enemy: [{key: 'marlena', level: 100}], enemyTroops: 5000, bossType: 'abyss', bossF: 'Ranger', expLv: 9}, battle), exped: {Warrior: {lv: 7, st: 20, t: 1}}, fights: [{id: 'f1', mode: 'enemy', ratio: 1.1, res: 'w', t: 1}, {id: 'f2', mode: 'exp', ratio: .9, res: 'l', t: 2}]}); return SF.normProfile(q); };
+  for (const [mode, b, now] of [['pvp', {}, 'day'], ['pvp', {pvpF: 'Ranger'}, 'pvp'], ['enemy', {}, 'day'], ['enemy', {pvpF: 'Warlock'}, 'pvp'], ['boss', {}, 'mon'], ['exp', {}, 'day'], ['mon', {}, 'mon'], ['dk', {}, 'dk'], ['tri', {}, 'tri'], ['?', {}, 'day'], [undefined, {}, 'day']]){
+    const p = old(mode, b); assert.equal(p.mode, now, mode + ' ' + JSON.stringify(b)); assert.equal(SF.normProfile(copy(p)).mode, now, 'and stays there');
+    assert.deepEqual([p.battle.enemy.length, p.battle.enemyTroops, p.battle.bossF, p.battle.expLv, p.exped.Warrior.lv], [1, 5000, 'Ranger', 9, 7], mode + ': kept'); assert.deepEqual([...p.fights.map(f => f.mode)], ['enemy', 'exp'], mode + ': the fight log keeps its names');
+  }
+});
 test('next focus: its strongest heroes come straight after the main focus, and squads don’t change', () => {
   let seen = 0; const F3 = ['Warrior', 'Ranger', 'Warlock'];
   for (const [id, raw] of Object.entries(made)) for (const focus of F3) for (const focus2 of F3){
     const at = id + ' / ' + focus + ' then ' + focus2, p0 = SF.normProfile(Object.assign(copy(raw), {focus})), p = SF.normProfile(Object.assign(copy(raw), {focus, focus2}));
     if (focus2 === focus){ assert.equal(p.focus2, '', at + ': the next focus can’t be the main one'); continue; }
     assert.equal(p.focus2, focus2, at);
-    const pl0 = SF.makePlan(p0, 'pvp'), pl = SF.makePlan(p, 'pvp');
+    const pl0 = SF.makePlan(p0, 'day'), pl = SF.makePlan(p, 'day');
     assert.deepEqual(pl.squads.map(s => s.members.map(name)), pl0.squads.map(s => s.members.map(name)), at + ': squads stay the same');
     const mp0 = SF.mainPlan(p0, pl0), mp = SF.mainPlan(p, pl), ones = m => Object.keys(m.tier).filter(k => m.tier[k] === 1).sort();
     assert.deepEqual(ones(mp), ones(mp0), at + ': the main focus still comes first');
@@ -75,11 +108,11 @@ test('expected squads are written when asked', {skip: !process.env.BB_UPDATE}, (
 
 for (const [id, raw] of Object.entries(made)) test('save ' + id + ': upgrades', () => {
   for (const focus of ['', 'Warrior', 'Ranger', 'Warlock']){
-    const q = Object.assign(copy(raw), {focus}), p = SF.normProfile(q), pl = SF.makePlan(p, 'pvp'), mp = SF.mainPlan(p, pl), at = id + ' / focus ' + focus;
+    const q = Object.assign(copy(raw), {focus}), p = SF.normProfile(q), pl = SF.makePlan(p, 'day'), mp = SF.mainPlan(p, pl), at = id + ' / focus ' + focus;
     // "build up X for Y": the same answer with or without the stand-in's saved might history (it was counted twice before v34)
     const q2 = copy(q); q2.heroes.forEach(h => { if (h.power > 0){ const n = p.heroes.find(x => x.id === h.id); h.power = SF.heroPower(n, SF.meta(n)); h.powerAt = {level: h.level, stars: h.stars, sk: h.sk, gear: n.powerAt.gear || 0, gv: 3}; } });
     const p2 = SF.normProfile(q2), next = m => m.next.map(x => x.m.name).join(', ');
-    assert.equal(next(mp), next(SF.mainPlan(p2, SF.makePlan(p2, 'pvp'))), at + ': swap advice');
+    assert.equal(next(mp), next(SF.mainPlan(p2, SF.makePlan(p2, 'day'))), at + ': swap advice');
     const gp = SF.gearPlan(p, pl); let last = -1;
     for (const t of gp.tips){
       assert.ok(t.to > t.from, at + ': levels go up'); assert.ok(t.step >= last, at + ': gear tips follow the guide’s order'); last = t.step;
@@ -123,12 +156,12 @@ test('60 random accounts', () => {
     const g = gear(Array.from({length: rnd(60)}, () => { const r = ['UR', 'SSR', 'SR', 'R'][rnd(4)]; return [slots[rnd(4)], r, rnd(r === 'UR' ? 41 : 16), r === 'UR' ? rnd(4) : 0]; }));
     const [mode, b] = MODES[i % MODES.length], {p, pl} = plan({heroes: hs, gear: g, squadCount: 1 + rnd(4)}, mode, b);
     checkPlan(p, pl, mode, 'random ' + i + ' / ' + label(mode, b));
-    const pv = SF.makePlan(p, 'pvp'); SF.mainPlan(p, pv); SF.gearPlan(p, pv);
+    const pv = SF.makePlan(p, 'day'); SF.mainPlan(p, pv); SF.gearPlan(p, pv);
   }
 });
 // v39: upgrades follow Blue's hero and squad guides. These are the guides' own numbers: change them only when a guide changes.
 const maxed = (key, o) => { const m = SF.DB[key], h = hero([key, 135, 8, 1, 1e6, 0]); if (m.rarity === 'SR') delete h.sk.pas; return Object.assign(h, o); };
-const squad = (keys, o, extra) => { const p = SF.normProfile(Object.assign({id: 'g', name: 'g', heroes: keys.map(k => maxed(k, o)), gear: [], squadCount: 1, battle: {}, mode: 'pvp', focus: SF.DB[keys[0]].faction}, extra)); return {p, pl: SF.makePlan(p, 'pvp')}; };
+const squad = (keys, o, extra) => { const p = SF.normProfile(Object.assign({id: 'g', name: 'g', heroes: keys.map(k => maxed(k, o)), gear: [], squadCount: 1, battle: {}, mode: 'day', focus: SF.DB[keys[0]].faction}, extra)); return {p, pl: SF.makePlan(p, 'day')}; };
 const FIVE = {Warrior: ['marlena', 'daskal', 'zoya', 'harper', 'arthur'], Ranger: ['cynthia', 'redlady', 'louis', 'bell', 'shadow'], Warlock: ['ulfrid', 'annie', 'joker', 'nicole', 'billy']};
 test('every hero has their skill names, and every main UR hero has a guide', () => {
   for (const [k, d] of Object.entries(SF.DB)) if (k !== 'claireadv'){ const n = Object.values(d.sk || {}).filter(Boolean); assert.equal(n.length, d.rarity === 'SR' ? 3 : 4, k + ' has skill names'); assert.equal(new Set(n).size, n.length, k); }

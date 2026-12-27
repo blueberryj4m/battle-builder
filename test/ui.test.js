@@ -21,7 +21,8 @@ for (const width of [320, 390]) for (const lang of ['en', 'ru', 'es', 'ja']) tes
     const {pg, errs, act} = await open(t, made[id], width, lang);
     const look = async at => { const [over, len] = await pg.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.body.innerText.length]); assert.ok(over <= 0, at + ': nothing wider than the screen'); assert.ok(len > 200, at + ': not blank'); assert.deepEqual(errs, [], at); };
     for (const v of ['heroes', 'gear', 'grow', 'guide', 'squads']){ await act('tab', v); await look(id + ' ' + v); }
-    for (const v of ['pvp', 'enemy', 'dk', 'boss', 'mon', 'exp']){ await act('mode', v); await look(id + ' ' + v); }
+    for (const v of ['day', 'pvp', 'dk', 'mon', 'tri']){ await act('mode', v); await look(id + ' ' + v); }
+    await act('tri', 'atk'); await look(id + ' tri attack'); await act('mode', 'pvp'); await act('pvpf', 'Ranger'); await look(id + ' pvp vs Ranger');
   }
 });
 test('back row: the damage dealer the guide builds first stands left, the second in the middle, support right', async t => {
@@ -70,8 +71,8 @@ test('a save that fills in from the tracker says what to add and what comes by i
     const save = JSON.parse(JSON.stringify(made['low-level-annie'])); save.trk = {uid: '1', srv: '1', name: 'Test', at: 1}; save.heroes[0].sk.act = null;
     const {pg, errs, act} = await open(t, save, 320, lang); await act('tab', 'heroes');
     const list = await pg.evaluate(() => [...document.querySelectorAll('.trkl li')].map(e => e.innerText.trim()));
-    if (lang === 'en') assert.deepEqual(list, ['Skills 1 hero to add', 'Might done', 'ATK 1 hero to add', 'Gear done', 'Raven to add']);
-    else assert.doesNotMatch(list.join(' '), /to add|done|Skills|Might|Gear|Raven/, lang);
+    if (lang === 'en') assert.deepEqual(list, ['Skills 1 hero to add', 'Might done', 'ATK 1 hero to add', 'Gear done', 'Raven optional']);
+    else assert.doesNotMatch(list.join(' '), /to add|done|optional|Skills|Might|Gear|Raven/, lang);
     assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepEqual(errs, []);
   }
 });
@@ -167,7 +168,7 @@ test('Who gets upgrades lists the next focus heroes, and its switch reads plainl
     assert.ok(!/build up Warriors to join/.test(txt), lang + ': no more “build up Warriors to join”');
     if (lang === 'en'){
       assert.match(txt, /Warriors first, including Warriors who could take a spot in your main squad/);
-      const SF = require('./load')(), p = SF.normProfile(JSON.parse(JSON.stringify(sv))), later = SF.mainPlan(p, SF.makePlan(p, 'pvp')).later.map(x => x.m.name);
+      const SF = require('./load')(), p = SF.normProfile(JSON.parse(JSON.stringify(sv))), later = SF.mainPlan(p, SF.makePlan(p, 'day')).later.map(x => x.m.name);
       assert.ok(later.length, 'the test save has next focus heroes');
       assert.match(txt, /then your next focus, Warlocks/); for (const n of later) assert.ok(txt.includes(n + ' · next focus'), n + ' shows as next focus');
     } else assert.ok(!/Warriors first|next focus, upgrades/.test(txt), 'ru: translated');
@@ -210,4 +211,57 @@ test('✓ on a suggestion puts it in the save, takes what it used off What you h
     assert.ok((await btns()).length > 0, lang + ': the next suggestions show');
     assert.deepEqual(errs, [], lang);
   }
+});
+
+// v44
+const LANGS4 = ['en', 'ru', 'es', 'ja'], fresh = (id, o) => Object.assign(copy(made[id]), o);
+test('Triangular Arena: Defence and Attack, the decoy, and the way to the guide and back', async t => {
+  for (const lang of LANGS4){
+    const {pg, errs, act} = await open(t, fresh('strong'), 320, lang), body = () => pg.evaluate(() => document.querySelector('#view').innerText);
+    const heroes = () => pg.evaluate(() => [...document.querySelectorAll('section.board')].map(b => b.querySelectorAll('.tok').length));
+    assert.deepEqual(await pg.evaluate(() => [...document.querySelectorAll('[data-act="mode"]')].map(e => e.dataset.v)), ['day', 'pvp', 'dk', 'mon', 'tri'], 'only these modes');
+    assert.ok(await pg.evaluate(() => [...document.querySelectorAll('[data-act="mode"]')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })), lang + ': every mode is in view without scrolling sideways');
+    await act('mode', 'tri'); assert.deepEqual(await heroes(), [5, 5, 5], lang); const def = await body();
+    await act('tri', 'atk'); assert.deepEqual(await heroes(), [5, 5, 5], lang); const atk = await body();
+    if (lang === 'en'){ assert.match(def, /as even as possible/); assert.doesNotMatch(def, /Decoy|Squads you can send|Tenacity on/); assert.match(atk, /Decoy: against their strongest team/); }
+    else assert.doesNotMatch(def + atk, /Defence|Attack|Decoy|decoy|teams?\b|apart|rating with|Everyday/, lang);
+    await act('go-guide', 'g-tri'); await pg.waitForTimeout(200);
+    const at = await pg.evaluate(() => [document.querySelector('#g-tri').getBoundingClientRect().top, document.querySelector('#g-tri').innerText]);
+    assert.ok(at[0] >= 40 && at[0] < 200, lang + ': the guide opens at the Triangular Arena (' + at[0] + ')'); if (lang !== 'en') assert.doesNotMatch(at[1], /\b(the|your|team|teams|win)\b/i, lang);
+    await act('go-tri'); assert.deepEqual(await heroes(), [5, 5, 5], lang); assert.deepEqual(errs, [], lang);
+  }
+});
+test('PvP asks which faction you’re fighting, and a save from an old mode opens fine', async t => {
+  const a = await open(t, fresh('strong'), 320, 'en'), text = pg => pg.evaluate(() => document.querySelector('#view').innerText);
+  await a.act('mode', 'pvp'); assert.match(await text(a.pg), /Who are you fighting\?/); assert.deepEqual(await a.pg.evaluate(() => [...document.querySelectorAll('[data-act="pvpf"]')].map(e => e.dataset.v)), ['Warrior', 'Ranger', 'Warlock']);
+  await a.act('pvpf', 'Warlock'); assert.match(await text(a.pg), /take 20% less damage/); assert.deepEqual(a.errs, []);
+  for (const mode of ['enemy', 'boss', 'exp', 'pvp']){ const o = await open(t, fresh('strong', {mode, battle: {enemy: [{key: 'marlena', level: 100}], bossF: 'Ranger', expLv: 9}}), 320, 'en');
+    assert.equal(await o.pg.evaluate(() => document.querySelector('[data-act="mode"][aria-selected="true"]').dataset.v), mode === 'boss' ? 'mon' : 'day', mode); assert.deepEqual(o.errs, [], mode); }
+});
+test('Upgrades: a button at the top for each part takes you there, and the arrow brings you back', async t => {
+  for (const lang of ['en', 'ru']){
+    const {pg, errs, act} = await open(t, fresh('strong', {focus: 'Ranger', raven: {level: 100, power: 3000000}}), 320, lang); await act('tab', 'grow');
+    const ids = await pg.evaluate(() => [...document.querySelectorAll('.jt')].map(e => e.dataset.v)); assert.ok(ids.length >= 7 && ids.includes('up-raven'), ids.join());
+    assert.ok(await pg.evaluate(() => { const r = [...document.querySelectorAll('.jt')].map(e => e.getBoundingClientRect()); return r.every(x => x.left >= 0 && x.right <= innerWidth && x.bottom < innerHeight / 2); }), lang + ': all of them are at the top of the screen');
+    for (const id of ids){
+      await act('jump', id); await pg.waitForFunction(id => { const y = document.getElementById(id).getBoundingClientRect().top, o = window.__y; window.__y = y; return o === y; }, id, {polling: 150});
+      const [y, bar, end] = await pg.evaluate(id => [document.getElementById(id).getBoundingClientRect().top, document.querySelector('.topbar').getBoundingClientRect().bottom, scrollY + innerHeight >= document.documentElement.scrollHeight - 2], id);
+      assert.ok(y >= bar - 1 && (y < bar + 60 || end), lang + ': ' + id + ' is right under the top bar (' + y + ')'); }
+    await pg.evaluate(() => document.querySelector('.upb').click()); await pg.waitForFunction(() => scrollY === 0); assert.deepEqual(errs, [], lang);
+  }
+  const b2 = await open(t, fresh('strong'), 320, 'en'); await b2.act('tab', 'grow'); assert.ok(await b2.pg.evaluate(() => !document.querySelector('[data-v="up-raven"]') && !/Add your Raven/.test(document.querySelector('#view').innerText)), 'no Raven, no Raven part');
+});
+test('the Raven is optional: No thanks stops the question, and it can still be added', async t => {
+  for (const lang of ['en', 'ja']){
+    const {pg, errs, act} = await open(t, fresh('strong'), 320, lang); await act('tab', 'heroes'); assert.ok(await pg.evaluate(() => !!document.querySelector('[data-act="raven-no"]')));
+    await act('raven-no'); await pg.waitForTimeout(400); assert.ok(await pg.evaluate(() => !document.querySelector('[data-act="raven-no"]') && Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0].ravenOff === true));
+    await act('raven-open'); assert.ok(await pg.evaluate(() => !!document.querySelector('#sheet, .sheet')), lang + ': the link at the bottom opens it'); assert.deepEqual(errs, [], lang);
+  }
+});
+test('update notes are on the Guide tab only, with a dot until they’re read', async t => {
+  const {pg, errs, act} = await open(t, fresh('strong', {seenVer: 43}), 320, 'en'), state = () => pg.evaluate(() => [!!document.querySelector('.news'), !!document.querySelector('.newd')]);
+  for (const v of ['squads', 'heroes', 'gear', 'grow']){ await act('tab', v); assert.deepEqual(await state(), [false, true], v); }
+  await act('tab', 'guide'); assert.deepEqual(await state(), [true, false]); assert.match(await pg.evaluate(() => document.querySelector('.news').innerText), /What’s new[\s\S]+Triangular Arena/i);
+  await act('tab', 'squads'); assert.deepEqual(await state(), [false, false], 'read'); await pg.waitForTimeout(400);
+  assert.ok(await pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0].seenVer >= 44)); assert.deepEqual(errs, []);
 });
