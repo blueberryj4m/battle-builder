@@ -21,7 +21,8 @@ for (const width of [320, 390]) for (const lang of ['en', 'ru', 'es', 'ja']) tes
     const {pg, errs, act} = await open(t, made[id], width, lang);
     const look = async at => { const [over, len] = await pg.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.body.innerText.length]); assert.ok(over <= 0, at + ': nothing wider than the screen'); assert.ok(len > 200, at + ': not blank'); assert.deepEqual(errs, [], at); };
     for (const v of ['heroes', 'gear', 'grow', 'guide', 'squads']){ await act('tab', v); await look(id + ' ' + v); }
-    for (const v of ['day', 'pvp', 'dk', 'mon', 'tri']){ await act('mode', v); await look(id + ' ' + v); }
+    for (const v of ['day', 'pvp', 'dk', 'mon', 'exp', 'tri']){ await act('mode', v); await look(id + ' ' + v); }
+    await act('mode', 'exp'); await act('exp-more'); for (const f of ['Warrior', 'Ranger', 'Warlock']){ await act('exparena', f); await look(id + ' expedition ' + f); } await act('expt', 'ally'); await look(id + ' alliance expedition'); await act('mode', 'tri');
     await act('tri', 'atk'); await look(id + ' tri attack'); await act('mode', 'pvp'); await act('pvpf', 'Ranger'); await look(id + ' pvp vs Ranger');
   }
 });
@@ -219,7 +220,7 @@ test('Triangular Arena: Defence and Attack, the decoy, and the way to the guide 
   for (const lang of LANGS4){
     const {pg, errs, act} = await open(t, fresh('strong'), 320, lang), body = () => pg.evaluate(() => document.querySelector('#view').innerText);
     const heroes = () => pg.evaluate(() => [...document.querySelectorAll('section.board')].map(b => b.querySelectorAll('.tok').length));
-    assert.deepEqual(await pg.evaluate(() => [...document.querySelectorAll('[data-act="mode"]')].map(e => e.dataset.v)), ['day', 'pvp', 'dk', 'mon', 'tri'], 'only these modes');
+    assert.deepEqual(await pg.evaluate(() => [...document.querySelectorAll('[data-act="mode"]')].map(e => e.dataset.v)), ['day', 'pvp', 'dk', 'mon', 'exp', 'tri'], 'only these modes');
     assert.ok(await pg.evaluate(() => [...document.querySelectorAll('[data-act="mode"]')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })), lang + ': every mode is in view without scrolling sideways');
     await act('mode', 'tri'); assert.deepEqual(await heroes(), [5, 5, 5], lang); const def = await body();
     await act('tri', 'atk'); assert.deepEqual(await heroes(), [5, 5, 5], lang); const atk = await body();
@@ -231,12 +232,29 @@ test('Triangular Arena: Defence and Attack, the decoy, and the way to the guide 
     await act('go-tri'); assert.deepEqual(await heroes(), [5, 5, 5], lang); assert.deepEqual(errs, [], lang);
   }
 });
+// v45
+test('Expedition: pick a battlefield, save a clear, and it follows; Alliance Expedition takes buff heroes', async t => {
+  for (const lang of LANGS4){
+    const {pg, errs, act, set} = await open(t, fresh('strong', {focus: 'Ranger'}), 320, lang), body = () => pg.evaluate(() => document.querySelector('#view').innerText), save = () => pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0]);
+    const card = () => pg.evaluate(() => document.querySelector('.exp').innerText), go = async () => +(await pg.evaluate(() => document.querySelector('.exgo b').innerText)).match(/\d+/)[0];
+    await act('mode', 'exp'); assert.equal(await pg.evaluate(() => document.querySelector('.exr.on').dataset.v), 'Ranger', 'starts on the main faction'); const first = await go(); assert.ok(first > 1, lang);
+    await set('exp-best', String(first + 3)); await pg.waitForTimeout(100); assert.equal(await go(), first + 3, lang + ': a saved clear counts'); const s = await save(); assert.equal(s.exped.Ranger.lv, first + 3); assert.ok(s.exped.Ranger.pw > 0);
+    await act('exp-more'); await set('exp-lv', '25'); await pg.waitForTimeout(100); await set('exp-tr', '1500'); await pg.waitForTimeout(100); assert.equal((await save()).exped.Ranger.tr[25], 1500); assert.match(await card(), /1,500/); const solo = await card();
+    await act('exparena', 'Warrior'); assert.equal((await save()).battle.expArena, 'Warrior'); await act('expt', 'ally'); const id = await pg.evaluate(() => { const o = document.querySelector('[data-chg="buff"]').options; return o[o.length - 1].value; });
+    await set('buff', id); await pg.waitForTimeout(100); assert.deepEqual((await save()).battle.buff, [id]); assert.ok(await pg.evaluate(id => !!document.querySelector('section.board').querySelector('.tok[data-id="' + id + '"]'), id), lang + ': the buff hero is in Squad 1'); const ally = await card();
+    await act('buff-x'); assert.deepEqual((await save()).battle.buff, []);
+    if (lang !== 'en') assert.doesNotMatch(solo + ally, /\b(the|your|level|stage|troops|heroes|squad|camps|battlefields?|expedition)\b/i, lang);
+    await act('go-guide', 'g-exp'); await pg.waitForTimeout(200); const [y, text] = await pg.evaluate(() => [document.querySelector('#g-exp').getBoundingClientRect().top, document.querySelector('#g-exp').innerText]);
+    assert.ok(y >= 40 && y < 200, lang + ': the guide opens at Expedition (' + y + ')'); if (lang !== 'en') assert.doesNotMatch(text, /\b(the|your|level|stage|camps)\b/i, lang);
+    await act('go-exp'); assert.match(await body(), /\S/); assert.ok(await pg.evaluate(() => !!document.querySelector('.exp')), lang); assert.deepEqual(errs, [], lang);
+  }
+});
 test('PvP asks which faction you’re fighting, and a save from an old mode opens fine', async t => {
   const a = await open(t, fresh('strong'), 320, 'en'), text = pg => pg.evaluate(() => document.querySelector('#view').innerText);
   await a.act('mode', 'pvp'); assert.match(await text(a.pg), /Who are you fighting\?/); assert.deepEqual(await a.pg.evaluate(() => [...document.querySelectorAll('[data-act="pvpf"]')].map(e => e.dataset.v)), ['Warrior', 'Ranger', 'Warlock']);
   await a.act('pvpf', 'Warlock'); assert.match(await text(a.pg), /take 20% less damage/); assert.deepEqual(a.errs, []);
   for (const mode of ['enemy', 'boss', 'exp', 'pvp']){ const o = await open(t, fresh('strong', {mode, battle: {enemy: [{key: 'marlena', level: 100}], bossF: 'Ranger', expLv: 9}}), 320, 'en');
-    assert.equal(await o.pg.evaluate(() => document.querySelector('[data-act="mode"][aria-selected="true"]').dataset.v), mode === 'boss' ? 'mon' : 'day', mode); assert.deepEqual(o.errs, [], mode); }
+    assert.equal(await o.pg.evaluate(() => document.querySelector('[data-act="mode"][aria-selected="true"]').dataset.v), mode === 'boss' ? 'mon' : mode === 'exp' ? 'exp' : 'day', mode); assert.deepEqual(o.errs, [], mode); }
 });
 test('Upgrades: a button at the top for each part takes you there, and the arrow brings you back', async t => {
   for (const lang of ['en', 'ru']){
