@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const SF = require('./load')(), {made, hero, gear} = require('./saves');
 const copy = x => JSON.parse(JSON.stringify(x));
-const MODES = [['day', {}], ['mon', {}], ...['Warrior', 'Ranger', 'Warlock'].flatMap(f => [['pvp', {pvpF: f}], ['dk', {dk: f}], ['exp', {expT: 'bf', expArena: f}]]), ['exp', {expT: 'ally'}], ['tri', {tri: 'def'}], ['tri', {tri: 'atk'}]];
+const MODES = [['day', {}], ['mon', {}], ...['Warrior', 'Ranger', 'Warlock'].flatMap(f => [['pvp', {pvpF: f}], ['dk', {dk: f}], ['exp', {expArena: f}]]), ['tri', {tri: 'def'}], ['tri', {tri: 'atk'}]];
 const label = (mode, b) => [mode, ...Object.values(b)].join(' ');
 function plan(raw, mode, b){ const q = copy(raw); q.mode = mode; q.battle = Object.assign({}, q.battle, b); const p = SF.normProfile(q); return {p, pl: SF.makePlan(p, mode)}; }
 const name = mb => mb.m.name, slots = ['weapon', 'gloves', 'armour', 'boots'];
@@ -26,7 +26,7 @@ function checkSense(p, pl, mode, at){
   const s1 = pl.squads[0]; if (!s1 || mode === 'tri' || pl.c.only) return;
   const fifth = p.heroes.map(h => h.level).sort((a, b) => b - a)[4];
   if (s1.members.length === 5 && fifth >= 60) for (const mb of s1.members) assert.ok(mb.h.level >= .6 * fifth, at + ': ' + name(mb) + ' (Lv ' + mb.h.level + ') is far too low for Squad 1');
-  if (!['mon', 'dk'].includes(mode) && !pl.c.must) return;
+  if (!['mon', 'dk'].includes(mode)) return;
   const sword = mb => mb.gear.weapon || {rarity: '', level: -1}, dps = s1.members.filter(mb => mb.m.role === 'DPS');
   const rest = s1.members.filter(mb => mb.m.role !== 'DPS');
   if (dps.some(mb => sword(mb).rarity !== 'UR')) assert.ok(!rest.some(mb => sword(mb).rarity === 'UR'), at + ': orange swords go to damage dealers first');
@@ -53,34 +53,47 @@ for (const [id, raw] of Object.entries(made)) test('save ' + id + ': every mode'
 // v45: Expedition
 test('expedition: only the battlefield’s own heroes, and the best gear goes to them', () => {
   for (const [id, raw] of Object.entries(made)) for (const f of ['Warrior', 'Ranger', 'Warlock']){
-    const {p, pl} = plan(raw, 'exp', {expT: 'bf', expArena: f}), at = id + ' / ' + f, own = p.heroes.filter(h => SF.DB[h.key].faction === f && h.lock !== 'x').length;
+    const {p, pl} = plan(raw, 'exp', {expArena: f}), at = id + ' / ' + f, own = p.heroes.filter(h => SF.DB[h.key].faction === f && h.lock !== 'x').length;
     for (const s of pl.squads) for (const mb of s.members) assert.equal(mb.fac, f, at + ': ' + name(mb));
     assert.equal(pl.squads[0].members.length, Math.min(5, own), at + ': nobody who can enter is left out of Squad 1');
   }
-  const none = plan(made.strong, 'exp', {expT: 'bf', expArena: ''}); assert.equal(none.pl.c.only, none.p.focus || 'Warrior', 'starts on the main faction');
+  const none = plan(made.strong, 'exp', {expArena: ''}); assert.equal(none.pl.c.only, none.p.focus || 'Warrior', 'starts on the main faction');
 });
 test('expedition: the level to go for can be finished, and saved clears make it more exact', () => {
   for (const f of ['Warrior', 'Ranger', 'Warlock']) for (let L = 1; L < SF.EXP_MAX; L++) assert.ok(SF.expStage20(f, L + 1).pw >= SF.expStage20(f, L).pw, f + ' ' + L + ': stage 20 never gets easier');
   assert.equal(SF.expBest('Warrior', 0), 0); assert.equal(SF.expBest('Warrior', 1e12), SF.EXP_MAX);
   for (const [id, raw] of Object.entries(made)) for (const f of ['Warrior', 'Ranger', 'Warlock']){
-    const at = id + ' / ' + f, run = exped => { const {p, pl} = plan(Object.assign(copy(raw), {exped}), 'exp', {expT: 'bf', expArena: f}), mine = SF.expMine(p, pl), need = SF.expNeed(p, f, mine); return {p, mine, need, L: SF.expBest(f, mine, need)}; };
+    const at = id + ' / ' + f, run = exped => { const {p, pl} = plan(Object.assign(copy(raw), {exped}), 'exp', {expArena: f}), mine = SF.expMine(p, pl), need = SF.expNeed(p, f, mine); return {p, mine, need, L: SF.expBest(f, mine, need)}; };
     const a = run({}); if (!a.mine) continue; assert.equal(a.need, 1.1, at); if (a.L) assert.ok(a.mine >= 1.09 * SF.expStage20(f, a.L).pw, at + ': 10% ahead at stage 20');
     const up = Math.min(SF.EXP_MAX, a.L + 1), b = run({[f]: {lv: up, at: 1}}); assert.ok(b.L >= a.L && b.need >= .7 && b.need <= 1.1, at + ': a higher clear never lowers it'); if (b.need > .7) assert.ok(b.L >= up, at + ': a cleared level stays within reach');
     if (a.L > 1) assert.equal(run({[f]: {lv: 1, at: 1}}).L, a.L, at + ': an easy clear changes nothing');
     const c = run({[f]: {lv: up, at: 1, pw: 1}}); assert.equal(c.need, .7, at + ': one odd number doesn’t send anyone far too high'); assert.equal(SF.normProfile(copy(c.p)).exped[f].pw, 1, 'kept in the save');
   }
 });
-test('alliance expedition: buff heroes the player picks are in Squad 1, once, and nowhere else changes', () => {
-  for (const [id, raw] of Object.entries(made)){
-    const ids = SF.normProfile(copy(raw)).heroes.map(h => h.id); if (ids.length < 6) continue;
-    const base = plan(raw, 'day', {}).pl.squads.map(s => s.members.map(name).join()).join('|');
-    for (const buff of [[ids[ids.length - 1]], ids.slice(-3), ids.slice(0, 5)]){
-      const {p, pl} = plan(raw, 'exp', {expT: 'ally', buff: buff.concat('gone')}); checkPlan(p, pl, 'exp', id); assert.deepEqual([...p.battle.buff], buff.slice(0, 5), id + ': a hero who’s gone drops out');
-      for (const b of buff) assert.ok(pl.squads[0].members.some(mb => mb.id === b), id + ': ' + b); assert.equal(pl.squads[0].members.length, 5, id);
-      assert.equal(plan(raw, 'day', {expT: 'ally', buff}).pl.squads.map(s => s.members.map(name).join()).join('|'), base, id + ': Everyday stays the same');
-    }
+// v46: the level a player is stuck on
+const stuck = {lv: 20, st: 20, mine: 8000000, enemy: 11000000, mineN: 1500, enemyN: 2200, tier: 8};
+test('stuck on a level: every tip adds power, and only for something that can still be done', () => {
+  for (const [id, raw] of Object.entries(made)) for (const f of ['Warrior', 'Ranger', 'Warlock']){
+    const at = id + ' / ' + f, {p, pl} = plan(raw, 'exp', {expArena: f}), run = x => [...SF.stuckGains(p, pl, Object.assign({f}, stuck, x))], a = run({}), ids = a.map(x => x.id);
+    assert.equal(new Set(ids).size, ids.length, at); for (const x of a) assert.ok(Number.isFinite(x.v) && x.v > 0, at + ': ' + x.id);
+    if (!pl.squads[0].members.length){ assert.equal(a.length, 0, at); continue; }
+    assert.equal(a.find(x => x.id === 'sold').v, 700 * 1065, at + ': 700 more T8s'); assert.ok(!run({mineN: 2200}).some(x => x.id === 'sold'), at + ': nothing to match');
+    assert.ok(!run({tier: 10}).some(x => x.id === 'tier'), at + ': no soldiers above the top tier'); assert.equal(run({mine: 0}).length, 0, at);
+    if (p.sanct > 0 && pl.squads[0].members.every(mb => mb.h.level >= Math.min(150, p.sanct * 5))) assert.ok(!ids.includes('lv'), at + ': already at the level cap');
   }
-  assert.deepEqual([...SF.normProfile({battle: {buff: 'x'}}).battle.buff], []);
+});
+test('stuck on a level: it isn’t cleared, its real enemy power counts, and taking it out puts the record back', () => {
+  const p = SF.normProfile(Object.assign(copy(made.strong), {mode: 'exp', exped: {Warrior: {lv: 20, at: 1}, Ranger: {lv: 9, at: 1}}})), r = p.exped.Warrior;
+  SF.stuckSet(p, 'Warrior', stuck); assert.deepEqual([r.lv, r.en[20], r.tr[20], r.stuck.was, p.exped.Ranger.lv], [19, 11000000, 2200, 20, 9]);
+  assert.equal(SF.expStage20('Warrior', 20, r).pw, 11000000); assert.equal(SF.expStage20('Warrior', 20).pw, 11119000, 'the table itself stays');
+  assert.ok(SF.expStage20('Warrior', 21, r).pw < SF.expStage20('Warrior', 21).pw, 'levels close by move with it'); assert.equal(SF.expStage20('Warrior', 40, r).pw, SF.expStage20('Warrior', 40).pw);
+  const again = SF.normProfile(copy(p)).exped.Warrior; assert.deepEqual(copy(again), copy(r), 'kept in the save');
+  SF.stuckUndo(r, r.stuck); assert.equal(r.lv, 20);
+  SF.stuckSet(p, 'Ranger', Object.assign({}, stuck, {lv: 30, st: 7})); assert.deepEqual([p.exped.Ranger.lv, p.exped.Ranger.en[30]], [9, undefined], 'only stage 20 says anything about the level’s power');
+  for (const x of ['x', 5, [], {lv: 'a', mine: -4, tier: 99, enemy: 1e30}]){ const k = SF.normProfile({exped: {Warrior: {stuck: x}}}).exped.Warrior.stuck; if (k) for (const v of Object.values(k)) assert.ok(Number.isFinite(v) && v >= 0 && v <= 1e9); }
+});
+test('a save that was on Alliance Expedition opens on the battlefields', () => {
+  const {p, pl} = plan(made.strong, 'exp', {expT: 'ally', buff: ['x']}); assert.ok(pl.squads[0].members.every(mb => mb.fac === pl.c.only)); assert.equal(p.mode, 'exp');
 });
 // v44: Triangular Arena
 test('triangular arena: three even teams to defend, two strong ones and a decoy to attack', () => {

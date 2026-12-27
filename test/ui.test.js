@@ -22,7 +22,7 @@ for (const width of [320, 390]) for (const lang of ['en', 'ru', 'es', 'ja']) tes
     const look = async at => { const [over, len] = await pg.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.body.innerText.length]); assert.ok(over <= 0, at + ': nothing wider than the screen'); assert.ok(len > 200, at + ': not blank'); assert.deepEqual(errs, [], at); };
     for (const v of ['heroes', 'gear', 'grow', 'guide', 'squads']){ await act('tab', v); await look(id + ' ' + v); }
     for (const v of ['day', 'pvp', 'dk', 'mon', 'exp', 'tri']){ await act('mode', v); await look(id + ' ' + v); }
-    await act('mode', 'exp'); await act('exp-more'); for (const f of ['Warrior', 'Ranger', 'Warlock']){ await act('exparena', f); await look(id + ' expedition ' + f); } await act('expt', 'ally'); await look(id + ' alliance expedition'); await act('mode', 'tri');
+    await act('mode', 'exp'); await act('exp-more'); for (const f of ['Warrior', 'Ranger', 'Warlock']){ await act('exparena', f); await look(id + ' expedition ' + f); } await act('mode', 'tri');
     await act('tri', 'atk'); await look(id + ' tri attack'); await act('mode', 'pvp'); await act('pvpf', 'Ranger'); await look(id + ' pvp vs Ranger');
   }
 });
@@ -233,20 +233,48 @@ test('Triangular Arena: Defence and Attack, the decoy, and the way to the guide 
   }
 });
 // v45
-test('Expedition: pick a battlefield, save a clear, and it follows; Alliance Expedition takes buff heroes', async t => {
+test('Expedition: pick a battlefield, save a clear, and it follows', async t => {
   for (const lang of LANGS4){
     const {pg, errs, act, set} = await open(t, fresh('strong', {focus: 'Ranger'}), 320, lang), body = () => pg.evaluate(() => document.querySelector('#view').innerText), save = () => pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0]);
     const card = () => pg.evaluate(() => document.querySelector('.exp').innerText), go = async () => +(await pg.evaluate(() => document.querySelector('.exgo b').innerText)).match(/\d+/)[0];
     await act('mode', 'exp'); assert.equal(await pg.evaluate(() => document.querySelector('.exr.on').dataset.v), 'Ranger', 'starts on the main faction'); const first = await go(); assert.ok(first > 1, lang);
     await set('exp-best', String(first + 3)); await pg.waitForTimeout(100); assert.equal(await go(), first + 3, lang + ': a saved clear counts'); const s = await save(); assert.equal(s.exped.Ranger.lv, first + 3); assert.ok(s.exped.Ranger.pw > 0);
     await act('exp-more'); await set('exp-lv', '25'); await pg.waitForTimeout(100); await set('exp-tr', '1500'); await pg.waitForTimeout(100); assert.equal((await save()).exped.Ranger.tr[25], 1500); assert.match(await card(), /1,500/); const solo = await card();
-    await act('exparena', 'Warrior'); assert.equal((await save()).battle.expArena, 'Warrior'); await act('expt', 'ally'); const id = await pg.evaluate(() => { const o = document.querySelector('[data-chg="buff"]').options; return o[o.length - 1].value; });
-    await set('buff', id); await pg.waitForTimeout(100); assert.deepEqual((await save()).battle.buff, [id]); assert.ok(await pg.evaluate(id => !!document.querySelector('section.board').querySelector('.tok[data-id="' + id + '"]'), id), lang + ': the buff hero is in Squad 1'); const ally = await card();
-    await act('buff-x'); assert.deepEqual((await save()).battle.buff, []);
-    if (lang !== 'en') assert.doesNotMatch(solo + ally, /\b(the|your|level|stage|troops|heroes|squad|camps|battlefields?|expedition)\b/i, lang);
+    await act('exparena', 'Warrior'); assert.equal((await save()).battle.expArena, 'Warrior');
+    if (lang !== 'en') assert.doesNotMatch(solo, /\b(the|your|level|stage|troops|heroes|squad|camps|battlefields?|expedition)\b/i, lang);
     await act('go-guide', 'g-exp'); await pg.waitForTimeout(200); const [y, text] = await pg.evaluate(() => [document.querySelector('#g-exp').getBoundingClientRect().top, document.querySelector('#g-exp').innerText]);
     assert.ok(y >= 40 && y < 200, lang + ': the guide opens at Expedition (' + y + ')'); if (lang !== 'en') assert.doesNotMatch(text, /\b(the|your|level|stage|camps)\b/i, lang);
     await act('go-exp'); assert.match(await body(), /\S/); assert.ok(await pg.evaluate(() => !!document.querySelector('.exp')), lang); assert.deepEqual(errs, [], lang);
+  }
+});
+// v46
+const pickFile = async (pg, file) => { const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.evaluate(() => document.querySelector('[data-act="stk-pick"]').click())]); await fc.setFiles(file); };
+test('Expedition: stuck on a level, typed in or from a screenshot', async t => {
+  const blank = {name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')};
+  for (const lang of LANGS4){
+    const {pg, errs, act} = await open(t, fresh('strong', {mode: 'exp', battle: {expArena: 'Ranger'}, exped: {Ranger: {lv: 12, at: 1}}}), 320, lang), save = () => pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0].exped.Ranger);
+    const set = async (k, v) => { await pg.evaluate(([k, v]) => { const e = document.querySelector('[data-chg="stk"][data-k="' + k + '"]'); e.value = v; e.dispatchEvent(new Event('change', {bubbles: true})); }, [k, v]); await pg.waitForTimeout(60); };
+    const text = () => pg.evaluate(() => document.querySelector('.exp').innerText), go = async () => +(await pg.evaluate(() => document.querySelector('.exgo b').innerText)).match(/\d+/)[0], fits = async () => assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), lang + ': fits'); let all = await text();
+    await pickFile(pg, blank); await pg.waitForSelector('[data-act="stk-type"]'); all += await text(); assert.equal((await save()).stuck, null, lang + ': a picture it can’t read changes nothing'); await fits();
+    await act('stk-type'); all += await text(); await fits();
+    for (const [k, v] of [['lv', '12'], ['mine', '4000000'], ['enemy', '6000000'], ['mineN', '1000'], ['enemyN', '1400'], ['tier', '6']]) await set(k, v);
+    const s = await save(); assert.deepEqual([s.lv, s.en[12], s.tr[12], s.stuck.st, s.stuck.tier], [11, 6000000, 1400, 20, 6], lang); assert.equal(await go(), 11, lang + ': one level lower for now'); all += await text(); await fits();
+    await act('stk-fix'); assert.ok(!await pg.evaluate(() => document.querySelector('[data-chg="stk"]')), lang + ': the boxes close'); assert.match(await text(), /2(\.0+)?M/, lang + ': the gap');
+    await act('exparena', 'Warrior'); assert.ok(!await pg.evaluate(() => document.querySelector('.stk')), lang + ': each battlefield has its own'); await act('exparena', 'Ranger');
+    await act('stk-x'); assert.deepEqual([(await save()).lv, (await save()).stuck], [12, null], lang + ': taken out, the record is back');
+    if (lang !== 'en') assert.doesNotMatch(all, /\b(the|your|you|level|stage|stuck|soldiers?|screenshot|heroes|gear|enemy)\b/i, lang); assert.deepEqual(errs, [], lang);
+  }
+});
+test('Expedition: “I beat it” saves the level', async t => {
+  const {pg, errs, act} = await open(t, fresh('strong', {mode: 'exp', battle: {expArena: 'Ranger'}, exped: {Ranger: {lv: 12, at: 1, stuck: {lv: 13, st: 20, mine: 5e6, enemy: 55e5, tier: 5}}}}), 390, 'en'), save = () => pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0].exped.Ranger);
+  await act('stk-won'); const s = await save(); assert.deepEqual([s.lv, s.stuck], [13, null]); assert.ok(s.pw > 0); assert.ok(!await pg.evaluate(() => document.querySelector('.stk'))); assert.deepEqual(errs, []);
+});
+// a real Lineup Setup screenshot is private, so this one only runs where the real saves are: lineup.json = {file: {lv, st, mine, enemy, mineN, enemyN}}
+const shots = process.env.BB_SAVES && path.join(process.env.BB_SAVES, 'shots', 'lineup.json');
+test('Expedition: a real screenshot is read right', {skip: !(shots && require('fs').existsSync(shots)) && 'no real screenshots here'}, async t => {
+  for (const [file, want] of Object.entries(JSON.parse(require('fs').readFileSync(shots, 'utf8')))){
+    const {pg, errs} = await open(t, fresh('strong', {mode: 'exp', battle: {expArena: 'Warrior'}}), 390, 'en'); await pickFile(pg, path.join(path.dirname(shots), file)); await pg.waitForSelector('.stk');
+    const k = await pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0].exped.Warrior.stuck); for (const [n, v] of Object.entries(want)) assert.equal(k[n], v, file + ': ' + n); assert.deepEqual(errs, []);
   }
 });
 test('PvP asks which faction you’re fighting, and a save from an old mode opens fine', async t => {
