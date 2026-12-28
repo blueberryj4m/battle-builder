@@ -314,6 +314,60 @@ test('Squad 4 (VIP): hero locks, epigraph plans and “set up” mean the squad 
   const mv = SF.movesOf(p, pl).hm; assert.equal(mv.length, pl.squads.slice(1).reduce((n, s) => n + s.members.length, 0));
   assert.deepEqual([...new Set(mv.map(x => (x.from + 1) + ' to ' + (x.to + 1)))].sort(), ['2 to 4', '3 to 2', '4 to 3'].slice(0, pl.squads.filter(s => s.members.length).length - 1).sort());
 });
+// v48: with no gear marked as worn, the Everyday plan's gear used to come off every saved ATK and might, whether it was on or not
+const geared = {cynthia: [10200, 18, 300000], redlady: [6900, 15, 270000], bell: [3450, 10, 190000], louis: [3450, 10, 190000], shadow: [3450, 10, 190000]};
+function readings(on, extra){   // every hero reads as their own part plus 15,000; five of them have gear noted, really on or not
+  const raw = Object.assign(copy(made.strong), extra), clean = SF.normProfile(copy(raw)), t = 1.8e12;
+  for (const h of raw.heroes){
+    const m = SF.DB[h.key], q = clean.heroes.find(x => x.id === h.id), own = SF.atkOwn(SF.meta(q), h.level, h.stars), g = geared[h.key] || [0, 0, 0];
+    h.atk = Math.round((own + 15000 + (on ? g[0] : 0)) * (1 + (on ? g[1] : 0) / 100)); h.atkAt = {level: h.level, stars: h.stars, g: {flat: g[0], pct: g[1]}, t: t + (g[0] ? 6e5 : 0)};
+    h.power = Math.round(SF.estPower(q, SF.meta(q))) + 40000 + (on ? g[2] : 0); h.powerAt = {level: h.level, stars: h.stars, sk: h.sk, gear: g[2], gv: 3};
+  }
+  return raw;
+}
+const core = (p, k) => { const h = p.heroes.find(h => h.key === k); return [Math.round(SF.atkCore(p, h).v), h.powerAt.gear]; };
+test('ATK and might saved with no gear on: gear that wasn’t on doesn’t come off', () => {
+  const off = SF.normProfile(readings(false)), on = SF.normProfile(readings(true)); assert.ok(SF.gearIsOff(off)); assert.ok(!SF.gearIsOff(on));
+  for (const k in geared){
+    const o = off.heroes.find(h => h.key === k), w = on.heroes.find(h => h.key === k), [a, g] = core(off, k), [b, gw] = core(on, k);
+    assert.equal(a, o.atk, k + ': the ATK is the hero’s own'); assert.equal(g, 0, k); assert.equal(o.atkAt.gq.flat, geared[k][0], k + ': the gear first noted is kept');
+    assert.ok(Math.abs(b - a) <= 2, k + ': gear that was on still comes off, ' + b + ' and ' + a); assert.equal(gw, geared[k][2], k); assert.ok(w.atk > o.atk);
+    assert.equal(SF.mightFull(off, o), null, k + ': no higher might to save'); assert.equal(SF.heroAtk(off, o, SF.meta(o)).v, o.atk, k);
+  }
+  for (const p of [off, on]) assert.equal(JSON.stringify(SF.normProfile(copy(p)).heroes), JSON.stringify(p.heroes), 'opening the save again changes nothing');
+  const pick = p => SF.makePlan(p, 'dk').squads[0].members.map(name).sort().join(); off.mode = on.mode = 'dk'; assert.equal(pick(off), pick(on), 'the same heroes with or without gear on'); assert.match(pick(off), /Cynthia/);
+});
+test('ATK and might saved with no gear on: it can be worked out again, and a few numbers aren’t enough', () => {
+  // repaired once, then the same heroes are read again with the gear on
+  const p = SF.normProfile(readings(false)), w = SF.normProfile(readings(true));
+  for (const h of p.heroes) if (geared[h.key]){ const x = w.heroes.find(y => y.id === h.id); Object.assign(h, {atk: x.atk, atkAt: copy(x.atkAt), power: x.power, powerAt: copy(x.powerAt)}); }
+  SF.gearOffFix(p); assert.ok(!SF.gearIsOff(p)); for (const k in geared) assert.equal(JSON.stringify(core(p, k)), JSON.stringify(core(w, k)), k);
+  // only two heroes saved: nothing to compare with, so the gear comes off as before
+  const few = readings(false); few.heroes = few.heroes.filter(h => ['cynthia', 'redlady'].includes(h.key)); const f = SF.normProfile(few);
+  for (const h of f.heroes){ assert.equal(h.atkAt.g.flat, geared[h.key][0]); assert.equal(h.powerAt.gear, geared[h.key][2]); }
+  // gear on, but the numbers are rough: it has to fit a lot better without the gear before anything changes
+  const rough = readings(true), d = [4000, -4000, 3500, -3500, 4000]; Object.keys(geared).forEach((k, i) => { const h = rough.heroes.find(h => h.key === k); h.atk += d[i]; h.power += d[i] * 25; });
+  const q = SF.normProfile(rough); for (const k in geared) assert.deepEqual([q.heroes.find(h => h.key === k).atkAt.g.flat, core(q, k)[1]], [geared[k][0], geared[k][2]], k + ': rough numbers');
+  // gear marked as worn: a real piece on a hero is never ignored
+  const worn = readings(true); worn.gear[0].worn = worn.heroes[0].id; const g = SF.normProfile(worn); assert.ok(!SF.gearIsOff(g)); assert.equal(core(g, 'cynthia')[1], geared.cynthia[2]);
+});
+test('a Stats screenshot with four empty slots: no gear comes off, and that’s kept', () => {
+  const raw = readings(false); for (const h of raw.heroes) if (geared[h.key]){ h.atkAt.g = {flat: 0, pct: 0}; h.atkAt.off = 1; h.powerAt.gear = 0; h.powerAt.off = 1; }
+  const p = SF.normProfile(raw); for (const k in geared) assert.deepEqual(core(p, k), [p.heroes.find(h => h.key === k).atk, 0], k);
+  assert.ok(p.heroes.filter(h => geared[h.key]).every(h => h.atkAt.off && h.powerAt.off), 'kept in the save'); assert.ok(SF.gearIsOff(SF.normProfile(copy(p)))); assert.equal(SF.mightFull(p, p.heroes[0]), null);
+});
+test('heroes who lift the squad are always weighed, and there aren’t too many to be quick', () => {
+  const raw = copy(made.strong), t = Date.now(); raw.heroes = Object.keys(SF.DB).map(k => hero([k, k === 'harper' ? 100 : 120, 6, k === 'harper' ? 1 : 15, 0, k === 'harper' ? 9000 : 24000])); assert.ok(raw.heroes.length > 25);
+  for (const [mode, b, who] of [['dk', {dk: 'Warlock'}, ['harper', 'bell', 'nicole', 'celia', 'claire', 'ash', 'stellar', 'redlady', 'zoya', 'billy']], ['mon', {}, ['harper', 'bell', 'nicole', 'celia', 'claire', 'ash', 'stellar']], ['pvp', {pvpF: 'Warrior'}, ['harper', 'bell', 'nicole']]]){
+    const {p, pl} = plan(raw, mode, b), all = p.heroes.map(h => { const m = SF.meta(h); return {h, m, role: m.role, base: h.key === 'harper' ? 1 : 1000, rm: 1, ctr: 1}; }), kept = SF.prefilter(all, pl.c);
+    for (const k of who) assert.ok(kept.some(x => x.m.key === k), label(mode, b) + ': ' + k + ' is weighed'); assert.ok(kept.length <= 30, label(mode, b) + ': ' + kept.length);
+  }
+  assert.ok(Date.now() - t < 6000);
+});
+// the rallies of 25 and 28 Dec 2026: 1.35B with Cynthia and Harper, 1.03B with Celia in Cynthia's place
+if (made['real:blue-376-dec28']) test('real save: the Demon King squad is the one that did the most damage in the game', () => {
+  assert.equal(plan(made['real:blue-376-dec28'], 'dk', {dk: 'Warlock'}).pl.squads[0].members.map(name).sort().join(), 'Claire,Cynthia,Harper,Marlena,Zoya');
+});
 test('update note: version, and every line in every language', () => {
   const c = SF.CHANGES[0]; assert.equal(c.v, SF.APP_VERSION);
   for (const lang of Object.keys(SF.I18N)) for (const t of [...c.items, ...(c.you ? ['👉 ' + c.you] : [])]) assert.ok(SF.I18N[lang][t], lang + ': ' + t.slice(0, 60));
