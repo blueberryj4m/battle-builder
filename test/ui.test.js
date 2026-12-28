@@ -305,9 +305,31 @@ test('the Raven is optional: No thanks stops the question, and it can still be a
   }
 });
 test('update notes are on the Guide tab only, with a dot until they’re read', async t => {
-  const {pg, errs, act} = await open(t, fresh('strong', {seenVer: 43}), 320, 'en'), state = () => pg.evaluate(() => [!!document.querySelector('.news'), !!document.querySelector('.newd')]);
+  const newest = require('./load')().CHANGES[0].items[0], {pg, errs, act} = await open(t, fresh('strong', {seenVer: 43}), 320, 'en'), state = () => pg.evaluate(() => [!!document.querySelector('.news'), !!document.querySelector('.newd')]);
   for (const v of ['squads', 'heroes', 'gear', 'grow']){ await act('tab', v); assert.deepEqual(await state(), [false, true], v); }
-  await act('tab', 'guide'); assert.deepEqual(await state(), [true, false]); assert.match(await pg.evaluate(() => document.querySelector('.news').innerText), /What’s new[\s\S]+Triangular Arena/i);
+  await act('tab', 'guide'); assert.deepEqual(await state(), [true, false]); assert.ok((await pg.evaluate(() => document.querySelector('.news').innerText)).includes(newest), 'the newest note is there');
   await act('tab', 'squads'); assert.deepEqual(await state(), [false, false], 'read'); await pg.waitForTimeout(400);
   assert.ok(await pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0].seenVer >= 44)); assert.deepEqual(errs, []);
+});
+test('Squad 4 (VIP): it goes second, the switch is saved, and it reads in every language on a 320 px phone', async t => {
+  for (const lang of LANGS4){
+    const {pg, errs, act, set} = await open(t, fresh('strong', {squadCount: 4}), 320, lang);
+    const saved = () => pg.evaluate(() => { const p = Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0]; return [p.squadCount, !!p.sq4]; });
+    const shown = () => pg.evaluate(() => [...document.querySelectorAll('section.board .sqn b')].map(e => e.innerText).join(' ')), hint = () => pg.evaluate(() => (document.querySelector('.sq4') || {}).innerText || '');
+    const tick = () => pg.evaluate(() => document.querySelector('[data-chg="sq4"]').click()), fits = async at => assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), lang + ' ' + at + ': nothing wider than the screen');
+    assert.equal(await shown(), '1 4 2 3', lang); assert.match(await hint(), /4.+VIP[\s\S]+3/); if (lang !== 'en') assert.doesNotMatch(await hint(), /Squad|goes second|Pick/, lang); await fits('4 squads');
+    assert.ok(await pg.evaluate(() => !document.querySelector('[data-chg="sq4"]')), 'four squads always include Squad 4');
+    await act('sqn', '3'); assert.deepEqual([await shown(), await hint(), await saved()], ['1 2 3', '', [3, false]], lang); if (lang !== 'en') assert.doesNotMatch(await pg.evaluate(() => document.querySelector('.tog').innerText), /One of/, lang);
+    await tick(); await pg.waitForTimeout(80); assert.deepEqual([await shown(), await saved()], ['1 4 2', [3, true]], lang); assert.doesNotMatch(await hint(), /3/); await fits('3 squads');
+    await act('prof-open'); assert.ok(await pg.evaluate(() => document.querySelector('.sheet [data-chg="sq4"], [role="dialog"] [data-chg="sq4"]').checked), lang + ': the save screen shows it too'); await fits('save screen');
+    assert.deepEqual(errs, [], lang);
+  }
+});
+test('Squad 4 (VIP): a new save starts on 3 squads and asks', async t => {
+  const {pg, errs, act, set} = await open(t, fresh('strong', {}), 390, 'en'); await act('prof-open'); await act('prof-new');
+  const on = () => pg.evaluate(() => document.querySelector('[data-act="np-sq"].on').dataset.v); assert.equal(await on(), '3');
+  await pg.evaluate(() => { const e = document.querySelector('[data-chg="np-name"], [data-inp="np-name"], input[type="text"]'); e.value = 'Second'; for (const n of ['input', 'change']) e.dispatchEvent(new Event(n, {bubbles: true})); });
+  await pg.evaluate(() => document.querySelector('[data-chg="np-sq4"]').click()); await pg.waitForTimeout(60); assert.ok(await pg.evaluate(() => document.querySelector('[data-chg="np-sq4"]').checked)); assert.equal(await on(), '3');
+  await act('prof-create'); await pg.waitForTimeout(400);
+  assert.deepEqual(await pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles).map(p => [p.name, p.squadCount, !!p.sq4]).pop()), ['Second', 3, true]); assert.deepEqual(errs, []);
 });
