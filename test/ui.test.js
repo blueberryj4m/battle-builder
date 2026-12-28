@@ -5,12 +5,12 @@ let pw; try { pw = require('playwright'); } catch { pw = require('playwright-cor
 const {made} = require('./saves'), URL = 'file://' + (process.env.BB_FILE || path.join(__dirname, '..', 'index.html'));
 let b; test.before(async () => { b = await pw.chromium.launch(process.env.CI ? {channel: 'chrome'} : {}); }); test.after(() => b.close());
 
-async function open(t, save, width, lang){
+async function open(t, save, width, lang, url = URL){
   const c = await b.newContext({viewport: {width, height: 800}, isMobile: true}), pg = await c.newPage(), errs = [];
   t.after(() => c.close());
   pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) errs.push(m.text()); });
   await pg.addInitScript(([p, lang]) => { if (!localStorage.getItem('squadforge.v1')) localStorage.setItem('squadforge.v1', JSON.stringify({v: 1, cur: p.id, active: p.id, profiles: {[p.id]: p}})); localStorage.setItem('bbb.lang', lang); }, [save, lang]);
-  await pg.goto(URL); await pg.waitForSelector('[data-act="tab"]');
+  await pg.goto(url); await pg.waitForSelector('[data-act="tab"]');
   const act = async (a, v) => { assert.ok(await pg.evaluate(([a, v]) => { const e = [...document.querySelectorAll('[data-act="' + a + '"]')].find(e => v == null || e.dataset.v === v); if (e) e.click(); return !!e; }, [a, v]), 'button ' + a + ' ' + (v || '')); await pg.waitForTimeout(60); };
   const set = (a, v) => pg.evaluate(([a, v]) => { const e = document.querySelector('[data-chg="' + a + '"]'); e.value = v; e.dispatchEvent(new Event('change', {bubbles: true})); }, [a, v]);
   const hero = key => pg.evaluate(key => { const s = JSON.parse(localStorage.getItem('squadforge.v1')); return Object.values(s.profiles)[0].heroes.find(h => h.key === key); }, key);
@@ -332,4 +332,20 @@ test('Squad 4 (VIP): a new save starts on 3 squads and asks', async t => {
   await pg.evaluate(() => document.querySelector('[data-chg="np-sq4"]').click()); await pg.waitForTimeout(60); assert.ok(await pg.evaluate(() => document.querySelector('[data-chg="np-sq4"]').checked)); assert.equal(await on(), '3');
   await act('prof-create'); await pg.waitForTimeout(400);
   assert.deepEqual(await pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles).map(p => [p.name, p.squadCount, !!p.sq4]).pop()), ['Second', 3, true]); assert.deepEqual(errs, []);
+});
+// v48: a Stats screenshot with four empty slots. The pictures are made up, so the reading is put in by hand.
+test('from screenshots: with no gear on, ATK and might are saved as the hero’s own', async t => {
+  const fs = require('fs'), os = require('os'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bb-')), file = path.join(dir, 'index.html'); t.after(() => fs.rmSync(dir, {recursive: true}));
+  const html = fs.readFileSync(process.env.BB_FILE || path.join(__dirname, '..', 'index.html'), 'utf8'), at = 'const S = {pics'; assert.equal(html.split(at).length, 2); fs.writeFileSync(file, html.replace(at, 'const S = globalThis.__S = {redraw: () => renderSheet(), pics'));
+  for (const state of ['empty', 'other']){
+    const {pg, errs, act, hero} = await open(t, fresh('strong', {}), 390, 'en', 'file://' + file); await act('tab', 'heroes');
+    await pg.evaluate(state => {
+      const S = globalThis.__S, one = {kind: 'hero', tab: 'stats', name: {key: 'cynthia'}, might: {value: 1610000, commaOK: true, worst: 0}, atk: {value: 41234, commaOK: true, worst: 0}, level: {value: 136}, gear: ['weapon', 'gloves', 'armour', 'boots'].map(slot => ({slot, state})), n: 0, at: 0, url: ''};
+      S.shot = {for: '', mode: '', back: '', phase: 'review', results: [one], tog: {}, pick: {}, seen: {}, done: 1, total: 1}; S.sheet = {type: 'shots', k: 'shots'}; S.redraw();
+    }, state);
+    await act('shot-apply'); await pg.waitForTimeout(400);
+    const h = await hero('cynthia'); assert.deepEqual([h.level, h.atk, h.power], [136, 41234, 1610000], state);
+    if (state === 'empty') assert.deepEqual([h.atkAt.g, h.atkAt.off, h.powerAt.gear, h.powerAt.off], [{flat: 0, pct: 0}, 1, 0, 1]); else assert.ok(!h.atkAt.off && !h.powerAt.off, 'slots that didn’t read prove nothing');
+    assert.deepEqual(errs, [], state);
+  }
 });
