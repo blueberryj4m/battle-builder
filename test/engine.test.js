@@ -287,6 +287,33 @@ test('saves are never lost or cut', () => {
     q.heroes.forEach((h, i) => { for (const f of ['level', 'stars', 'power', 'atk']) assert.equal(p.heroes[i][f], h[f], id + ' ' + h.key + ' ' + f); });
   }
 });
+// v47: Squad 4 (VIP) is the cheapest to upgrade, so the second strongest squad goes there
+test('Squad 4 (VIP) goes second, and the heroes in each squad stay the same', () => {
+  const nums = (squadCount, sq4) => [...SF.sqNums({squadCount, sq4})];
+  assert.deepEqual([nums(4), nums(4, false), nums(3), nums(3, true), nums(2), nums(2, true), nums(1, true), nums(undefined)], [[1, 4, 2, 3], [1, 4, 2, 3], [1, 2, 3], [1, 4, 2], [1, 2], [1, 4], [1], [1, 4, 2, 3]]);
+  for (const id of Object.keys(made)) for (const [mode, b] of MODES) for (const n of [2, 3]){
+    const at = id + ' / ' + label(mode, b) + ' / ' + n, raw = copy(made[id]); raw.raven = null; raw.heroes.forEach(h => { h.lock = ''; });
+    const [a, z] = [false, true].map(sq4 => plan(Object.assign({}, raw, {squadCount: n, sq4}), mode, b)), who = x => x.pl.squads.map(s => s.members.map(name).join()).join(' | ');
+    assert.deepEqual(who(z), who(a), at + ': same heroes, strongest first');
+    if (mode === 'tri' || a.pl.c.only) continue;
+    assert.deepEqual([...z.pl.squads.map(s => s.num)], nums(n, true), at); assert.deepEqual([...a.pl.squads.map(s => s.num)], nums(n), at);
+    for (const s of z.pl.squads) for (const mb of s.members) assert.equal(z.pl.where[mb.id].num, s.num, at);
+  }
+  for (const b of [{tri: 'def'}, {tri: 'atk'}]) assert.deepEqual([...plan(Object.assign({}, made.strong, {squadCount: 4}), 'tri', b).pl.squads.map(s => s.num)], [1, 2, 3], 'arena teams keep their own numbers');
+});
+test('Squad 4 (VIP): hero locks, epigraph plans and “set up” mean the squad with that number in the game', () => {
+  const at = (raw, key) => { const {p, pl} = plan(raw, 'day', {}), h = p.heroes.find(h => h.key === key); return pl.where[h.id]; }, lock = (n, extra) => { const q = Object.assign(copy(made.strong), extra); q.heroes.find(h => h.key === 'stellar').lock = String(n); return at(q, 'stellar'); };
+  assert.deepEqual([1, 2, 3, 4].map(n => [lock(n, {squadCount: 4}).num, lock(n, {squadCount: 4}).sq]), [[1, 0], [2, 2], [3, 3], [4, 1]]);
+  assert.equal(lock(4, {squadCount: 3, sq4: true}).num, 4); assert.equal(lock(2, {squadCount: 3}).sq, 1);
+  const free = at(Object.assign(copy(made.strong), {squadCount: 3}), 'stellar'); assert.equal(JSON.stringify(lock(4, {squadCount: 3})), JSON.stringify(free), 'a lock to a squad you don’t have acts like Auto');
+  const vip = {squadCount: 3, sq4: true}; assert.equal(JSON.stringify(lock(3, vip)), JSON.stringify(at(Object.assign(copy(made.strong), vip), 'stellar')), 'the same for Squad 3 when the third squad is Squad 4');
+  const epi = sq => { const q = Object.assign(copy(made.strong), {squadCount: 4, raven: {level: 100, power: 0, evolve: 700, gear: {}, plans: [{sq, atk: {r: 'UR', f: 'Warrior', st: 8}, sup: {r: 'UR', f: 'Warrior', st: 8}, ff: {r: 'UR', f: 'Warrior', st: 8}, rp: {r: 'UR', f: 'Warrior', st: 8}}]}}); return [...plan(q, 'day', {}).pl.squads.filter(s => s.r.ep && s.r.ep.E).map(s => s.num)]; };
+  for (const n of [1, 2, 3, 4]) assert.ok(epi(n).every(x => x === n), 'plan on Squad ' + n + ' counts there only'); assert.deepEqual([...epi(1)], [1]); assert.deepEqual([...epi(4)], [4]);
+  // set up on v46 with the second squad in Squad 2: the only hero swaps are Squads 2, 3 and 4 trading places
+  const {p, pl} = plan(Object.assign(copy(made.strong), {squadCount: 4}), 'day', {}); for (const h of p.heroes) h.cur = pl.where[h.id] ? pl.where[h.id].sq : -1;
+  const mv = SF.movesOf(p, pl).hm; assert.equal(mv.length, pl.squads.slice(1).reduce((n, s) => n + s.members.length, 0));
+  assert.deepEqual([...new Set(mv.map(x => (x.from + 1) + ' to ' + (x.to + 1)))].sort(), ['2 to 4', '3 to 2', '4 to 3'].slice(0, pl.squads.filter(s => s.members.length).length - 1).sort());
+});
 test('update note: version, and every line in every language', () => {
   const c = SF.CHANGES[0]; assert.equal(c.v, SF.APP_VERSION);
   for (const lang of Object.keys(SF.I18N)) for (const t of [...c.items, ...(c.you ? ['👉 ' + c.you] : [])]) assert.ok(SF.I18N[lang][t], lang + ': ' + t.slice(0, 60));
