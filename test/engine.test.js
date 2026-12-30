@@ -368,6 +368,35 @@ test('heroes who lift the squad are always weighed, and there aren’t too many 
 if (made['real:blue-376-dec28']) test('real save: the Demon King squad is the one that did the most damage in the game', () => {
   assert.equal(plan(made['real:blue-376-dec28'], 'dk', {dk: 'Warlock'}).pl.squads[0].members.map(name).sort().join(), 'Claire,Cynthia,Harper,Marlena,Zoya');
 });
+// v49: when orange gloves beat Lv 30 purple ones on monsters
+const pair = (rarity, level, stars) => ({id: rarity + level, slot: 'gloves', rarity, level, stars: stars || 0, worn: '', pin: '', fav: {}});
+test('purple or orange gloves: the level shown is where the plan itself changes over', () => {
+  for (const [id, raw] of Object.entries(made)) for (const [mode, b] of [['dk', {dk: 'Warlock'}], ['mon', {}]]){
+    const {pl} = plan(raw, mode, b); if (!pl.squads[0]) continue;
+    for (const mb of pl.squads[0].members){
+      const at = id + ' / ' + mode + ' / ' + name(mb), sw = SF.gloveSwitch(mb), rest = slots.filter(k => k !== 'gloves').map(k => mb.gear[k]).filter(Boolean), d = g => SF.dkDmg(mb, SF.atkSum([...rest, g])), purple = d(pair('SSR', 30));
+      sw.forEach((L, st) => { if (L == null) return assert.ok(d(pair('UR', 44 + 4 * st, st)) <= purple, at); assert.ok(d(pair('UR', L, st)) > purple, at + ' ' + st + '★ at Lv ' + L); if (L) assert.ok(d(pair('UR', L - 1, st)) <= purple, at + ' ' + st + '★ below Lv ' + L); });
+      const n = sw.map(L => L == null ? 99 : L); assert.ok(n[0] >= n[1] && n[1] >= n[2], at + ': stars never make it later, ' + n);
+      const strong = SF.gloveSwitch(Object.assign({}, mb, {core: mb.core * 1.5})).map(L => L == null ? 99 : L); assert.ok(strong.every((L, i) => L >= n[i]), at + ': more ATK never makes it earlier');
+    }
+  }
+  // one hero, one purple and one orange pair: the Demon King plan puts on the one the numbers say
+  for (const L of [10, 20, 30, 40, 44]) for (const st of [0, 1, 2]){
+    const raw = Object.assign(copy(made.strong), {gear: [pair('SSR', 30), pair('UR', L, st)]}); raw.heroes = raw.heroes.filter(h => h.key === 'cynthia');
+    const mb = plan(raw, 'dk', {dk: 'Warrior'}).pl.squads[0].members[0], sw = SF.gloveSwitch(mb)[st]; assert.equal(mb.gear.gloves.rarity, sw != null && L >= sw ? 'UR' : 'SSR', 'Lv ' + L + ' ' + st + '★, switch at ' + sw);
+  }
+});
+test('purple gloves kept in the bag: World monsters names who would hit harder, and the plan stays the same', () => {
+  const raw = Object.assign(copy(made.strong), {bagBP: true, gear: [pair('SSR', 30), Object.assign(pair('SSR', 30), {id: 'b'}), pair('SSR', 1), pair('UR', 5), Object.assign(pair('UR', 44, 2), {id: 'c'})]});
+  const {p, pl} = plan(raw, 'mon', {}), who = [...SF.glovesInBag(p, pl)], dps = pl.squads[0].members.filter(mb => mb.role === 'DPS');
+  assert.ok(who.length > 0 && who.length <= 2, 'only the two good pairs count: ' + who); for (const n of who){ const mb = dps.find(mb => name(mb) === n); assert.ok(mb, n + ' is a damage dealer in Squad 1'); assert.ok(!mb.gear.gloves || mb.gear.gloves.level < 44); }
+  assert.ok(pl.squads.every(s => s.members.every(mb => !mb.gear.gloves || mb.gear.gloves.rarity !== 'SSR')), 'they stay in the bag');
+  assert.deepEqual([...SF.glovesInBag(Object.assign({}, p, {bagBP: false}), pl)], [], 'only with the switch on');
+  const bare = Object.assign(copy(raw), {gear: [pair('SSR', 30)]}), one = plan(bare, 'mon', {}); assert.ok(one.pl.squads[0].members.filter(mb => mb.role === 'DPS').length > 1); assert.equal(SF.glovesInBag(one.p, one.pl).length, 1, 'one pair is for one hero');
+  const off = plan(Object.assign(copy(raw), {bagBP: false}), 'mon', {}); assert.deepEqual([...SF.glovesInBag(off.p, off.pl)], []); assert.ok(off.pl.squads[0].members.some(mb => mb.gear.gloves && mb.gear.gloves.rarity === 'SSR'));
+  const worn = plan(Object.assign(copy(raw), {gear: raw.gear.map(g => g.rarity === 'SSR' ? Object.assign({}, g, {pin: 'h_arthur'}) : g)}), 'mon', {}); assert.deepEqual([...SF.glovesInBag(worn.p, worn.pl)], [], 'a pair set to another hero isn’t spare');
+  assert.deepEqual([...SF.glovesInBag(...Object.values(plan(raw, 'dk', {dk: 'Warrior'})))], [], 'the Demon King plan already uses them');
+});
 test('update note: version, and every line in every language', () => {
   const c = SF.CHANGES[0]; assert.equal(c.v, SF.APP_VERSION);
   for (const lang of Object.keys(SF.I18N)) for (const t of [...c.items, ...(c.you ? ['👉 ' + c.you] : [])]) assert.ok(SF.I18N[lang][t], lang + ': ' + t.slice(0, 60));

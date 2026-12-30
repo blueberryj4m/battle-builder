@@ -349,3 +349,14 @@ test('from screenshots: with no gear on, ATK and might are saved as the hero’s
     assert.deepEqual(errs, [], state);
   }
 });
+test('purple or orange gloves: shown for the Demon King and monsters, in every language on a 320 px phone', async t => {
+  const pr = (id, rarity, level, stars) => ({id, slot: 'gloves', rarity, level, stars: stars || 0, worn: '', pin: ''}), gear = [...made.strong.gear.filter(g => g.slot !== 'gloves'), pr('p1', 'SSR', 30), pr('p2', 'SSR', 30), pr('u1', 'UR', 5)];
+  for (const lang of LANGS4){
+    const {pg, errs, act} = await open(t, fresh('strong', {gear, bagBP: true}), 320, lang), bits = () => pg.evaluate(() => { const g = document.querySelector('.gsw'), s = g.closest('section'); return {facts: [...g.querySelectorAll('.fact')].map(e => e.innerText.replace(/\s+/g, ' ')), text: [g.previousElementSibling, g.previousElementSibling.previousElementSibling, g.nextElementSibling, s.querySelector('.gbag')].map(e => e ? e.innerText : '').join(' '), wide: document.documentElement.scrollWidth - innerWidth, cut: [...g.querySelectorAll('.fact')].some(e => e.scrollWidth > e.clientWidth)}; });
+    for (const m of ['dk', 'mon']){
+      await act('mode', m); const x = await bits(), at = lang + ' ' + m; assert.equal(x.facts.length, 3, at); assert.ok(x.wide <= 0 && !x.cut, at + ': fits'); assert.equal(/Demon Blight/.test(x.text), m === 'mon', at + ': the bag note is only there for monsters');
+      if (lang !== 'en') assert.doesNotMatch(x.text + x.facts.join(), /\b(gloves|orange|purple|levels?|hitter|estimate|bag|with|stars?|never|rally)\b/i, at);
+    }
+    assert.deepEqual(errs, [], lang);
+  }
+});
