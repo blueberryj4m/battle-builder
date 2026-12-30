@@ -21,4 +21,4 @@ The tests in `test/` run by themselves on every pull request, and nothing gets m
 
 ## sync.json
 
-Hero levels and stars from the tracker for a few linked saves: `{v:1, saves:{<save id>:{srv, at, sq:[[squad, [[hero, level, star steps]]]]}}}` (50 star steps = 10★). There are no player names in it. The app downloads the whole file when it opens and fills in the save with the same id. It only raises levels and stars, and the player can turn it off on the Heroes tab.
+Levels, stars, Hall of Honor, Sanctuary level and squads from the tracker for a few linked saves: `{v:1, saves:{<save id>:{srv, at, sq:[[squad, [[hero, level, star steps, Honor]]]], sanc, st:[[squad, power, soldiers, room, [[tier, soldiers]], last seen]]}}}` (50 star steps = 10★). There are no player names in it. The app downloads the whole file when it opens and fills in the save with the same id. It only raises levels and stars, never changes soldiers typed in by hand, and the player can turn it off on the Heroes tab. Blue's HQ hands over the same fields on the player's own phone, plus today's events (`ev`).

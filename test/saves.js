@@ -6,7 +6,7 @@ const hero = ([key, level, stars, sk, power, atk, at]) => ({id: 'h_' + key, key,
   atkAt: atk ? {level: at && at.a || level, stars, g: {flat: 0, pct: 0}} : null, lock: '', honor: 0});
 const gear = list => list.map(([slot, rarity, level, stars], i) => ({id: 'g' + i, slot, rarity, level, stars: stars || 0, worn: '', pin: ''}));
 const many = (n, x) => Array.from({length: n}, () => x);
-const save = (name, heroes, g, extra) => Object.assign({id: name, name, heroes: heroes.map(hero), gear: gear(g), squadCount: 3, battle: {}, mode: 'pvp'}, extra);
+const save = (name, heroes, g, extra) => Object.assign({id: name, name, heroes: heroes.map(hero), gear: gear(g), squadCount: 3, battle: {}, mode: 'pvp', evOff: true}, extra);
 
 const made = {
   // the bug of 24 Dec 2026: Annie's ATK was saved at Lv 1, then she went to Lv 13
@@ -30,5 +30,5 @@ const made = {
   empty: save('empty', [], [])
 };
 const dir = process.env.BB_SAVES;
-if (dir) for (const f of fs.readdirSync(dir).filter(f => /\.json$/.test(f) && f !== 'expected.json')) made['real:' + f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+if (dir) for (const f of fs.readdirSync(dir).filter(f => /\.json$/.test(f) && f !== 'expected.json')) made['real:' + f.slice(0, -5)] = Object.assign(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), {evOff: true});
 module.exports = {made, hero, gear};
