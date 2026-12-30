@@ -120,6 +120,37 @@ test('Hall of Honor fills in too: only ever up, and older files without it chang
   assert.match(await pg.evaluate(() => [...document.querySelectorAll('.lbl')].map(x => x.textContent).find(x => /Honor level/.test(x)) || ''), /from tracker/);
   state.file = sync(mine.id, T0 + 9, [['Arthur', 122, 50]]); await go(); assert.deepEqual([lv(await get(mine.id), 'arthur'), await ho('arthur')], [[122, 10], 12]); assert.deepEqual(errs, []);
 });
+// What Blue's HQ leaves on the phone (bhq.bb.v1), with the app opened on a set day
+async function openHQ(t, save, acc, when, lang = 'en'){
+  const c = await b.newContext({viewport: {width: 320, height: 800}, isMobile: true}), pg = await c.newPage(), errs = []; t.after(() => c.close()); pg.on('pageerror', e => errs.push(e.message)); await pg.clock.setFixedTime(new Date(when));
+  await c.route('**/*', r => r.request().url().split(/[?#]/)[0] === SITE ? r.fulfill({contentType: 'text/html', body: require('fs').readFileSync(process.env.BB_FILE || path.join(__dirname, '..', 'index.html'), 'utf8')}) : r.fulfill({status: 404, body: ''}));   // at its own address: file pages can read old storage after a reload
+  await pg.addInitScript(([p, acc, lang]) => { if (!localStorage.getItem('squadforge.v1')) localStorage.setItem('squadforge.v1', JSON.stringify({v: 1, cur: p.id, active: p.id, profiles: {[p.id]: p}})); localStorage.setItem('bhq.bb.v1', JSON.stringify({v: 1, at: 1, cur: acc.srv, accs: {[acc.srv]: acc}})); localStorage.setItem('bbb.lang', lang); }, [save, acc, lang]);
+  const go = async () => { await pg.goto(SITE); await pg.waitForSelector('[data-act="tab"]'); await pg.waitForTimeout(400); }; await go();
+  const act = async (a, v) => { assert.ok(await pg.evaluate(([a, v]) => { const e = [...document.querySelectorAll('[data-act="' + a + '"]')].find(e => v == null || e.dataset.v === v); if (e) e.click(); return !!e; }, [a, v]), 'button ' + a + ' ' + (v || '')); await pg.waitForTimeout(400); };
+  return {pg, errs, go, act, get: () => pg.evaluate(id => JSON.parse(localStorage.getItem('squadforge.v1')).profiles[id], save.id), body: () => pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' ')), wide: () => pg.evaluate(() => document.documentElement.scrollWidth - innerWidth)};
+}
+const acc = o => Object.assign({uid: '7', srv: '1', name: 'Test', at: 5, sanc: 28, sq: [[1, [['Arthur', 118, 40], ['Marlena', 118, 35], ['Harper', 117, 30], ['Claire', 114, 50], ['Bella', 94, 30]]], [4, [['Lucius', 80, 35]]]], st: [[1, 9000000, 1800, 1850, [[9, 1500], [8, 300]], 1798500000], [4, 900000, 300, 320, [[8, 300]], 1798400000]],
+  ev: {'2026-12-30': ['tri', 'thief'], '2027-01-03': [], '2027-01-01': ['constructor', 7, 'thief']}}, o || {}), linked = o => Object.assign(copy(made['low-level-annie']), {evOff: false, mode: 'exp', trk: {uid: '7', srv: '1', name: 'Test', at: 5}}, o || {});
+test('opens on today’s event the first time each day, and not again after you pick another plan', async t => {
+  const {pg, errs, go, act, get, body} = await openHQ(t, linked(), acc(), '2026-12-30T12:00:00Z'); let p = await get();
+  assert.deepEqual([p.mode, p.battle.dk, p.evDay], ['dk', 'Warrior', '2026-12-30']); assert.match(await body(), /On today Warrior Blight ?Triangular Arena ?Thief Hunt ?Opened on this plan because it’s on today/i);
+  await act('ev-go', 'mon'); assert.equal((await get()).mode, 'mon'); await act('mode', 'day'); await go(); assert.equal((await get()).mode, 'day', 'the same day it stays where you left it'); assert.doesNotMatch(await body(), /Opened on this plan/);
+  await pg.clock.setFixedTime(new Date('2026-12-31T01:30:00Z')); await go(); assert.equal((await get()).mode, 'day', 'a new day starts at 02:00 UTC, the server’s reset'); await pg.clock.setFixedTime(new Date('2026-12-31T02:30:00Z')); await go(); p = await get(); assert.deepEqual([p.mode, p.battle.dk], ['dk', 'Warlock']);
+  await pg.clock.setFixedTime(new Date('2027-01-03T12:00:00Z')); await go(); assert.equal((await get()).mode, 'day', 'no Demon Blight on Sundays'); assert.doesNotMatch(await body(), /On today/i);
+  await act('mode', 'mon'); await pg.clock.setFixedTime(new Date('2027-01-01T12:00:00Z')); await go(); assert.equal((await get()).mode, 'mon', 'a plan for something that’s on today stays'); assert.deepEqual(errs, []);
+  const off = await openHQ(t, linked({evOff: true}), acc(), '2026-12-30T12:00:00Z'); assert.equal((await off.get()).mode, 'exp', 'turned off'); assert.match(await off.body(), /On today/i);
+});
+test('squads from the game: power, soldiers and swaps on each squad, in every language on a 320 px phone', async t => {
+  for (const lang of LANGS4){
+    const {pg, errs, act, get, body, wide} = await openHQ(t, linked({evOff: true, mode: 'day', squadCount: 3}), acc(), '2026-12-30T12:00:00Z', lang), p = await get();
+    assert.deepEqual([p.troops, p.sanct], [[{tier: 9, count: 1500}, {tier: 8, count: 600}], 28], lang); const g = await pg.evaluate(() => [...document.querySelectorAll('.gsq')].map(e => e.innerText.replace(/\s+/g, ' '))); assert.equal(g.length, 1, lang + ': only squads in the plan the tracker saw'); assert.ok(await wide() <= 0, lang);
+    if (lang === 'en'){ assert.match(g[0], /^In the game · 9(\.0+)?M power · 1,800 soldiers T9, T8 · last seen .*(Put in|Same heroes)/); assert.match(await body(), /You have Squad 4 in the game/); assert.match(await body(), /Swaps to make \(\d+\) Compared with your squads in the game/); }
+    else { assert.doesNotMatch(g[0], /game|power|soldiers|seen|Put in|Take out|Same/, lang); assert.doesNotMatch(await body(), /You have|Use all|Compared|Swap the|On today|Blight\b(?! day)/, lang); }
+    await act('sqn', '4'); assert.equal(await pg.evaluate(() => document.querySelectorAll('.gsq').length), 2, lang); assert.ok(await wide() <= 0, lang);
+    await act('barracks'); assert.ok(await pg.evaluate(() => !!document.querySelector('.bhqn .trk')), lang); await act('sheet-close');
+    await act('setup-done'); assert.ok(!(await pg.evaluate(() => document.querySelector('.gsq .sw'))), lang + ': no swaps once it’s set up'); assert.deepEqual(errs, [], lang);
+  }
+});
 test('a linked save keeps filling in after a restore, never loses an open edit, and works offline', async t => {
   const mine = Object.assign(copy(made['low-level-annie']), {id: 'new-id', syncKey: 'old-id'});
   const {pg, errs, state, act, get, go} = await openSite(t, [mine], null);
@@ -362,10 +393,10 @@ test('from screenshots: with no gear on, ATK and might are saved as the hero’s
 test('purple or orange gloves: shown for the Demon King and monsters, in every language on a 320 px phone', async t => {
   const pr = (id, rarity, level, stars) => ({id, slot: 'gloves', rarity, level, stars: stars || 0, worn: '', pin: ''}), gear = [...made.strong.gear.filter(g => g.slot !== 'gloves'), pr('p1', 'SSR', 30), pr('p2', 'SSR', 30), pr('u1', 'UR', 5)];
   for (const lang of LANGS4){
-    const {pg, errs, act} = await open(t, fresh('strong', {gear, bagBP: true}), 320, lang), bits = () => pg.evaluate(() => { const g = document.querySelector('.gsw'), s = g.closest('section'); return {facts: [...g.querySelectorAll('.fact')].map(e => e.innerText.replace(/\s+/g, ' ')), text: [g.previousElementSibling, g.previousElementSibling.previousElementSibling, g.nextElementSibling, s.querySelector('.gbag')].map(e => e ? e.innerText : '').join(' '), wide: document.documentElement.scrollWidth - innerWidth, cut: [...g.querySelectorAll('.fact')].some(e => e.scrollWidth > e.clientWidth)}; });
+    const {pg, errs, act} = await open(t, fresh('strong', {gear, bagBP: true}), 320, lang), bits = () => pg.evaluate(() => { const g = document.querySelector('.gsw'), s = g.closest('section'), up = g.previousElementSibling; return {rows: [...g.querySelectorAll('tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ').trim()), cells: [...g.querySelectorAll('td')].map(e => e.innerText), text: [g.querySelector('thead'), up, up.previousElementSibling, up.previousElementSibling.previousElementSibling, g.nextElementSibling, s.querySelector('.gbag')].map(e => e ? e.innerText : '').join(' '), wide: document.documentElement.scrollWidth - innerWidth, cut: g.scrollWidth > g.parentNode.clientWidth}; });
     for (const m of ['dk', 'mon']){
-      await act('mode', m); const x = await bits(), at = lang + ' ' + m; assert.equal(x.facts.length, 3, at); assert.ok(x.wide <= 0 && !x.cut, at + ': fits'); assert.equal(/Demon Blight/.test(x.text), m === 'mon', at + ': the bag note is only there for monsters');
-      if (lang !== 'en') assert.doesNotMatch(x.text + x.facts.join(), /\b(gloves|orange|purple|levels?|hitter|estimate|bag|with|stars?|never|rally)\b/i, at);
+      await act('mode', m); const x = await bits(), at = lang + ' ' + m; assert.equal(x.cells.length, 12, at); if (lang === 'en') assert.deepEqual(x.rows.slice(0, 3), ['30K Lv 31 Lv 21 Any', '45K Lv 41 Lv 30 Lv 25', '60K Lv 44 Lv 38 Lv 31']); assert.ok(x.wide <= 0 && !x.cut, at + ': fits'); assert.equal(/Demon Blight/.test(x.text), m === 'mon', at + ': the bag note is only there for monsters');
+      if (lang !== 'en') assert.doesNotMatch(x.text + x.cells.join(), /\b(gloves|orange|purple|levels?|hitter|estimate|bag|with|stars?|never|any|rally)\b/i, at);
     }
     assert.deepEqual(errs, [], lang);
   }

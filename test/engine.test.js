@@ -386,6 +386,48 @@ test('purple or orange gloves: the level shown is where the plan itself changes 
     const mb = plan(raw, 'dk', {dk: 'Warrior'}).pl.squads[0].members[0], sw = SF.gloveSwitch(mb)[st]; assert.equal(mb.gear.gloves.rarity, sw != null && L >= sw ? 'UR' : 'SSR', 'Lv ' + L + ' ' + st + '★, switch at ' + sw);
   }
 });
+test('a hero added twice fills one place in the plans, and both copies stay in the save', () => {
+  for (const mode of ['day', 'dk', 'mon', 'tri']){
+    const p = copy(made.strong), h = p.heroes[0]; p.heroes.push(Object.assign(copy(h), {id: 'twin', power: 0, atk: 0, cur: null, powerAt: null, atkAt: null, lock: ''})); if (!(h.power > 0)) h.power = 500000;
+    const n = SF.normProfile(p), pl = SF.makePlan(n, mode); assert.equal(n.heroes.length, p.heroes.length); assert.deepEqual(copy(SF.twins(n)), {twin: h.id});
+    for (const s of pl.squads) for (const x of s.members) assert.notEqual(x.id, 'twin', mode);
+  }
+  assert.deepEqual(copy(SF.twins(SF.normProfile(copy(made.strong)))), {});
+});
+test('purple or orange gloves: the table is the one on the Demon Blight guide, and team bonuses against monsters don’t move it', () => {
+  assert.deepEqual(copy(SF.gloveTable().map(([k, l]) => [k, ...l])), [[30, 31, 21, 12], [45, 41, 30, 25], [60, 44, 38, 31]]);
+  for (const mb of plan(made.strong, 'dk', {dk: 'Warlock'}).pl.squads[0].members) assert.deepEqual([...SF.gloveSwitch(mb)], [...SF.gloveSwitch(Object.assign({}, mb, {monS: mb.monS + 20}))], name(mb));
+});
+// v51: what the tracker fills in besides levels, stars and Honor
+const T1 = 1798600000, hand = (o) => Object.assign({uid: '9', srv: '1', name: 'Test', at: 1, sanc: 28, sq: [[1, [['Arthur', 118, 40], ['Marlena', 118, 35], ['Harper', 117, 30], ['Claire', 114, 50], ['Bella', 94, 30]]], [4, [['Lucius', 80, 35]]]],
+  st: [[1, 9000000, 1800, 1850, [[9, 1500], [8, 300]], T1], [4, 900000, 300, 320, [[8, 300]], T1 - 9e5]]}, o || {});
+const link = (raw, a) => { const p = SF.normProfile(copy(raw)); SF.bhqApply(p, a); return p; };
+test('from the tracker: soldiers, Sanctuary level and squads fill in, and numbers typed by hand stay', () => {
+  const p = link(made['low-level-annie'], hand()); assert.deepEqual(copy(p.troops), [{tier: 9, count: 1500}, {tier: 8, count: 600}]); assert.equal(p.sanct, 28); assert.ok(p.extraLead > 0 && p.extraLead < 200, 'extra ' + p.extraLead);
+  SF.bhqApply(p, hand({at: 2, sanc: 27, st: [[1, 9100000, 1800, 1850, [[9, 1800]], T1 + 9]]})); assert.deepEqual(copy(p.troops), [{tier: 9, count: 1800}], 'its own numbers get replaced'); assert.equal(p.sanct, 28, 'never lower');
+  p.troops = [{tier: 10, count: 5}]; p.extraLead = 33; SF.bhqApply(p, hand({at: 3})); assert.deepEqual(copy(p.troops), [{tier: 10, count: 5}]); assert.equal(p.extraLead, 33);
+  const old = link(made['low-level-annie'], hand({st: undefined, sanc: undefined})); assert.deepEqual([copy(old.troops), old.sanct, SF.gameSqs(old).length], [[], 0, 0], 'an older hand-off changes nothing');
+  for (const bad of [[null], [[1]], [['x', 'y', {}, [], 'z', 'q']], [[1, -5, 1e99, NaN, [[99, -1], null], T1]], 'nope', {}]) assert.doesNotThrow(() => { const q = link(made['low-level-annie'], hand({st: bad, sanc: 'x'})); SF.powCheck(q); SF.movesOf(q, SF.makePlan(q, 'day')); });
+  assert.deepEqual(copy(SF.normProfile(copy(p)).trk), copy(p.trk), 'a backup keeps it');
+});
+test('from the tracker: swaps are against the squads in the game, until you set them up after it saw them', () => {
+  const p = link(made['low-level-annie'], hand()), id = k => p.heroes.find(h => h.key === k).id, m = () => SF.gameCur(p).m;
+  assert.deepEqual([m()[id('arthur')], m()[id('lucius')], m()[id('stellar')]], [0, 3, -1]);
+  p.heroes.forEach(h => { h.cur = h.key === 'stellar' ? 0 : -1; }); p.setup = true; assert.deepEqual([m()[id('arthur')], m()[id('stellar')]], [0, -1], 'the tracker knows better than an old setup');
+  p.setupAt = (T1 + 60) * 1000; assert.deepEqual([m()[id('arthur')], m()[id('stellar')]], [-1, 0], 'set up after the tracker saw it');
+  SF.bhqApply(p, hand({at: 2, st: [[1, 9000000, 1800, 1850, [[9, 1800]], T1 + 3600]]})); assert.deepEqual([m()[id('arthur')], m()[id('stellar')]], [0, -1], 'the tracker saw it again');
+  const pl = SF.makePlan(p, 'day'), mv = SF.movesOf(p, pl); assert.ok(mv.hm.length > 0); for (const x of mv.hm) assert.equal(x.to, pl.where[x.h.id] ? pl.where[x.h.id].num - 1 : -1);
+  const plain = SF.normProfile(copy(made['low-level-annie'])); assert.equal(SF.movesOf(plain, SF.makePlan(plain, 'day')).hm.length, 0, 'nothing known, nothing to swap');
+});
+test('squad power check: names a squad that grew more than the numbers explain, and stays quiet when they do', () => {
+  const p = link(made['low-level-annie'], hand()); assert.deepEqual(copy(SF.powCheck(p)), [], 'first time: nothing to compare with');
+  const at = (pow, o) => { const q = SF.normProfile(copy(p)); SF.bhqApply(q, hand(Object.assign({at: 2, st: [[1, pow, 1800, 1850, [[9, 1500], [8, 300]], T1 + 9]]}, o))); return q; };
+  assert.deepEqual(copy(SF.powCheck(at(9200000))), [], 'a small rise'); const x = SF.powCheck(at(9900000)); assert.deepEqual([x.length, x[0].n, x[0].k], [1, 1, 'up']); assert.ok(x[0].v > 8e5);
+  const lv = at(9900000, {sq: [[1, [['Arthur', 130, 40], ['Marlena', 118, 35], ['Harper', 117, 30], ['Claire', 114, 50], ['Bella', 94, 30]]]]}), y = SF.powCheck(lv); assert.ok(!y.length || y[0].v < x[0].v, 'levels explain part of it'); if (y.length) assert.deepEqual(y[0].ids.map(id => lv.heroes.find(h => h.id === id).key), ['arthur'], 'the hero whose might was saved before the levels');
+  const fixed = at(9900000); fixed.heroes.find(h => h.key === 'arthur').power += 9e5; assert.deepEqual(copy(SF.powCheck(fixed)), [], 'quiet again once a number is changed');
+  const over = SF.powCheck(at(3000000)); assert.deepEqual([over.length, over[0].k, over[0].ids.length], [1, 'over', 2]);
+  for (const [id, raw] of Object.entries(made)) assert.doesNotThrow(() => SF.powCheck(SF.normProfile(copy(raw))), id);
+});
 test('purple gloves kept in the bag: World monsters names who would hit harder, and the plan stays the same', () => {
   const raw = Object.assign(copy(made.strong), {bagBP: true, gear: [pair('SSR', 30), Object.assign(pair('SSR', 30), {id: 'b'}), pair('SSR', 1), pair('UR', 5), Object.assign(pair('UR', 44, 2), {id: 'c'})]});
   const {p, pl} = plan(raw, 'mon', {}), who = [...SF.glovesInBag(p, pl)], dps = pl.squads[0].members.filter(mb => mb.role === 'DPS');
@@ -401,11 +443,12 @@ test('update note: version, and every line in every language', () => {
   const c = SF.CHANGES[0]; assert.equal(c.v, SF.APP_VERSION);
   for (const lang of Object.keys(SF.I18N)) for (const t of [...c.items, ...(c.you ? ['👉 ' + c.you] : [])]) assert.ok(SF.I18N[lang][t], lang + ': ' + t.slice(0, 60));
 });
-test('sync.json holds only save ids, hero names, levels, star steps and Hall of Honor', () => {
+test('sync.json holds only save ids, hero names, levels, star steps, Hall of Honor, squad power, soldiers and Sanctuary level', () => {
   const d = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'sync.json'), 'utf8')), names = new Set(Object.values(SF.DB).map(d => d.name));
   assert.deepEqual(Object.keys(d), ['v', 'saves']); assert.equal(d.v, 1);
   for (const [id, a] of Object.entries(d.saves)){
-    assert.match(id, /^[a-z0-9]{8,20}$/); assert.deepEqual(Object.keys(a).sort(), ['at', 'sq', 'srv']); assert.match(a.srv, /^\d{1,4}$/); assert.ok(a.at > 1.79e9 && a.at < 4e9, 'at is in seconds');
+    assert.match(id, /^[a-z0-9]{8,20}$/); assert.deepEqual(Object.keys(a).filter(k => k !== 'sanc' && k !== 'st').sort(), ['at', 'sq', 'srv']);
+    if (a.sanc != null) assert.ok(Number.isInteger(a.sanc) && a.sanc >= 0 && a.sanc <= 30); for (const x of a.st || []){ assert.equal(x.length, 6); assert.ok(x.slice(0, 4).every(Number.isInteger) && x[0] >= 1 && x[0] <= 8 && Number.isInteger(x[5])); for (const t of x[4]) assert.ok(t.length === 2 && t.every(Number.isInteger) && t[0] >= 1 && t[0] <= 10); } assert.match(a.srv, /^\d{1,4}$/); assert.ok(a.at > 1.79e9 && a.at < 4e9, 'at is in seconds');
     assert.ok(a.sq.length > 0 && a.sq.length <= 8);
     for (const [n, hs] of a.sq){ assert.ok(String(n).length <= 2 && hs.length <= 5); for (const h of hs){ assert.ok(h.length === 3 || (h.length === 4 && Number.isInteger(h[3]) && h[3] >= 0 && h[3] <= 600), h.join(' ')); assert.ok(names.has(h[0]), h[0]); assert.ok(Number.isInteger(h[1]) && h[1] >= 1 && h[1] <= 150 && Number.isInteger(h[2]) && h[2] >= 0 && h[2] <= 50, h.join(' ')); } }
   }
