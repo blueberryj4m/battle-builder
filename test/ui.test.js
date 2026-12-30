@@ -110,6 +110,16 @@ test('a linked save fills in from sync.json when the app opens, and nothing type
   await act('tab', 'heroes'); await act('sync-off'); state.file = sync(mine.id, T0 + 20, [['Arthur', 125, 45]]); await go(); assert.deepEqual(lv(await get(mine.id), 'arthur'), [122, 9]);
   await act('tab', 'heroes'); assert.doesNotMatch(await body(), /from tracker|add this yourself/); await act('sync-on'); assert.deepEqual(lv(await get(mine.id), 'arthur'), [125, 9]); assert.deepEqual(errs, []);
 });
+test('Hall of Honor fills in too: only ever up, and older files without it change nothing', async t => {
+  const mine = copy(made['low-level-annie']); mine.heroes.find(h => h.key === 'marlena').honor = 9;
+  const {errs, state, go, act, get, body, pg} = await openSite(t, [mine], sync(mine.id, T0, [['Arthur', 121, 50, 12], ['Marlena', 119, 50, 4], ['Zoya', 60, 20, 'x']]));
+  const ho = async k => (await get(mine.id)).heroes.find(h => h.key === k).honor || 0;
+  assert.deepEqual([await ho('arthur'), await ho('marlena'), await ho('zoya')], [12, 9, 0]);
+  await act('tab', 'heroes'); assert.match(await body(), /Hero level, stars and Hall of Honor/); assert.match(await body(), /Honor 12/);
+  await pg.evaluate(() => { const c = [...document.querySelectorAll('[data-act="hero-edit"]')].find(b => /Arthur/.test((b.closest('.hc, .hcard, article, section') || b).textContent)); c.click(); }); await pg.waitForTimeout(150);
+  assert.match(await pg.evaluate(() => [...document.querySelectorAll('.lbl')].map(x => x.textContent).find(x => /Honor level/.test(x)) || ''), /from tracker/);
+  state.file = sync(mine.id, T0 + 9, [['Arthur', 122, 50]]); await go(); assert.deepEqual([lv(await get(mine.id), 'arthur'), await ho('arthur')], [[122, 10], 12]); assert.deepEqual(errs, []);
+});
 test('a linked save keeps filling in after a restore, never loses an open edit, and works offline', async t => {
   const mine = Object.assign(copy(made['low-level-annie']), {id: 'new-id', syncKey: 'old-id'});
   const {pg, errs, state, act, get, go} = await openSite(t, [mine], null);
