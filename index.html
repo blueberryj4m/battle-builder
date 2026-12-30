@@ -3714,7 +3714,7 @@ function navHTML(){ return (needsKeep() ? keepBarHTML() : '') + '<div class="wra
 const EV = {tri:['tri', 'Triangular Arena'], thief:['mon', 'Thief Hunt'], pandemic:['mon', 'Pandemic Experience'], celia:['mon', 'Celia’s Hunting Day'], shadow:['mon', 'Shadow Blight'], phantom:['mon', 'Wandering Phantom'], raid:['pvp', 'Raid day']};
 function dayKey(){ return serverNow().toISOString().slice(0, 10); }
 function evToday(p){
-  const f = DK_TODAY[sDay()], a = S.bhqEv && p.trk && S.bhqEv[String(p.trk.uid)], l = a && Array.isArray(a[dayKey()]) ? a[dayKey()] : [];
+  const f = DK_TODAY[sDay()], a = p.trk && (S.bhqEv && S.bhqEv[String(p.trk.uid)] || p.trk.ev), l = a && Array.isArray(a[dayKey()]) ? a[dayKey()] : [];
   return (f ? [{m:'dk', t: f + ' Blight', f}] : []).concat(l.filter(k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(EV, k)).map(k => ({m: EV[k][0], t: EV[k][1]})));
 }
 function evOpen(){

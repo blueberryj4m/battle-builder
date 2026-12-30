@@ -409,6 +409,9 @@ test('from the tracker: soldiers, Sanctuary level and squads fill in, and number
   const old = link(made['low-level-annie'], hand({st: undefined, sanc: undefined})); assert.deepEqual([copy(old.troops), old.sanct, SF.gameSqs(old).length], [[], 0, 0], 'an older hand-off changes nothing');
   for (const bad of [[null], [[1]], [['x', 'y', {}, [], 'z', 'q']], [[1, -5, 1e99, NaN, [[99, -1], null], T1]], 'nope', {}]) assert.doesNotThrow(() => { const q = link(made['low-level-annie'], hand({st: bad, sanc: 'x'})); SF.powCheck(q); SF.movesOf(q, SF.makePlan(q, 'day')); });
   assert.deepEqual(copy(SF.normProfile(copy(p)).trk), copy(p.trk), 'a backup keeps it');
+  // Blue's private copy can't see Blue's HQ, so her refresh leaves today's events in the save itself
+  const day = new Date(Date.now() - 72e5).toISOString().slice(0, 10), names = q => copy(SF.evToday(q).filter(e => e.m !== 'dk').map(e => e.t)); assert.deepEqual(names(p), []);
+  p.trk.ev = {[day]: ['tri', 'nonsense', 'thief']}; assert.deepEqual(names(SF.normProfile(copy(p))), ['Triangular Arena', 'Thief Hunt']); for (const bad of [7, 'x', [], {[day]: 'tri'}]){ p.trk.ev = bad; assert.deepEqual(names(p), []); }
 });
 test('from the tracker: swaps are against the squads in the game, until you set them up after it saw them', () => {
   const p = link(made['low-level-annie'], hand()), id = k => p.heroes.find(h => h.key === k).id, m = () => SF.gameCur(p).m;
