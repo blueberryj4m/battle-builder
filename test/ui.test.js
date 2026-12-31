@@ -315,6 +315,7 @@ test('Expedition: shows the levels that can be picked, and what to do when locke
     if (lang === 'en') assert.match(await text(), /Your choices, at stage 20/i); else assert.doesNotMatch(await text(), /\b(the|your|level|stage|choices|start|cleared|round|pick)\b/i, lang);
     await act('exp-more'); await set('exp-lv', '25'); await pg.waitForTimeout(100); if (lang === 'en') assert.match(await text(), /You can’t pick it yet\. Clear level 23 first\./);
     await act('exparena', 'Warrior'); assert.ok(await go() <= 18, lang); assert.deepEqual(await rows(), [17, 18, 19], lang);
+    const odds = () => pg.evaluate(() => [...document.querySelector('.exgo').parentNode.querySelectorAll('.exj')].map(e => e.className.replace('exj ', ''))); assert.equal((await odds()).pop(), 'bad', lang + ': the level you’re stuck on isn’t called likely');
     if (lang === 'en'){ assert.match(await text(), /Next round, go for level 1[78]/); assert.match(await text(), /can’t drop to a lower level/); } else assert.doesNotMatch(await text(), /\b(the|your|level|stage|choices|drop|round|pick)\b/i, lang);
     assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, lang); assert.deepEqual(errs, []);
   }

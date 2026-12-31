@@ -100,6 +100,9 @@ test('expedition: never sends anyone to a level they can’t pick', () => {
   const day = d => Date.UTC(2027, 0, d) + 2 * 36e5, r = d => SF.expRound(day(d));   // 00:00 server time; 3 Jan 2027 is a Sunday
   assert.deepEqual([r(4) === r(3), r(5) === r(3), r(6) === r(5), r(7) === r(5), r(9) === r(7), r(10) === r(7)], [true, false, true, false, true, false], 'rounds start on Sundays, Tuesdays and Thursdays');
   assert.ok(SF.expRound(day(5) - 1) === r(3), 'a minute before reset is still the old round');
+  const s22 = SF.expStage20('Ranger', 23, {en: {}, tr: {}}).pw, k = {lv: 22, en: {}, tr: {}, stuck: {lv: 24, st: 16, enemy: s22 * .98, pw: 1e7}};
+  assert.deepEqual([22, 23, 24].map(L => SF.expHeld('Ranger', k, 1e7, L)), [false, true, true], 'the fight that stopped you was easier than stage 20 of 23, so 23 isn’t called likely');
+  assert.equal(SF.expUnder('Ranger', k, 1e7, 23, 22), 22); assert.equal(SF.expUnder('Ranger', k, 1.06e7, 23, 22), 23, 'stronger since: worth another go');
 });
 test('a save that was on Alliance Expedition opens on the battlefields', () => {
   const {p, pl} = plan(made.strong, 'exp', {expT: 'ally', buff: ['x']}); assert.ok(pl.squads[0].members.every(mb => mb.fac === pl.c.only)); assert.equal(p.mode, 'exp');
