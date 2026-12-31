@@ -92,6 +92,18 @@ test('stuck on a level: it isn’t cleared, its real enemy power counts, and tak
   SF.stuckSet(p, 'Ranger', Object.assign({}, stuck, {lv: 30, st: 7})); assert.deepEqual([p.exped.Ranger.lv, p.exped.Ranger.en[30]], [9, undefined], 'only stage 20 says anything about the level’s power');
   for (const x of ['x', 5, [], {lv: 'a', mine: -4, tier: 99, enemy: 1e30}]){ const k = SF.normProfile({exped: {Warrior: {stuck: x}}}).exped.Warrior.stuck; if (k) for (const v of Object.values(k)) assert.ok(Number.isFinite(v) && v >= 0 && v <= 1e9); }
 });
+// v52: the last clear, or up to 2 above it, and no dropping down once a level is started
+test('expedition: never sends anyone to a level they can’t pick', () => {
+  assert.equal(SF.expFloor({}), 0); assert.equal(SF.expCap({}), SF.EXP_MAX, 'nothing saved: no limit known');
+  assert.deepEqual([SF.expFloor({lv: 17}), SF.expCap({lv: 17})], [17, 19]); assert.deepEqual([SF.expFloor({lv: 17, stuck: {lv: 21}}), SF.expCap({lv: 17, stuck: {lv: 21}})], [19, 21], 'being on 21 proves 19 was cleared');
+  assert.equal(SF.expCap({lv: SF.EXP_MAX}), SF.EXP_MAX);
+  const day = d => Date.UTC(2027, 0, d) + 2 * 36e5, r = d => SF.expRound(day(d));   // 00:00 server time; 3 Jan 2027 is a Sunday
+  assert.deepEqual([r(4) === r(3), r(5) === r(3), r(6) === r(5), r(7) === r(5), r(9) === r(7), r(10) === r(7)], [true, false, true, false, true, false], 'rounds start on Sundays, Tuesdays and Thursdays');
+  assert.ok(SF.expRound(day(5) - 1) === r(3), 'a minute before reset is still the old round');
+  const s22 = SF.expStage20('Ranger', 23, {en: {}, tr: {}}).pw, k = {lv: 22, en: {}, tr: {}, stuck: {lv: 24, st: 16, enemy: s22 * .98, pw: 1e7}};
+  assert.deepEqual([22, 23, 24].map(L => SF.expHeld('Ranger', k, 1e7, L)), [false, true, true], 'the fight that stopped you was easier than stage 20 of 23, so 23 isn’t called likely');
+  assert.equal(SF.expUnder('Ranger', k, 1e7, 23, 22), 22); assert.equal(SF.expUnder('Ranger', k, 1.06e7, 23, 22), 23, 'stronger since: worth another go');
+});
 test('a save that was on Alliance Expedition opens on the battlefields', () => {
   const {p, pl} = plan(made.strong, 'exp', {expT: 'ally', buff: ['x']}); assert.ok(pl.squads[0].members.every(mb => mb.fac === pl.c.only)); assert.equal(p.mode, 'exp');
 });
@@ -179,6 +191,22 @@ test('a level-up never blows up a saved ATK or might', () => {
       assert.ok(w >= prevM && w <= 300000 + SF.estPower(Object.assign({}, h), m), at + ': might ' + w); prevM = w;
     }
   }
+});
+// v52: a Lv 12 hero with might typed in took the place of a Lv 103 damage dealer with none
+test('a high-level damage dealer isn’t left out for a low-level hero, with or without numbers typed in', () => {
+  const raw = copy(made.strong), at = {p: 1, a: 1}, c0 = 14000, own = (k, l, s) => SF.atkOwn(SF.DB[k], l, s);
+  raw.heroes = [['grenwald', 91, 6, 780000], ['ulfrid', 10, 6, 660000], ['stellar', 23, 6, 665000], ['kafa', 12, 7, 661000], ['joker', 105, 0, 680000], ['annie', 103, 0, 655000], ['redlady', 100, 5, 905000], ['cynthia', 100, 5, 885000], ['bell', 135, 9, 1500000]]
+    .map(([k, l, s, w]) => hero([k, l, s, 1, w, Math.round(c0 + own(k, l, s)), {p: l, a: l}]));
+  for (const typed of [true, false]){
+    const save = copy(raw); if (!typed) for (const h of save.heroes) if (h.key === 'annie' || h.key === 'joker') Object.assign(h, {power: 0, powerAt: null, atk: 0, atkAt: null});
+    for (const [mode, b] of [['exp', {expArena: 'Warlock'}], ['day', {}], ['pvp', {pvpF: 'Ranger'}]]){
+      const {pl} = plan(save, mode, b), sq = k => { const i = pl.squads.findIndex(s => s.members.some(m => m.m.key === k)); return i < 0 ? 9 : i; };
+      assert.ok(sq('annie') <= sq('kafa') && sq('joker') <= sq('kafa'), mode + (typed ? ', typed in' : ', no numbers') + ': Annie ' + sq('annie') + ', Joker ' + sq('joker') + ', Kafa ' + sq('kafa'));
+    }
+    const {pl} = plan(save, 'exp', {expArena: 'Warlock'}), a = pl.squads[0].members.find(m => m.m.key === 'annie');
+    if (typed) assert.equal(a.own, 655000, 'the might on screen stays the real one');
+  }
+  const p = SF.normProfile(copy(raw)); for (const h of p.heroes){ const q = Object.assign({}, h, {atk: 0, atkAt: null}), w = {heroes: p.heroes.map(x => x === h ? q : x), gear: []}, v = SF.atkCore(w, q, SF.meta(q)).v; if (h.level >= 20) assert.ok(Math.abs(v / h.atk - 1) < .02, h.key + ': ATK worked out from the other heroes'); else assert.ok(v <= h.atk * 1.02); }
 });
 test('numbers that can’t be right aren’t used', () => {
   const raw = copy(made['low-level-annie']), at = k => raw.heroes.find(h => h.key === k);
