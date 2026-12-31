@@ -306,6 +306,19 @@ test('Expedition: stuck on a level, typed in or from a screenshot', async t => {
     if (lang !== 'en') assert.doesNotMatch(all, /\b(the|your|you|level|stage|stuck|soldiers?|screenshot|heroes|gear|enemy)\b/i, lang); assert.deepEqual(errs, [], lang);
   }
 });
+// v52: the last clear or up to 2 above it, and once a level is started there's no going down until the next round
+test('Expedition: shows the levels that can be picked, and what to do when locked in', async t => {
+  for (const lang of ['en', 'ru', 'es', 'ja']){
+    const at = Date.now(), {pg, errs, act, set} = await open(t, fresh('strong', {mode: 'exp', battle: {expArena: 'Ranger'}, exped: {Ranger: {lv: 17, at}, Warrior: {lv: 17, at, stuck: {lv: 19, st: 4, mine: 5e6, enemy: 9e6, tier: 5, at}}}}), 320, lang);
+    const rows = () => pg.evaluate(() => [...[...document.querySelectorAll('.exp table')].pop().rows].slice(1).map(r => parseInt(r.cells[0].innerText.replace(/\D/g, ''), 10))), text = () => pg.evaluate(() => document.querySelector('.exp').innerText), go = () => pg.evaluate(() => +document.querySelector('.exgo b').innerText.match(/\d+/)[0]);
+    assert.deepEqual(await rows(), [17, 18, 19], lang); assert.ok([17, 18, 19].includes(await go()), lang);
+    if (lang === 'en') assert.match(await text(), /Your choices, at stage 20/i); else assert.doesNotMatch(await text(), /\b(the|your|level|stage|choices|start|cleared|round|pick)\b/i, lang);
+    await act('exp-more'); await set('exp-lv', '25'); await pg.waitForTimeout(100); if (lang === 'en') assert.match(await text(), /You can’t pick it yet\. Clear level 23 first\./);
+    await act('exparena', 'Warrior'); assert.ok(await go() <= 18, lang); assert.deepEqual(await rows(), [17, 18, 19], lang);
+    if (lang === 'en'){ assert.match(await text(), /Next round, go for level 1[78]/); assert.match(await text(), /can’t drop to a lower level/); } else assert.doesNotMatch(await text(), /\b(the|your|level|stage|choices|drop|round|pick)\b/i, lang);
+    assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, lang); assert.deepEqual(errs, []);
+  }
+});
 test('Expedition: “I beat it” saves the level', async t => {
   const {pg, errs, act} = await open(t, fresh('strong', {mode: 'exp', battle: {expArena: 'Ranger'}, exped: {Ranger: {lv: 12, at: 1, stuck: {lv: 13, st: 20, mine: 5e6, enemy: 55e5, tier: 5}}}}), 390, 'en'), save = () => pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('squadforge.v1')).profiles)[0].exped.Ranger);
   await act('stk-won'); const s = await save(); assert.deepEqual([s.lv, s.stuck], [13, null]); assert.ok(s.pw > 0); assert.ok(!await pg.evaluate(() => document.querySelector('.stk'))); assert.deepEqual(errs, []);
